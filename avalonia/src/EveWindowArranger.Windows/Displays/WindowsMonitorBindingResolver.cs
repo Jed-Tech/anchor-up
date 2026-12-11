@@ -1,0 +1,75 @@
+using System.Collections.Immutable;
+using EveWindowArranger.Core.Contracts;
+
+namespace EveWindowArranger.Windows.Displays;
+
+[Flags]
+public enum MonitorEvidenceMatch
+{
+    None = 0,
+    DevicePath = 1,
+    Model = 2,
+    Serial = 4,
+    LegacyDeviceName = 8,
+    Connector = 16
+}
+
+public sealed record MonitorEvidenceCandidate(DisplayId DisplayId, MonitorEvidenceMatch Matches);
+
+/// <summary>Inspects monitor evidence for review while automatic restoration policy is pending.</summary>
+public sealed class WindowsMonitorBindingResolver : IMonitorBindingResolver
+{
+    public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+        bindings.Select(binding =>
+        {
+            var candidates = InspectEvidence(binding, snapshot);
+            // Revision 1 represents a singleton only as resolved. Keep review candidates in InspectEvidence.
+            return candidates.Length >= 2
+                ? new MonitorMatchResult(binding.Id, MonitorMatchStatus.Ambiguous,
+                    [.. candidates.Select(candidate => candidate.DisplayId)])
+                : new MonitorMatchResult(binding.Id, MonitorMatchStatus.Missing, []);
+        }).ToImmutableArray();
+
+    public ImmutableArray<MonitorEvidenceCandidate> InspectEvidence(MonitorBinding binding, DisplaySnapshot snapshot)
+    {
+        var candidates = ImmutableArray.CreateBuilder<MonitorEvidenceCandidate>();
+        foreach (var display in snapshot.Displays.OrderBy(display => display.Id.Value, StringComparer.Ordinal))
+        {
+            var matches = CompareEvidence(binding.Evidence, display.Identity);
+            if (matches != MonitorEvidenceMatch.None)
+                candidates.Add(new MonitorEvidenceCandidate(display.Id, matches));
+        }
+
+        return candidates.ToImmutable();
+    }
+
+    private static MonitorEvidenceMatch CompareEvidence(MonitorIdentityEvidence saved, MonitorIdentityEvidence observed)
+    {
+        if (Conflicts(saved.Manufacturer, observed.Manufacturer) || Conflicts(saved.Product, observed.Product) ||
+            Conflicts(saved.Serial, observed.Serial))
+            return MonitorEvidenceMatch.None;
+
+        var matches = MonitorEvidenceMatch.None;
+        if (Matches(saved.DevicePath, observed.DevicePath))
+            matches |= MonitorEvidenceMatch.DevicePath;
+        if (Matches(saved.Manufacturer, observed.Manufacturer) && Matches(saved.Product, observed.Product))
+            matches |= MonitorEvidenceMatch.Model;
+        if (Matches(saved.Serial, observed.Serial))
+            matches |= MonitorEvidenceMatch.Serial;
+        if (Matches(saved.LegacyDeviceName, observed.LegacyDeviceName))
+            matches |= MonitorEvidenceMatch.LegacyDeviceName;
+        if (matches != MonitorEvidenceMatch.None && Matches(saved.Connector, observed.Connector))
+            matches |= MonitorEvidenceMatch.Connector;
+
+        return matches;
+    }
+
+    private static bool Matches(string? saved, string? observed) =>
+        BothPresent(saved, observed) && string.Equals(saved?.Trim(), observed?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool Conflicts(string? saved, string? observed) =>
+        BothPresent(saved, observed) && !string.Equals(saved?.Trim(), observed?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool BothPresent(string? saved, string? observed) =>
+        !string.IsNullOrWhiteSpace(saved) && !string.IsNullOrWhiteSpace(observed);
+}
