@@ -7,6 +7,9 @@ test-matrix preparation can start after phase 1 as capacity allows; release
 completion depends on real integration of phases 2-5. Status: initial Specify
 draft. Publishing is a separate explicit action.
 
+See [Windows release preparation](preparation.md) for the local packaging
+rehearsal, dependency inventory and remaining validation matrix.
+
 ## Problem
 
 A working development build on one machine does not establish that recipients can

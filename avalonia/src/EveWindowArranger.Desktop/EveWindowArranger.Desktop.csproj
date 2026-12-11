@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <DebugType Condition="'$(AnchorUpWindowsX64Package)' == 'true'">embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/EveWindowArranger.Core/EveWindowArranger.Core.csproj" />

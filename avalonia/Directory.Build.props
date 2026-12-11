@@ -6,4 +6,11 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestorePackagesPath Condition="'$(RestorePackagesPath)' == ''">$(MSBuildThisFileDirectory)../.tools/avalonia/packages</RestorePackagesPath>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(AnchorUpWindowsX64Package)' == 'true'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/packages.win-x64.lock.json</NuGetLockFilePath>
+    <PathMap Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)=/_/build,$(MSBuildThisFileDirectory)=/_/src/</PathMap>
+  </PropertyGroup>
 </Project>
