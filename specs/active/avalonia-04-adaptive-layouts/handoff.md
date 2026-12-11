@@ -81,3 +81,46 @@ failed 0 and skipped 0, including 17 Lane C cases. The isolated run is
 summary, log and TRX. Evidence is simulated. The adaptive desktop checkpoint
 requires A's real snapshots, B's sizing and placement integration and the
 coordinator's reserved slot.
+
+## Adaptive checkpoint preparation on `b46f191`
+
+The Lane C Core tests compose `ArrangementEngine` with
+`AdaptiveLayoutResolver`. The test data replays geometry from A's
+`windows-5279c78ea4354c43a1890cfafcd894df/data/native-displays.json` and B's
+`nativefixtures-e7c9f2e2586642df9bcf81a696d7bcbc/data/native-fixture.json`.
+Both reported two 1920 × 1080 work areas at 100% scale on Windows 10
+build 19045. The primary was at (0, 0) and the secondary at (1920, 0).
+The replay uses local aliases and an explicit fixture-selected primary.
+The recorded same-model monitor bindings still require review.
+
+B's independent observer recorded visible frames (10, 10, 1200, 850)
+and (30, 20, 1200, 850) after requested moves on the primary. The replay
+uses 1200 × 850 as a conservative fixture requirement. It represents a known
+achievable size from that run. The true minimum and the sizing behavior of
+other displays or clients remain open. B's fixture backend still returns
+Unknown when asked for a minimum.
+
+| Request on the replayed topology | Expected contract result |
+| --- | --- |
+| Inset slot reproducing the first measured move | Ready. One dispatch to (10, 10, 1200, 850), with no overlap finding. |
+| Top-left and bottom-right quarters with Allow | Ready. Ordered dispatches to (0, 0, 1200, 850) and (720, 230, 1200, 850), with an Overlap finding for each position. The destination observations are scripted independently of the dispatched bounds. |
+| Same quarters with Disallow | Invalid. Both preview candidates and their findings are available. Window discovery and effects stay at zero. |
+| Primary position plus a secondary position with absent or Unknown sizing | NeedsInformation. The primary preview candidate remains available and the whole batch stops before discovery. |
+| Selected display missing, ambiguous, or request revision stale | No dispatch. Missing and ambiguous have typed resolver findings. The engine rejects the stale request before resolution. |
+
+Contracts passed 51, failed 0 and skipped 0 with SDK 10.0.405, including
+eight adaptive composition cases. The worktree run
+`.tools/avalonia/contracts-0d1675a5715e41a8b72bd0ec7e54e0a0/` contains
+the summary, log and TRX. Dispatch, focus, and observations in that run
+are simulated. The earlier native fixture run supplied the input geometry.
+
+For the reserved native checkpoint, the coordinator can supply a freshly read
+snapshot, explicitly select the fixture surface, and pass a fixture-specific
+sizing record for that surface and revision through `LayoutRequest`. Compose
+the engine with `AdaptiveLayoutResolver` and the guarded backend. Use the
+observer to compare visible frames to independent expected bounds and to
+record foreground and stacking. Include the blocked cases and verify each
+owned fixture retains its baseline rectangle. The exploratory sizing bound
+belongs to the fixture configuration. Application composition, runner
+selection, foreground parity, and adaptive native acceptance remain with
+the coordinator and B.
