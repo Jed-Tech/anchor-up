@@ -5,7 +5,8 @@
 Phase 4 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane C after
 phase 1 using simulated display snapshots and supplied sizing constraints, in
 parallel with phases 2, 3, and 5. Completion requires integration with real discovery
-and placement from phases 2 and 3. Status: initial Specify draft.
+and placement from phases 2 and 3. The independent calculation and test scope
+is approved. Product defaults and native acceptance remain open.
 
 ## Problem
 
@@ -54,9 +55,43 @@ regions can also request sizes EVE cannot accept.
 
 ## Constraints
 
+- Use revision 1 contracts and resolve only the matches referenced by the
+  ordered positions. Keep geometry inside each resolved display's work area in
+  canonical desktop units.
+- Keep resolver execution pure. Allocation, persisted preset choices, native
+  movement and UI composition are outside the approved slice.
+- A Ready result covers every requested position with current, known sizing
+  evidence. Consumers must require Ready and revalidate the snapshot revision
+  before native placement.
+
 ## Success Criteria
 
+- Ordered full, half and mixed normalized positions resolve against one or
+  more selected displays. Windows split edges meet at integral pixels, including
+  odd widths and negative origins. UI scale leaves canonical geometry intact
+  and Mac desktop points retain fractions.
+- Targets retain drawn dimensions when they meet the supplied minimum. Slots
+  that need space can grow while preserving an outer edge where possible.
+  Overlap follows the request policy and a minimum larger than the work area
+  produces CannotFit.
+- Missing and ambiguous bindings and unavailable sizing produce per-position
+  findings. Stale evidence is rejected when constructing the request, and
+  targets carry the snapshot revision for revalidation.
+- The isolated Core suite passes under SDK 10.0.405. Full phase acceptance
+  includes representative native observations after A and B integrate.
+
 ## Decisions
+
+- Resolve normalized positions directly. The preset ID, preset parameters and
+  overflow policy do not drive geometry in the resolver.
+- Interpret OverlapPolicy as supplied. Expansion outside a drawn slot and
+  positive-area intersections between targets on the same display are reported.
+- Evaluate a single agreed sizing record per display. When distinct records
+  are supplied for the same display, return NeedsInformation until the caller
+  can supply one record for this resolution.
+- Absent or unknown sizing maps to NeedsInformation. Explicitly unsupported
+  sizing and geometric impossibility map to Invalid. A resolution may contain
+  candidate targets for positions with usable geometry and evidence.
 
 ## Open Questions
 
@@ -69,6 +104,6 @@ regions can also request sizes EVE cannot accept.
 - Should a layout change clear session assignments only after explicit confirmation,
   or take effect on the next Arrange all while Arrange new retains prior assignment
   semantics? Define this before adding saved layout editing.
-- What preflight result represents unknown sizing constraints? Agree it with the
-  placement and UI contracts before promising a layout fits.
+- How will B supply sizing evidence for heterogeneous batches and how should
+  D preserve per-monitor preset identity if editors need it?
 
