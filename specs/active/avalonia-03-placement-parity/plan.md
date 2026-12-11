@@ -25,27 +25,36 @@ and exercise it with explicitly allowed fixture observations and effects.
 - [x] Implement fixture-driven Windows eligibility, identity and topology guards,
   geometry conversion, restore, activation and stacking checks.
 - [x] Run isolated pinned suites and review scope for the local commit.
+- [x] Add the run-scoped Windows adapter for verified fixture handshakes, and
+  independently record fixture geometry, foreground, stack and event order.
+- [x] Verify the adapter and evidence with headless unit cases. Leave the live
+  runner wiring and desktop reservation with the coordinator.
 
 ## Validation Strategy
 
-Run `./avalonia/tools/Test.ps1 -Suite Contracts` and
-`./avalonia/tools/Test.ps1 -Suite Windows` with .NET SDK 10.0.405. The Windows
-unit cases use scripted fixture evidence. Legacy suites and live desktop
-verification are outside the independent validation run.
+Run the affected suites through `./avalonia/tools/Test.ps1` with .NET SDK
+10.0.405. The Windows unit cases use scripted fixture evidence. Legacy suites
+and live desktop verification require a separate desktop run.
 
 | Suite | Result | Run under `.tools/avalonia/` |
 | --- | --- | --- |
-| Contracts | 19 passed. Simulated session and contract evidence. | `contracts-425dd3588f504ab6b3ed3b09a69fc44e` |
-| Windows | 19 passed, 1 foundation live desktop skip. Scripted fixture adapter and availability evidence. | `windows-fea5772267c04b98bd48068816e42f86` |
+| Contracts, independent placement | 19 passed. Simulated session and contract evidence. | `contracts-425dd3588f504ab6b3ed3b09a69fc44e` |
+| Windows, independent placement | 19 passed, 1 foundation live desktop skip. Scripted fixture adapter and availability evidence. | `windows-fea5772267c04b98bd48068816e42f86` |
+| Windows, fixture adapter on `0c15a34` | 41 passed, 1 foundation live desktop skip. Six new cases use an in-memory desktop, including mismatched identity, revoked handles and evidence that differs from accepted effects. | `windows-06e0612864a24701a62d4a1e77edc4ca` |
+| Headless, fixture adapter on `0c15a34` | 17 passed. Simulated workflow and application evidence. | `headless-b3173ab574674ee88e31f7710e65a1e8` |
 
 ## Risks / Follow-ups
 
-- The coordinator owns actual fixture runner/protocol wiring and the slot for
-  independent movement, focus, stack, destruction, and cancellation measurements.
-  Connect the run-scoped controller to the fixture backend with complete identity
-  checks at effect dispatch. The controller must provide independent geometry,
-  foreground, and stack measurements. The unit checks compare stack order within
-  each topmost band to preserve intentional always-on-top behavior.
+- The coordinator owns the fixture runner and serial desktop slot. Keep
+  `Local\EveWindowArranger.DesktopTests` from process launch through cleanup.
+  Pass each launched `Process`, fixture number and verified handshake handle
+  to `RunScopedFixtureApi.AttachWindowsFixtures`. Compose `FixtureWindowBackend`
+  with the returned keys and the explicit AutoHotkey path and `AutoHotkeyGUI` class.
+  Create a measurement observer before the batch. Capture baseline and terminal
+  frames and retain WinEvent sequences and timestamps through cancellation and
+  destruction. Activation and placement checks preserve intentional topmost
+  bands. Cancellation can stop subsequent requests while a Windows request
+  already accepted for asynchronous processing may still complete.
 - Repeat fixture placement against Lane A snapshots. Coordinate heterogeneous sizing
   inputs with Lane C and batch outcomes and invocation-path checks with Lane D.
 - Confirm timing and mandatory foreground entry paths before native parity sign-off.
