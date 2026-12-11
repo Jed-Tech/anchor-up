@@ -1,29 +1,31 @@
 param(
-    [ValidateSet('Contracts', 'Headless', 'Windows', 'NativeFixtures')]
+    [ValidateSet('Contracts', 'Headless', 'Windows', 'NativeFixtures', 'NativeAdaptiveFixtures')]
     [string]$Suite = 'Contracts',
     [ValidateRange(5, 300)]
     [int]$TimeoutSeconds = 120,
     [string]$AutoHotkeyPath = "$PSScriptRoot/../../.tools/AutoHotkey/AutoHotkey64.exe",
-    [ValidateRange(3, 120)][int]$ForegroundWaitSeconds = 60
+    [ValidateRange(3, 120)][int]$ForegroundWaitSeconds = 60,
+    [ValidateRange(0, 900)][int]$RequireIdleSeconds = 0
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/RunSupport.ps1"
 
 $run = New-FoundationRun $Suite.ToLowerInvariant()
-$project = @{ Contracts = 'Core.Tests'; Headless = 'Desktop.Tests'; Windows = 'Windows.Tests'; NativeFixtures = 'Windows.Tests' }[$Suite]
+$project = @{ Contracts = 'Core.Tests'; Headless = 'Desktop.Tests'; Windows = 'Windows.Tests'; NativeFixtures = 'Windows.Tests'; NativeAdaptiveFixtures = 'Windows.Tests' }[$Suite]
 $trx = Join-Path $run.Path 'results.trx'
 $log = Join-Path $run.Path 'commands.log'
 $summary = [ordered]@{
     RunId = $run.Id; Suite = $Suite; Outcome = 'Failed'; Sdk = '10.0.405'
-    Evidence = @{ Contracts = 'Simulated contract'; Headless = 'Simulated headless'; Windows = 'Windows availability and adapter checks'; NativeFixtures = 'Native separate-process fixture' }[$Suite]
+    Evidence = @{ Contracts = 'Simulated contract'; Headless = 'Simulated headless'; Windows = 'Windows availability and adapter checks'; NativeFixtures = 'Native separate-process fixture'; NativeAdaptiveFixtures = 'Native adaptive fixture' }[$Suite]
     Passed = 0; Failed = 0; Skipped = 0; FailureReasons = @(); SkipReasons = @()
     Data = $run.Data; Build = (Join-Path $run.Path 'build'); Trx = $null; Log = $log
 }
 $code = 1
+$desktopSuite = $Suite -in @('NativeFixtures', 'NativeAdaptiveFixtures')
 $mutex = $null
 $held = $false
 try {
-    if ($Suite -eq 'NativeFixtures') {
+    if ($desktopSuite) {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         if (![Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
             !(Test-Path -LiteralPath $AutoHotkeyPath -PathType Leaf)) {
@@ -40,24 +42,28 @@ try {
     $commandArgs = @('test', "tests/EveWindowArranger.$project", '--artifacts-path', $summary.Build,
         '--results-directory', $run.Path, '--logger', 'trx;LogFileName=results.trx', '-p:RestoreLockedMode=true',
         '--disable-build-servers')
-    if ($Suite -eq 'NativeFixtures') {
+    if ($desktopSuite) {
         $commandArgs += @('--filter', 'FullyQualifiedName~NativeFixturePlacementTests')
     }
     $invocation = New-FoundationProcess $LocalSdk $commandArgs $run
-    if ($Suite -eq 'NativeFixtures') {
+    if ($desktopSuite) {
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_INTERPRETER'] = (Resolve-Path -LiteralPath $AutoHotkeyPath).Path
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_SCRIPT'] = Join-Path $RepoRoot 'tests/Fixture.ahk'
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_CONTROLLER'] = Join-Path $PSScriptRoot 'FixtureForegroundController.ahk'
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_FOREGROUND_WAIT'] = [string]$ForegroundWaitSeconds
-        Write-Host 'When the Anchor Up fixture controller appears, click Run focus check.'
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_SCENARIO'] = $Suite
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_IDLE_SECONDS'] = [string]$RequireIdleSeconds
+        Write-Host 'The Anchor Up fixture controller confirms foreground access for this run.'
         $summary.FixtureEvidence = Join-Path $run.Data 'native-fixture.json'
     } else {
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_INTERPRETER')
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_SCRIPT')
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_CONTROLLER')
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_SCENARIO')
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_IDLE_SECONDS')
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_FOREGROUND_WAIT')
     }
-    $remaining = if ($Suite -eq 'NativeFixtures') { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
+    $remaining = if ($desktopSuite) { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
     $result = Invoke-FoundationProcess $invocation $remaining $log
     if (Test-Path -LiteralPath $trx -PathType Leaf) {
         $summary.Trx = $trx
@@ -81,9 +87,9 @@ try {
         $summary.FailureReasons += "VSTest exit code $($result.Code). See commands.log and TRX."
     } elseif (!$summary.Trx) {
         $summary.FailureReasons += 'VSTest did not produce a TRX.'
-    } elseif ($Suite -eq 'NativeFixtures' -and ($summary.Passed + $summary.Skipped -ne 1)) {
+    } elseif ($desktopSuite -and ($summary.Passed + $summary.Skipped -ne 1)) {
         $summary.FailureReasons += 'The native fixture filter did not yield exactly one test result.'
-    } elseif ($Suite -eq 'NativeFixtures' -and $summary.Skipped -gt 0) {
+    } elseif ($desktopSuite -and $summary.Skipped -gt 0) {
         $summary.Outcome = 'Blocked'
     } elseif ($summary.Passed -eq 0) {
         $summary.Outcome = 'Skipped'

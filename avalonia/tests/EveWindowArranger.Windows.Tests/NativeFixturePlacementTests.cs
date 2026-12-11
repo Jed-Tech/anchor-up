@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EveWindowArranger.Core.Arrangement;
 using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Core.Layouts;
 using EveWindowArranger.Windows.Displays;
 using EveWindowArranger.Windows.WindowControl;
 using Xunit;
@@ -27,6 +28,9 @@ public sealed class NativeFixturePlacementTests
         var seconds = int.Parse(Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_FOREGROUND_WAIT")!,
             CultureInfo.InvariantCulture);
         var foregroundWait = TimeSpan.FromSeconds(seconds);
+        var adaptive = Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_SCENARIO") == "NativeAdaptiveFixtures";
+        var minimumIdle = int.Parse(Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_IDLE_SECONDS") ?? "0",
+            CultureInfo.InvariantCulture);
         timeout.CancelAfter(TimeSpan.FromSeconds(35) + foregroundWait);
         var token = timeout.Token;
         var runId = Guid.NewGuid();
@@ -39,6 +43,18 @@ public sealed class NativeFixturePlacementTests
 
         try
         {
+            void RequireIdleDesktop()
+            {
+                if (minimumIdle == 0)
+                    return;
+                var reason = FixtureDesktopReadiness.GetBlockReason(minimumIdle);
+                if (reason is not null)
+                {
+                    evidence["DesktopBlock"] = reason;
+                    Assert.Skip(reason);
+                }
+            }
+            RequireIdleDesktop();
             var source = WindowsDisplaySource.CreateNative();
             var snapshot = await source.GetSnapshotAsync(token);
             evidence["DisplayRevision"] = snapshot.Revision;
@@ -48,9 +64,11 @@ public sealed class NativeFixturePlacementTests
                 HasDevicePath = display.Identity.DevicePath is not null
             }).ToArray();
             var display = snapshot.Displays.FirstOrDefault(candidate => candidate.Identity.DevicePath is not null &&
-                candidate.WorkArea.Width >= 1240 && candidate.WorkArea.Height >= 880);
+                candidate.WorkArea.Width >= 1240 && candidate.WorkArea.Height >= 880 &&
+                (!adaptive || candidate.WorkArea.Width < 2400));
             Assert.SkipUnless(display is not null,
-                "No unambiguous native display surface with a usable 1240 × 880 work area was observed.");
+                adaptive ? "No unambiguous work area with a width from 1240 to 2399 and height of at least 880 was observed."
+                    : "No unambiguous native display surface with a usable 1240 × 880 work area was observed.");
 
             var launches = new FixtureLaunch[2];
             for (var i = 0; i < launches.Length; i++)
@@ -61,6 +79,23 @@ public sealed class NativeFixturePlacementTests
             using var observer = api.CreateObserver();
             try
             {
+                async Task GrantForegroundAsync()
+                {
+                    var response = await RequestForegroundAsync(interpreter!, controllerScript!, root, children,
+                        foregroundWait, token);
+                    evidence["ForegroundController"] = new { response.ProcessId, response.Status };
+                    Assert.SkipUnless(response.Status == "Granted",
+                        $"Owned foreground controller did not grant activation ({response.Status}). See fixture evidence.");
+                    RequireIdleDesktop();
+                }
+
+                if (adaptive)
+                {
+                    await VerifyAdaptiveAsync(source, snapshot, display!, backend, api, observer, GrantForegroundAsync,
+                        evidence, token);
+                    return;
+                }
+
                 var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
                 var discovered = await backend.DiscoverAsync(token);
                 Assert.Equal(EvidenceKind.Native, discovered.Evidence);
@@ -98,11 +133,7 @@ public sealed class NativeFixturePlacementTests
                 Assert.Equal(beforeCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds,
                     afterCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds);
 
-                var response = await RequestForegroundAsync(interpreter!, controllerScript!, root, children,
-                    foregroundWait, token);
-                evidence["ForegroundController"] = new { response.ProcessId, response.Status };
-                Assert.SkipUnless(response.Status == "Granted",
-                    $"Owned foreground controller did not grant activation ({response.Status}). See fixture evidence.");
+                await GrantForegroundAsync();
 
                 var context = new WindowOperationContext(display.Id, work.Space, snapshot.Revision);
                 for (var i = 0; i < keys.Length; i++)
@@ -161,6 +192,100 @@ public sealed class NativeFixturePlacementTests
             File.WriteAllText(Path.Combine(root, "native-fixture.json"), JsonSerializer.Serialize(evidence, options));
             Assert.Empty(cleanupErrors);
         }
+    }
+
+    private static async Task VerifyAdaptiveAsync(IDisplaySource source, DisplaySnapshot snapshot, DisplayDescriptor display,
+        FixtureWindowBackend backend, RunScopedFixtureApi api, FixtureMeasurementObserver observer,
+        Func<Task> grantForeground, Dictionary<string, object?> evidence, CancellationToken token)
+    {
+        const double fixtureWidth = 1200;
+        const double fixtureHeight = 850;
+        const string bindingId = "fixture-display";
+        var work = display.WorkArea;
+        var requirement = new WindowConstraints(ConstraintState.Known, new(fixtureWidth, fixtureHeight, work.Space),
+            display.Id, work.Space, snapshot.Revision, ConstraintEvidenceSource.Measured,
+            "Conservative achievable visible size recorded for these synthetic fixtures.");
+        var selected = new MonitorMatchResult(bindingId, MonitorMatchStatus.Resolved, [display.Id]);
+        var missing = new MonitorMatchResult(bindingId, MonitorMatchStatus.Missing, []);
+        var positions = ImmutableArray.Create(
+            new LayoutPosition("left", bindingId, new(0, 0, 0.5, 1)),
+            new LayoutPosition("right", bindingId, new(0.5, 0, 0.5, 1)));
+        LayoutRequest Request(OverlapPolicy policy, MonitorMatchResult binding,
+            ImmutableArray<WindowConstraints> sizing) => new(
+                new LayoutDefinition("fixture-halves", ImmutableDictionary<string, double>.Empty, positions,
+                    OverflowPolicy.ReportCapacity, policy), snapshot, [binding], sizing);
+
+        var resolver = new AdaptiveLayoutResolver();
+        using var engine = new ArrangementEngine(source, backend, resolver);
+        var blockedCases = new[]
+        {
+            (Name: "DisallowedOverlap", Input: Request(OverlapPolicy.Disallow, selected, [requirement]),
+                Status: LayoutStatus.Invalid, Finding: FitFindingKind.Overlap),
+            (Name: "UnknownSize", Input: Request(OverlapPolicy.Allow, selected, []),
+                Status: LayoutStatus.NeedsInformation, Finding: FitFindingKind.UnknownConstraint),
+            (Name: "MissingBinding", Input: Request(OverlapPolicy.Allow, missing, [requirement]),
+                Status: LayoutStatus.NeedsInformation, Finding: FitFindingKind.MissingMonitor)
+        };
+        var baseline = observer.Capture();
+        Assert.All(baseline.Windows, fixture => Assert.NotNull(fixture.VisibleBounds));
+        foreach (var blocked in blockedCases)
+        {
+            var preview = resolver.Resolve(blocked.Input);
+            Assert.Equal(blocked.Status, preview.Status);
+            Assert.Contains(preview.Findings, finding => finding.Kind == blocked.Finding);
+            var expectedNoEffectAfter = observer.Capture();
+            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input), token);
+            var unchanged = observer.Capture();
+            var events = observer.ReadEvents().Where(change => change.Sequence > expectedNoEffectAfter.Sequence).ToArray();
+            evidence[blocked.Name] = new { Before = expectedNoEffectAfter, After = unchanged, Events = events, Preview = preview, Outcome = result };
+            Assert.Equal(BatchStatus.Failed, result.Status);
+            Assert.Empty(result.Windows);
+            Assert.Empty(engine.ReadState().Assignments);
+            Assert.Equal(baseline.Windows.Select(window => window.VisibleBounds).ToArray(),
+                unchanged.Windows.Select(window => window.VisibleBounds).ToArray());
+            Assert.DoesNotContain(events, change => change.Kind is FixtureDesktopEventKind.LocationChanged or
+                FixtureDesktopEventKind.Foreground);
+        }
+
+        // The anchored half targets are calculated from the observed work area and the independent fixture bound.
+        var expected = new[]
+        {
+            new DesktopRect(work.X, work.Y, fixtureWidth, work.Height, work.Space),
+            new DesktopRect(work.X + work.Width - fixtureWidth, work.Y, fixtureWidth, work.Height, work.Space)
+        };
+        var allowed = Request(OverlapPolicy.Allow, selected, [requirement]);
+        var resolution = resolver.Resolve(allowed);
+        evidence["ExpectedFrames"] = expected;
+        evidence["AllowedPreview"] = resolution;
+        Assert.Equal(LayoutStatus.Ready, resolution.Status);
+        Assert.Equal(expected, resolution.Targets.Select(target => target.Bounds).ToArray());
+        Assert.Equal(2, resolution.Findings.Count(finding => finding.Kind == FitFindingKind.Overlap));
+
+        await grantForeground();
+        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed), token);
+        var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
+        var observed = observer.Capture();
+        evidence["Placement"] = placement;
+        evidence["ObservedFrames"] = observed;
+        var actual = keys.Select(key => observed.Windows.Single(window => window.Target == key)).ToArray();
+        for (var index = 0; index < actual.Length; index++)
+        {
+            Assert.True(Near(actual[index].VisibleBounds, expected[index]), $"Fixture {index + 1} missed its adaptive target.");
+            Assert.True(work.Contains(actual[index].VisibleBounds!.Value));
+        }
+        var first = actual[0].VisibleBounds!.Value;
+        var second = actual[1].VisibleBounds!.Value;
+        var overlap = Math.Min(first.X + first.Width, second.X + second.Width) - Math.Max(first.X, second.X);
+        evidence["MeasuredOverlapPixels"] = overlap;
+        Assert.True(overlap > 0);
+        Assert.SkipWhen(placement.Windows.Any(window => window.Reason == "Activation request was denied."),
+            "Windows did not grant all foreground transitions in the adaptive fixture batch. See fixture evidence.");
+        Assert.Equal(BatchStatus.Completed, placement.Status);
+        Assert.Equal(2, placement.Counts.Completed);
+        Assert.True(actual[1].Foreground);
+        Assert.NotNull(actual[0].StackPosition);
+        Assert.NotNull(actual[1].StackPosition);
+        Assert.True(actual[1].StackPosition < actual[0].StackPosition);
     }
 
     private static async Task<(int ProcessId, string Status)> RequestForegroundAsync(string interpreter, string script,

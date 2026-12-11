@@ -141,3 +141,30 @@ clone or ambiguous bindings stay unresolved. The app continues using the
 sample composition. See the
 [placement plan](active/avalonia-03-placement-parity/plan.md) for the results
 and remaining foreground gate.
+
+### Live adaptive checkpoint
+
+Run `./avalonia/tools/Test.ps1 -Suite NativeAdaptiveFixtures` using the same
+fixture and foreground controller. For unattended validation, pass
+`-RequireIdleSeconds 60`. This requires the normal input desktop in the
+active local console at launch and before foreground placement.
+
+Run `nativeadaptivefixtures-f247ba89a099496d80aad5a3732f09e1` passed with the
+read-only Windows display source, the guarded fixture backend and
+`AdaptiveLayoutResolver`. Windows 10 build 19045 reported two 1920 × 1080
+displays at 100%. The test selected one observed work area for two owned
+windows. The fixture-specific 1200 × 850 sizing input came from prior
+achievable fixture evidence. It does not establish an EVE sizing minimum.
+
+The observed frames were (0, 0, 1200, 1080) and (720, 0, 1200, 1080) in physical
+pixels. Both fit the work area and intersected by 480 pixels horizontally.
+Independent observation confirmed that the last fixture had focus and was
+above the first. Disallowed overlap, unknown sizing and an unresolved binding
+each rejected the batch before assignment. Both windows retained their
+measured rectangles and produced no location or foreground events during
+those cases. The run verified destruction and cleanup.
+
+The locked build passed with zero warnings or errors. The ordinary Windows
+suite passed 47 tests with 2 opt-in checks skipped. Hardware coverage for
+this checkpoint is one work area at 100% scale. Keep mixed-scale and EVE
+checks at their separate acceptance gates.
