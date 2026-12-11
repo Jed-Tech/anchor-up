@@ -1,40 +1,47 @@
 # Windows release preparation
 
-## Local packaging evidence
+## Local Windows x64 package
 
-A locked Release rehearsal ran with .NET SDK 10.0.405. Output went to an
-ignored integration-worktree directory under `.tools/avalonia/`. Reproduce
-the framework-dependent build from the repository root on Windows x64 with
-an absolute output directory.
+Run from the repository root on Windows with the workspace .NET SDK 10.0.405.
 
 ```powershell
-$rehearsal = Join-Path (Get-Location).Path ('.tools/avalonia/release-rehearsal-' + [guid]::NewGuid().ToString('N'))
-./avalonia/tools/Dotnet.ps1 publish src/EveWindowArranger.Desktop -c Release --no-self-contained '-p:RestoreLockedMode=true' --disable-build-servers -o $rehearsal
+./avalonia/tools/BuildWindowsPackage.ps1
 ```
 
-The rehearsal produced a Windows x64 PE apphost, its dependencies manifest,
-and a runtime configuration targeting `Microsoft.NETCore.App` 10.0.0.
-It contained 78 files totaling 589,216,548 bytes. It included no AutoHotkey
-interpreter or scripts, test outputs, or settings files. Most of the size
-came from native assets for multiple operating systems and architectures.
-The runtime remains a deployment prerequisite for this packaging mode.
+The script builds a locked, unsigned Release payload in the ignored
+`.tools/avalonia/windows-x64-package-*/app/` directory. The run directory
+contains a file-by-file `SHA256SUMS.txt`, a summary and the build log.
+The payload needs a compatible .NET 10 runtime.
 [Microsoft .NET publishing reference](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-publish)
 
-The locked trial with `-r win-x64` stopped at restore with NU1004. The
-Desktop, Core and Windows lock files have no matching runtime target.
-Once the distribution format is decided, add and review the runtime-specific
-lock graph before testing the smaller payload. Rehearse from those locks and
-verify the actual packaged build before release.
+The initial `-r win-x64` trial hit NU1004 because the regular Desktop, Core
+and Windows locks have a portable dependency graph. The opt-in MSBuild
+profile selects separate `packages.win-x64.lock.json` files for the app and
+its references. The regular graphs are identical, and every x64 dependency
+version and package hash matches its portable entry. The framework-dependent
+profile skips downloading framework runtime packs that are outside its
+payload.
+
+Two locked builds with separate output and intermediate directories produced
+identical SHA-256 values for all 40 files, totaling 134,025,892 bytes. Both
+payloads had an unsigned Windows x64 PE apphost, a `win-x64` dependency
+manifest and `Microsoft.NETCore.App` 10.0.0 in the runtime configuration.
+The package has no AutoHotkey interpreter or scripts, test results, or settings.
+
+For this profile, compiler path mapping stabilizes symbols across build
+directories. The Desktop assembly embeds its portable PDB so the XAML
+compiler cannot reinsert an external intermediate path. Ordinary project
+builds keep their existing settings.
+[Microsoft C# compiler options](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/code-generation#debugtype)
+
 
 ## Dependency evidence
 
-The rehearsal dependency manifest recorded 23 package entries. Local
-package metadata identified 22 as MIT and
-`Avalonia.Angle.Windows.Natives` 2.1.27548.20260419 by its packaged
-`LICENSE` file. The package set includes Avalonia, CommunityToolkit.Mvvm,
-HarfBuzzSharp, SkiaSharp, MicroCom.Runtime and Tmds.DBus.Protocol. Review
-embedded native dependency notices for the chosen payload and select the
-application license before distribution.
+The Windows x64 manifest records 19 packages. Local package metadata
+identifies 18 as MIT and `Avalonia.Angle.Windows.Natives`
+2.1.27548.20260419 by its packaged `LICENSE` file. Review embedded native
+dependency notices for the chosen payload and select the application
+license before distribution.
 
 ## Validation still needed
 
