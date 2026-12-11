@@ -1,0 +1,28 @@
+; Reference for %LOCALAPPDATA%\Eve Window Arranger\settings.ini.
+; The Monitors dialog creates these assignments for you.
+[Monitors]
+; Device names, not Windows Display Settings numbers. Example only:
+First=\\.\DISPLAY1
+Second=\\.\DISPLAY2
+
+[Game]
+; Verified against the local EVE Tranquility installation and live game window.
+Executable=exefile.exe
+Class=trinityWindow
+; Blank accepts both Tranquility and Singularity. An exact path restricts it.
+Path=
+
+[Hotkeys]
+; AutoHotkey v2 syntax: ^ Ctrl, ! Alt, + Shift. Blank disables a shortcut.
+ArrangeNew=^!F11
+ArrangeAll=^!F12
+
+[Preferences]
+; Tray single-left-click and Arrange Clients: new or all.
+; New installations default to all. Existing explicit preferences are preserved.
+; This does not change the Clients page's primary Arrange all button.
+DefaultAction=all
+
+[Diagnostics]
+; Add pending counts to the tray tooltip. Clients stays concise; logs stay enabled.
+Enabled=0

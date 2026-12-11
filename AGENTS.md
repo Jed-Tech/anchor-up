@@ -1,0 +1,29 @@
+<!-- spar-kit:start -->
+SPAR workflow:
+- SPAR work is tracked in `specs/` (`active/` and `completed/`).
+- SPAR is the source of truth for planning, execution, and documentation.
+- When an active spec is complete, suggest running `spar-retain` as part of closeout before proposing the release commit and push.
+
+Failure handling:
+- If an approach fails or is unclear, do not switch to a less ideal approach. Stop, explain the issue, offer options and ask before proceeding.
+<!-- spar-kit:end -->
+
+# Verification
+
+- Run the smallest relevant existing suite once after the final edit. Use
+  `./tests/RunTests.ps1 -Suite Settings` (or `Main`, `CrossProcess`, `AppTimer`,
+  `PanelDesign`). Pass multiple suites with `-Suite Main,CrossProcess`.
+- For routine navigation, labels, or displayed settings, start with
+  `./tools/CheckUi.ps1` (requires WinApp CLI and desktop access). It uses
+  accessibility data and reports failures; screenshots are for appearance.
+- Match deeper checks to the change: settings persistence/tray -> Settings;
+  timers -> AppTimer; fonts/scaling/layout -> PanelDesign; placement/native Windows behavior ->
+  Main and CrossProcess. Documentation edits need only a diff review.
+- Add tests for meaningful new behavior or bug fixes, not cosmetic edits.
+- For visual changes, run `./tools/Preview.ps1 -Page Clients` (or `Windows`,
+  `Settings`) and inspect the returned PNG. Try at most one fallback if capture fails, then
+  report visual verification unavailable and continue.
+- Broaden testing only for failures, shared behavior changes, or releases.
+  Keep desktop tests sequential. Rebuild the EXE only when needed for the task.
+- Report what passed, failed, or was skipped. Default `RunTests.ps1` runs all
+  source suites; releases also need the compiled smoke test.

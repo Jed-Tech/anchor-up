@@ -1,0 +1,32 @@
+# Workspace-local SDKs, caches and generated output
+/.tools/
+/output/
+/dist/
+**/bin/
+**/obj/
+**/TestResults/
+*.trx
+
+# Personal settings, diagnostics and local credentials
+/EveWindowDistributor.ini
+/EveWindowArranger.ini
+*.log
+*.log.old
+diagnostics*.txt
+/tests/results*.txt
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Local tools and IDE state
+/.spar-kit/.local/
+/.codex/
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

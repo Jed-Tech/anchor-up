@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/EveWindowArranger.Core/EveWindowArranger.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EveWindowArranger.Desktop.ViewModels"
+        x:Class="EveWindowArranger.Desktop.Views.FoundationWindow"
+        x:DataType="vm:FoundationViewModel"
+        x:CompileBindings="True"
+        Title="Eve Window Arranger Foundation"
+        Width="540" Height="390" MinWidth="380" MinHeight="365">
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock FontSize="24" FontWeight="SemiBold" Text="Eve Window Arranger Foundation" />
+    <TextBlock Text="Choose a simulated preset." />
+    <ListBox x:Name="SamplePresets" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+             AutomationProperties.AutomationId="SamplePresets" AutomationProperties.Name="Sample presets">
+      <ListBoxItem Content="Single display" AutomationProperties.AutomationId="PresetSingle" AutomationProperties.Name="Single display" />
+      <ListBoxItem Content="Two displays" AutomationProperties.AutomationId="PresetTwo" AutomationProperties.Name="Two displays" />
+      <ListBoxItem Content="Missing display" AutomationProperties.AutomationId="PresetMissing" AutomationProperties.Name="Missing display" />
+    </ListBox>
+    <TextBlock Text="{Binding MonitorSummary}" AutomationProperties.AutomationId="MonitorSummary" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="RunSample" Content="Run sample" Command="{Binding RunSampleCommand}"
+              AutomationProperties.AutomationId="RunSample" AutomationProperties.Name="Run sample" />
+      <Button x:Name="CancelSample" Content="Cancel sample" Command="{Binding CancelSampleCommand}"
+              AutomationProperties.AutomationId="CancelSample" AutomationProperties.Name="Cancel sample" />
+    </StackPanel>
+    <TextBlock x:Name="SampleStatus" Text="{Binding Status}" TextWrapping="Wrap"
+               AutomationProperties.AutomationId="SampleStatus" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</Window>
