@@ -29,6 +29,19 @@ and positive-area intersections on the same display under either overlap policy.
 - [x] Run the Contracts suite and record simulated example outcomes for B and D.
 - [x] Review Lane C's independent changes for a local commit.
 
+## Adaptive checkpoint preparation
+
+After advancing the Lane C branch to `b46f191`, compose the production resolver
+and arrangement engine in the Lane C Core tests. Replay sanitized geometry from
+Lane A's Windows snapshot and use B's observed programmatic fixture size as an
+explicit conservative test requirement on the measured display. Keep the
+window effects simulated and assert them against independently specified frames.
+
+- [x] Cover a fitting target and permitted overlap through the injected resolver.
+- [x] Verify that disallowed overlap, absent sizing, unresolved monitors and
+  stale revisions block dispatch before any window discovery or effect.
+- [x] Run the isolated Contracts suite and document the native runner handoff.
+
 ## Validation Strategy
 
 Run `./avalonia/tools/Test.ps1 -Suite Contracts` with SDK 10.0.405, locked
