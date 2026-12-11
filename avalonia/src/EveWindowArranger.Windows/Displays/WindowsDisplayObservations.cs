@@ -12,7 +12,7 @@ public readonly record struct WindowsPixelEdges(int Left, int Top, int Right, in
 // SourceKey joins observations of one active desktop surface within a read. The producer must
 // supply the same key while that surface remains attached. Only DisplayId crosses into consumers.
 public sealed record WindowsDisplayGeometry(string SourceKey, WindowsPixelEdges Bounds,
-    WindowsPixelEdges WorkArea, PixelSize ActivePixels, uint EffectiveDpi, bool IsPrimary);
+    WindowsPixelEdges WorkArea, PixelSize ActivePixels, double EffectiveDpi, bool IsPrimary);
 
 public sealed record WindowsDisplayIdentity(string SourceKey, MonitorIdentityEvidence Evidence,
     string? FriendlyName = null);

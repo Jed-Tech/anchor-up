@@ -49,3 +49,39 @@ stored by the consumer as binding intent.
   mirror policy requires a surfaced unavailable reason for a readable snapshot
   or a grouped physical-target representation, bring A, B and D to the
   coordinator before changing that contract. D owns visible identify overlays.
+
+## Read-only native implementation
+
+`WindowsDisplaySource.CreateNative()` supplies `IDisplaySource` on Windows 10
+1703 or later. Direct reads revalidate the snapshot. Subscriptions start a
+500 ms background poll and the last disposal stops it. A failed poll advances
+a populated snapshot to an empty revision and retires its old IDs. Recovery
+publishes a new revision and IDs. An observed panel replacement on an existing
+route also retires the previous ID. Direct read errors propagate to the caller.
+Callbacks may run on the polling thread. B should stop and revalidate on a
+revision change, and D should marshal UI updates to its dispatcher.
+
+Display Configuration supplies active source/target routes, monitor paths,
+friendly names, connector hints, and raw hexadecimal EDID model IDs when
+Windows marks them valid. This API does not supply serials. Monitor bounds,
+work areas and primary status come from `GetMonitorInfoW` in a temporary
+per-monitor DPI-aware thread context. The active raster refers to the desktop
+source in physical pixels. The shell reports each monitor's scale separately.
+Repeated route reads and source-mode comparisons guard against mixed snapshots
+during transitions. [Display Configuration query](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) · [Target evidence](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_target_device_name) · [Monitor geometry](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-monitorinfo) · [Monitor scale](https://learn.microsoft.com/en-us/windows/win32/api/shellscalingapi/nf-shellscalingapi-getscalefactorformonitor)
+
+Clone routing with a valid geometry join yields desktop surface descriptors with
+physical identity omitted. Distinct source names on coincident surfaces also
+suppress identity. Inconsistent geometry and route observations fail the read.
+Automatic restoration stays disabled. The coordinator still owns application
+composition and the decision on whether a clone topology permits placement.
+
+On Windows 10 build 19045, the opt-in suite read two BenQ GL2480 panels at
+1920 × 1080 and 100% scale. The primary was at `(0, 0)` and the secondary at
+`(1920, 0)`. Both reported work areas equal to their bounds. Both had device
+paths and matching EDID model IDs, with serials unavailable. The resolver
+reported two candidates for each binding and left both unresolved. Repeated
+reads retained revision 1. The run captured the values and candidate evidence
+with device paths redacted in `windows-5279c78ea4354c43a1890cfafcd894df/data/native-displays.json`
+under the worktree's `.tools/avalonia/` directory. Clone routing, mixed scale,
+topology transitions, and read failure recovery were exercised with fixtures.
