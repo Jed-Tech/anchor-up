@@ -1,0 +1,243 @@
+using System.Collections.Immutable;
+using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Windows.WindowControl;
+using Xunit;
+
+namespace EveWindowArranger.Windows.Tests.WindowControl;
+
+public sealed class FixtureWindowBackendTests
+{
+    private static readonly Guid Run = Guid.Parse("494bf88c-9ffc-41e1-850d-2819f6729a6a");
+    private static readonly DisplayId Display = new("fixture-display");
+    private static readonly FixtureWindowKey First = new(Run, 102, DateTimeOffset.UnixEpoch, new("fixture-1"));
+    private static readonly FixtureWindowKey Second = new(Run, 103, DateTimeOffset.UnixEpoch.AddSeconds(1), new("fixture-2"));
+    private static readonly WindowOperationContext Context = new(Display, CoordinateSpace.WindowsPhysicalPixels, 1);
+    private static readonly WindowConstraints Minimum = new(ConstraintState.Known,
+        new(160, 90, Context.Space), Display, Context.Space, 1, ConstraintEvidenceSource.Simulated, "Fixture only.");
+    private static readonly ResolvedTarget Target = new("fixture-position", Display, Rect(-1500, 0, 800, 880), Minimum, true);
+    private static readonly CancellationToken Token = CancellationToken.None;
+
+    [Theory]
+    [InlineData("hidden")]
+    [InlineData("owned")]
+    [InlineData("tool")]
+    [InlineData("fixed")]
+    [InlineData("executable")]
+    [InlineData("class")]
+    [InlineData("path")]
+    public async Task DiscoveryAndEffectsBothRejectIneligibleWindows(string failure)
+    {
+        var api = new FixtureApi(First);
+        using var backend = Open(api, First);
+        var window = api.Windows[First];
+        api.Windows[First] = failure switch
+        {
+            "hidden" => window with { Visible = false },
+            "owned" => window with { Owned = true },
+            "tool" => window with { ExtendedStyle = 0x80 },
+            "fixed" => window with { Style = 0 },
+            "executable" => window with { Executable = "launcher.exe" },
+            "class" => window with { ClassName = "Launcher" },
+            "path" => window with { ExecutablePath = @"C:\Other\fixture.exe" },
+            _ => throw new ArgumentException("Invalid fixture case.", nameof(failure))
+        };
+        Assert.Empty((await backend.DiscoverAsync(Token)).Value);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    [Theory]
+    [InlineData("process start")]
+    [InlineData("process id")]
+    [InlineData("window generation")]
+    [InlineData("run")]
+    public async Task ReplacementIdentityCannotInheritAnOldFixturePermission(string change)
+    {
+        var api = new FixtureApi(First, Second);
+        using var backend = Open(api, First);
+        Assert.Single((await backend.DiscoverAsync(Token)).Value);
+        var replacement = change switch
+        {
+            "process start" => First with { ProcessStarted = First.ProcessStarted.AddTicks(1) },
+            "process id" => First with { ProcessId = First.ProcessId + 1 },
+            "window generation" => First with { Token = new("replacement") },
+            "run" => First with { RunId = Guid.NewGuid() },
+            _ => throw new ArgumentException("Invalid fixture case.", nameof(change))
+        };
+        api.Windows[First] = api.Windows[First] with { Key = replacement };
+        Assert.Equal(OperationStatus.Unavailable, (await backend.ActivateAsync(First.Token, Context, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.RestoreAsync(Second.Token, Context, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    [Fact]
+    public async Task MovementConvertsAsymmetricInsetsAndReportsMeasuredVisibleBounds()
+    {
+        var api = new FixtureApi(First);
+        using var backend = Open(api, First);
+        var result = await backend.MoveAsync(First.Token, Target, Token);
+        Assert.Equal(OperationStatus.Succeeded, result.Status);
+        Assert.Equal(EvidenceKind.Simulated, result.Evidence);
+        Assert.Equal(Rect(-1508, -3, 816, 890), api.LastOuter);
+        Assert.Equal(Rect(-1192, 43, 284, 190), result.Value?.Window.VisibleBounds);
+        Assert.Equal("position", Assert.Single(api.Effects));
+    }
+
+    [Fact]
+    public async Task ContextAndWorkAreaAreCheckedBeforeEffects()
+    {
+        var api = new FixtureApi(First);
+        var displays = new FixtureDisplays();
+        using var backend = Open(api, displays, First);
+        var outside = new ResolvedTarget("outside", Display, Rect(-1500, 0, 800, 901), Minimum, true);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, outside, Token)).Status);
+        var smaller = new ResolvedTarget("undersize", Display, Rect(-1500, 0, 159, 90), Minimum, true);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, smaller, Token)).Status);
+        displays.Revision = 2;
+        Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Equal(OperationStatus.Stale, (await backend.ActivateAsync(First.Token, Context, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    [Fact]
+    public async Task RestoreIsExplicitAndUnknownMinimumIsReported()
+    {
+        var api = new FixtureApi(First);
+        using var backend = Open(api, First);
+        api.Windows[First] = api.Windows[First] with { State = WindowState.Minimized };
+        var constraints = await backend.GetConstraintsAsync(First.Token, Context, Token);
+        Assert.Equal(ConstraintState.Unknown, constraints.Value?.State);
+        Assert.Null(constraints.Value?.Minimum);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Empty(api.Effects);
+        var restore = await backend.RestoreAsync(First.Token, Context, Token);
+        Assert.Equal(WindowState.Normal, restore.Value?.Window.State);
+        Assert.Equal("restore", Assert.Single(api.Effects));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ActivationVerifiesForegroundStackAndPreservesTopmostBand(bool topmost)
+    {
+        var api = new FixtureApi(First, Second);
+        using var backend = Open(api, First, Second);
+        api.Windows[First] = api.Windows[First] with { Topmost = topmost };
+        api.Windows[Second] = api.Windows[Second] with { Topmost = topmost };
+        api.Stack = [First, Second];
+        Assert.Equal(OperationStatus.Failed, (await backend.ActivateAsync(Second.Token, Context, Token)).Status);
+        api.Windows[Second] = api.Windows[Second] with { State = WindowState.Foreground };
+        Assert.Equal(OperationStatus.Failed, (await backend.ActivateAsync(Second.Token, Context, Token)).Status);
+        api.Stack = [Second, First];
+        Assert.Equal(OperationStatus.Succeeded, (await backend.ActivateAsync(Second.Token, Context, Token)).Status);
+        Assert.Equal(topmost, api.TopmostRequest);
+        api.FlipTopmostOnActivation = true;
+        Assert.Equal(OperationStatus.Failed, (await backend.ActivateAsync(Second.Token, Context, Token)).Status);
+    }
+
+    [Fact]
+    public async Task LaterNormalWindowCanBecomeForegroundWithAnEarlierTopmostWindowAboveIt()
+    {
+        var api = new FixtureApi(First, Second);
+        using var backend = Open(api, First, Second);
+        api.Windows[First] = api.Windows[First] with { Topmost = true };
+        api.Windows[Second] = api.Windows[Second] with { State = WindowState.Foreground };
+        api.Stack = [First, Second];
+        Assert.Equal(OperationStatus.Succeeded, (await backend.ActivateAsync(Second.Token, Context, Token)).Status);
+        Assert.False(api.TopmostRequest);
+    }
+
+    [Fact]
+    public async Task CancellationAndDestroyedIdentityStopFixtureEffects()
+    {
+        var api = new FixtureApi(First, Second);
+        using var backend = Open(api, First);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => backend.MoveAsync(First.Token, Target, cancellation.Token));
+        var changes = new List<WindowEvent>();
+        using (backend.Subscribe(changes.Add))
+        {
+            api.Notify(Second, WindowEventKind.ManuallyAdjusted);
+            api.Notify(First, WindowEventKind.ManuallyAdjusted);
+            api.Notify(First, WindowEventKind.Closed);
+            Assert.Equal(new[] { WindowEventKind.ManuallyAdjusted, WindowEventKind.Closed }, changes.Select(change => change.Kind));
+        }
+        Assert.Empty((await backend.DiscoverAsync(Token)).Value);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    private static FixtureWindowBackend Open(FixtureApi api, params FixtureWindowKey[] keys) =>
+        Open(api, new FixtureDisplays(), keys);
+
+    private static FixtureWindowBackend Open(FixtureApi api, FixtureDisplays displays, params FixtureWindowKey[] keys) =>
+        new(api, displays, Run, keys, "fixture.exe", "Fixture", @"C:\Fixture\fixture.exe");
+
+    private static DesktopRect Rect(int x, int y, int w, int h) => new(x, y, w, h, Context.Space);
+
+    private sealed class FixtureDisplays : IDisplaySource
+    {
+        public long Revision { get; set; } = 1;
+        public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(new DisplaySnapshot(Revision,
+                [new(Display, new(), Rect(-1600, 0, 1600, 940), Rect(-1600, 0, 1600, 900), new(1600, 940), 1.5, true)]));
+        }
+
+        public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => throw new NotSupportedException();
+    }
+
+    private sealed class FixtureApi(params FixtureWindowKey[] keys) : IFixtureWindowApi
+    {
+        private event Action<FixtureWindowKey, WindowEventKind>? Changed;
+        public Dictionary<FixtureWindowKey, FixtureWindowSnapshot> Windows { get; } = keys.ToDictionary(key => key,
+            key => new FixtureWindowSnapshot(key, "FIXTURE.EXE", "Fixture", @"c:\fixture\fixture.exe", true, false,
+                0x40000, 0, false, Rect(-1200, 40, 300, 200), Rect(-1192, 43, 284, 190), WindowState.Normal,
+                WindowReadiness.Ready));
+        public ImmutableArray<FixtureWindowKey> Stack { get; set; } = [.. keys];
+        public List<string> Effects { get; } = [];
+        public DesktopRect? LastOuter { get; private set; }
+        public bool TopmostRequest { get; private set; }
+        public bool FlipTopmostOnActivation { get; set; }
+
+        public FixtureWindowSnapshot? Read(FixtureWindowKey key) => Windows.GetValueOrDefault(key);
+        public ImmutableArray<FixtureWindowKey> ReadStack() => Stack;
+        public void Notify(FixtureWindowKey key, WindowEventKind kind) => Changed?.Invoke(key, kind);
+
+        public bool RestoreWithoutActivation(FixtureWindowKey key)
+        {
+            Effects.Add("restore");
+            Windows[key] = Windows[key] with { State = WindowState.Normal };
+            return true;
+        }
+
+        public bool PositionWithoutActivation(FixtureWindowKey key, DesktopRect outerBounds)
+        {
+            Effects.Add("position");
+            LastOuter = outerBounds;
+            return true;
+        }
+
+        public bool ActivateAndRaise(FixtureWindowKey key, bool preserveTopmost)
+        {
+            Effects.Add("activate");
+            TopmostRequest = preserveTopmost;
+            if (FlipTopmostOnActivation)
+                Windows[key] = Windows[key] with { Topmost = !Windows[key].Topmost };
+            return true;
+        }
+
+        public IDisposable Subscribe(Action<FixtureWindowKey, WindowEventKind> onEvent)
+        {
+            Changed += onEvent;
+            return new Listener(() => Changed -= onEvent);
+        }
+
+        private sealed class Listener(Action remove) : IDisposable
+        {
+            public void Dispose() => remove();
+        }
+    }
+}

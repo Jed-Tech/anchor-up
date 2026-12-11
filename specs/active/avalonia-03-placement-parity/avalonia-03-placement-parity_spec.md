@@ -5,7 +5,7 @@
 Phase 3 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane B after
 phase 1, alongside monitor discovery, pure layout development, and the UI. Start
 against supplied display snapshots and explicit fixture targets; complete native
-parity only after integration with phase 2. Status: initial Specify draft.
+parity only after integration with phase 2. The independent Lane B scope is approved.
 
 ## Problem
 
@@ -57,15 +57,32 @@ clients incorrectly.
 
 ## Constraints
 
+- Use supplied revision-1 snapshots and explicitly resolved targets. Keep shared
+  contracts, composition, project files, scenarios, and legacy sources coordinator-owned.
+- Unit tests may exercise native decision logic through a scripted fixture adapter.
+  Moving, activating, or stacking real windows requires a coordinator-reserved slot.
+
 ## Success Criteria
+
+- Simulated batches stay idle until All/New is requested. Tests establish oldest-first
+  sequencing, repeated ordered targets, retries retaining assignments, no gap filling
+  after closure, release protection, cancellation, and a single active batch.
+- Stale targets and reused window identities are rejected before subsequent effects.
+  Fixture units cover visible-to-outer frame conversion, eligibility, restore, work-area
+  bounds, observed foreground and stacking, and topmost preservation.
+- Isolated Contracts and Windows suites run with SDK 10.0.405. Native parity also
+  requires independent desktop measurements, real Lane A snapshots, and separate EVE evidence.
 
 ## Decisions
 
+- Apply the legacy six-second active deadline, four move attempts, two physical
+  pixels of tolerance, and 100 ms of stable geometry as the provisional test baseline.
+- Keep the observed 1040 × 739 minimum as installation-specific evidence.
+  Supply explicit fixture constraints and return Unknown where no evidence is available.
+
 ## Open Questions
 
-- Should the existing six-second active deadline, four attempts, two-pixel geometry
-  tolerance, and 100 ms stable period remain the initial parity baseline? Recommend
-  preserving them until contrary evidence justifies a change during planning.
+- Confirm the provisional timing baseline before claiming native parity.
 - How should target minimum size be established beyond the observed 100% setup?
   Runtime-reported limits, observed behavior, and an explicit fallback need evidence;
   neither a fixed constant nor proportional DPI multiplication is universally proven.

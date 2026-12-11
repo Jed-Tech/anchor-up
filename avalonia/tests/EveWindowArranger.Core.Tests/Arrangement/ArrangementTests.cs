@@ -1,0 +1,308 @@
+using System.Collections.Immutable;
+using EveWindowArranger.Core.Arrangement;
+using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.TestSupport;
+using Xunit;
+using static EveWindowArranger.TestSupport.Scenarios;
+
+namespace EveWindowArranger.Core.Tests.Arrangement;
+
+public sealed class ArrangementTests
+{
+    private static readonly ResolvedTarget[] Targets =
+    [
+        new("m1-left", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true),
+        new("m1-right", Left, new(880, 0, 1040, 1040, Pixels), InstallationMinimum, true),
+        new("m2-left", Right, new(1920, 0, 1040, 1040, Pixels), Minimum(Right), true),
+        new("m2-right", Right, new(2800, 0, 1040, 1040, Pixels), Minimum(Right), true)
+    ];
+
+    [Fact]
+    public async Task ExplicitRequestsArrangeOldestFirstAndResetOnlyForAll()
+    {
+        using var fixture = new Fixture([5, 2, 4, 1, 3]);
+        Assert.Empty(fixture.Engine.ReadState().Assignments);
+        Assert.Empty(fixture.Windows.Effects);
+        Assert.Equal(0, fixture.Displays.Reads);
+
+        var initial = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(BatchStatus.Completed, initial.Status);
+        Assert.Equal(EvidenceKind.Simulated, initial.Evidence);
+        Assert.Equal(5, initial.Counts.Completed);
+        Assert.Equal(new[] { "1:move", "1:activate", "2:move", "2:activate", "3:move", "3:activate",
+            "4:move", "4:activate", "5:move", "5:activate" }, fixture.Windows.Effects.Select(effect => effect.Label));
+        Assert.Equal(new[] { Targets[0].Bounds, Targets[1].Bounds, Targets[2].Bounds, Targets[3].Bounds, Targets[0].Bounds },
+            initial.Windows.Select(result => result.Observed!.Value));
+        Assert.Equal("5", fixture.Windows.Foreground!.Token);
+        Assert.All(fixture.Windows.Effects.Chunk(2), pair =>
+            Assert.True(pair[1].Time - pair[0].Time >= TimeSpan.FromMilliseconds(100)));
+
+        fixture.Windows.Notify(2, WindowEventKind.Closed);
+        fixture.Windows.Add(6);
+        var next = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(Targets[1].Bounds, Assert.Single(next.Windows).Intended);
+        Assert.DoesNotContain(fixture.Engine.ReadState().Assignments, entry => entry.Window.Token == "2");
+
+        var reset = await fixture.Run(ArrangeMode.All);
+        Assert.Equal(Targets[1].Bounds, reset.Windows.Single(result => result.Identity.Token == "3").Intended);
+    }
+
+    [Fact]
+    public async Task FailureRetainsReservationAndStopsAtFourAttemptsWithinActiveDeadline()
+    {
+        using var fixture = new Fixture([2, 1]);
+        fixture.Windows.IgnoreMovesFor = new("1");
+        var outcome = await fixture.Run(ArrangeMode.New);
+
+        Assert.Equal(BatchStatus.Failed, outcome.Status);
+        Assert.Equal(new BatchCounts(0, 1, 1, 0, 0), outcome.Counts);
+        Assert.Equal(4, outcome.Windows[0].Attempts);
+        Assert.Equal(new[] { "1:move", "1:move", "1:move", "1:move", "2:move", "2:activate" },
+            fixture.Windows.Effects.Select(effect => effect.Label));
+        Assert.True(fixture.Windows.Effects[4].Time >= TimeSpan.FromSeconds(6));
+
+        fixture.Windows.IgnoreMovesFor = null;
+        fixture.Windows.Add(3);
+        var retry = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(new[] { "1", "3" }, retry.Windows.Select(window => window.Identity.Token));
+        Assert.Equal(Targets[0].Bounds, retry.Windows[0].Intended);
+        Assert.Equal(Targets[2].Bounds, retry.Windows[1].Intended);
+    }
+
+    [Fact]
+    public async Task ActiveBatchRejectsAnotherStartAndCancellationReleasesPendingReservations()
+    {
+        using var fixture = new Fixture([1, 2]);
+        var running = fixture.Start(ArrangeMode.New);
+        var progress = Assert.IsType<BatchProgress>(fixture.Engine.ReadState().ActiveBatch);
+        Assert.Equal(2, progress.Counts.Pending);
+        var busy = await fixture.Start(ArrangeMode.All);
+        Assert.Equal(BatchStatus.Busy, busy.Status);
+        Assert.Equal(progress.BatchId, busy.BatchId);
+        Assert.Equal(OperationStatus.Unavailable,
+            (await fixture.Engine.CancelAsync(Guid.Empty, CancellationToken.None)).Status);
+        Assert.Equal(OperationStatus.Succeeded,
+            (await fixture.Engine.CancelAsync(progress.BatchId, CancellationToken.None)).Status);
+        var cancelled = await fixture.Clock.Complete(running);
+
+        Assert.Equal(BatchStatus.Cancelled, cancelled.Status);
+        Assert.Equal(2, cancelled.Counts.Cancelled);
+        Assert.All(fixture.Engine.ReadState().Assignments, entry => Assert.True(entry.Released));
+        Assert.DoesNotContain(fixture.Windows.Effects, effect => effect.Label.EndsWith("activate", StringComparison.Ordinal));
+        Assert.Empty((await fixture.Run(ArrangeMode.New)).Windows);
+        Assert.Equal(2, (await fixture.Run(ArrangeMode.All)).Counts.Completed);
+    }
+
+    [Theory]
+    [InlineData(WindowEventKind.ManuallyAdjusted, OperationStatus.Released)]
+    [InlineData(WindowEventKind.Closed, OperationStatus.Unavailable)]
+    public async Task WindowEventsStopPendingEffects(WindowEventKind change, OperationStatus status)
+    {
+        using var fixture = new Fixture([1, 2, 3]);
+        var running = fixture.Start(ArrangeMode.New);
+        fixture.Windows.Notify(1, change);
+        fixture.Windows.Notify(2, change);
+        var result = await fixture.Clock.Complete(running);
+
+        Assert.Equal(status, result.Windows[0].Status);
+        Assert.Equal(status, result.Windows[1].Status);
+        Assert.Equal(new[] { "1:move", "3:move", "3:activate" }, fixture.Windows.Effects.Select(effect => effect.Label));
+        Assert.Empty((await fixture.Run(ArrangeMode.New)).Windows);
+    }
+
+    [Fact]
+    public async Task TopologyIsRevalidatedBeforeStartingAndBetweenEffects()
+    {
+        using var fixture = new Fixture([1, 2]);
+        var running = fixture.Start(ArrangeMode.New);
+        fixture.Displays.Publish(S06);
+        var stale = await fixture.Clock.Complete(running);
+        Assert.Equal(BatchStatus.Failed, stale.Status);
+        Assert.All(stale.Windows, result => Assert.Equal(OperationStatus.Stale, result.Status));
+        Assert.Equal("1:move", Assert.Single(fixture.Windows.Effects).Label);
+        Assert.Empty((await fixture.Run(ArrangeMode.All)).Windows);
+        Assert.Equal(2, fixture.Engine.ReadState().Assignments.Length);
+    }
+
+    [Fact]
+    public async Task ExplicitRestoreAndIndependentForegroundObservationAreRequired()
+    {
+        using var fixture = new Fixture([1]);
+        fixture.Windows.SetState(1, WindowState.Maximized);
+        fixture.Windows.IgnoreActivation = true;
+        var result = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(BatchStatus.Failed, result.Status);
+        Assert.Equal("1:restore", fixture.Windows.Effects[0].Label);
+        Assert.Equal("1:move", fixture.Windows.Effects[1].Label);
+        Assert.Contains("Foreground", Assert.Single(result.Windows).Reason);
+    }
+
+    [Fact]
+    public async Task MinimizeAfterMovementReleasesWithoutFurtherEffects()
+    {
+        using var fixture = new Fixture([1]);
+        var running = fixture.Start(ArrangeMode.New);
+        fixture.Windows.SetState(1, WindowState.Minimized);
+        var result = await fixture.Clock.Complete(running);
+        Assert.Equal(BatchStatus.Released, result.Status);
+        Assert.Equal("1:move", Assert.Single(fixture.Windows.Effects).Label);
+    }
+
+    [Theory]
+    [InlineData(2, BatchStatus.Completed)]
+    [InlineData(3, BatchStatus.Failed)]
+    public async Task GeometryToleranceIsAppliedToAllVisibleEdges(int rightEdgeOffset, BatchStatus expected)
+    {
+        using var fixture = new Fixture([1]);
+        fixture.Windows.RightEdgeOffset = rightEdgeOffset;
+        var result = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(expected, result.Status);
+        var window = Assert.Single(result.Windows);
+        Assert.Equal(Targets[0].Bounds.Width + rightEdgeOffset, window.Observed?.Width);
+        Assert.Equal(expected == BatchStatus.Completed ? 1 : 4, window.Attempts);
+    }
+
+    [Fact]
+    public async Task OrderedCapacityWorksWithAnArbitraryNumberOfTargets()
+    {
+        var definition = new LayoutDefinition(Compatibility.PresetId, Compatibility.Parameters,
+            Compatibility.Positions.Take(3).ToImmutableArray(), OverflowPolicy.ReportCapacity, OverlapPolicy.Allow);
+        using var fixture = new Fixture([1, 2, 3, 4], definition, Targets.Take(3).ToImmutableArray());
+        var result = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(3, result.Counts.Completed);
+        Assert.Equal(1, result.Counts.Failed);
+        Assert.Null(result.Windows[3].Intended);
+        fixture.Windows.Notify(2, WindowEventKind.Closed);
+        Assert.Equal(1, (await fixture.Run(ArrangeMode.New)).Counts.Failed);
+    }
+
+    private static WindowConstraints Minimum(DisplayId display) =>
+        new(ConstraintState.Known, new(1040, 739, Pixels), display, Pixels, S01.Revision,
+            ConstraintEvidenceSource.Simulated, "Explicit fixture minimum.");
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly LayoutRequest _layout;
+        public ManualPlacementTime Clock { get; } = new();
+        public ScriptedDisplays Displays { get; } = new(S01, []);
+        public TestWindows Windows { get; }
+        public ArrangementEngine Engine { get; }
+
+        public Fixture(int[] clients, LayoutDefinition? definition = null, ImmutableArray<ResolvedTarget>? targets = null)
+        {
+            _layout = new(definition ?? Compatibility, S01,
+                [new("m1", MonitorMatchStatus.Resolved, [Left]), new("m2", MonitorMatchStatus.Resolved, [Right])],
+                [InstallationMinimum, Minimum(Right)]);
+            Windows = new TestWindows(Clock);
+            foreach (var client in clients)
+                Windows.Add(client);
+            Engine = new(Displays, Windows, new ScriptedLayout(_ =>
+                new(LayoutStatus.Ready, S01.Revision, targets ?? [.. Targets], [])), Clock);
+        }
+
+        public Task<BatchOutcome> Start(ArrangeMode mode) => Engine.StartAsync(new(mode, _layout), CancellationToken.None);
+        public Task<BatchOutcome> Run(ArrangeMode mode) => Clock.Complete(Start(mode));
+        public void Dispose() => Engine.Dispose();
+    }
+
+    private sealed class TestWindows(ManualPlacementTime clock) : IWindowBackend
+    {
+        private readonly Dictionary<WindowIdentity, WindowDescriptor> _windows = [];
+        private event Action<WindowEvent>? Changed;
+        public List<(string Label, TimeSpan Time)> Effects { get; } = [];
+        public WindowIdentity? Foreground { get; private set; }
+        public WindowIdentity? IgnoreMovesFor { get; set; }
+        public bool IgnoreActivation { get; set; }
+        public int RightEdgeOffset { get; set; }
+
+        public void Add(int serial)
+        {
+            var key = new WindowIdentity(serial.ToString());
+            _windows.Add(key, S08Window with { Identity = key, ProcessStarted = DateTimeOffset.UnixEpoch.AddSeconds(serial) });
+        }
+
+        public void SetState(int serial, WindowState state)
+        {
+            var key = new WindowIdentity(serial.ToString());
+            _windows[key] = _windows[key] with { State = state };
+        }
+
+        public void Notify(int serial, WindowEventKind kind)
+        {
+            var key = new WindowIdentity(serial.ToString());
+            if (kind == WindowEventKind.Closed)
+                _windows.Remove(key);
+            Changed?.Invoke(new(key, kind));
+        }
+
+        public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(new OperationResult<ImmutableArray<WindowDescriptor>>(
+                OperationStatus.Succeeded, EvidenceKind.Simulated, [.. _windows.Values]));
+        }
+
+        public Task<OperationResult<WindowObservation>> ObserveAsync(WindowIdentity identity, WindowOperationContext context,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var window = _windows[identity];
+            if (identity == Foreground)
+                window = window with { State = window.State | WindowState.Foreground };
+            return Task.FromResult(new OperationResult<WindowObservation>(
+                OperationStatus.Succeeded, EvidenceKind.Simulated, new(window, context.SnapshotRevision)));
+        }
+
+        public Task<OperationResult<WindowConstraints>> GetConstraintsAsync(WindowIdentity identity,
+            WindowOperationContext context, CancellationToken token) => throw new NotSupportedException();
+
+        public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity, WindowOperationContext context,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Log(identity, "restore");
+            _windows[identity] = _windows[identity] with { State = WindowState.Normal };
+            return ObserveAsync(identity, context, token);
+        }
+
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Log(identity, "move");
+            if (identity != IgnoreMovesFor)
+            {
+                var bounds = target.Bounds;
+                _windows[identity] = _windows[identity] with
+                {
+                    VisibleBounds = new DesktopRect(bounds.X, bounds.Y, bounds.Width + RightEdgeOffset, bounds.Height, bounds.Space)
+                };
+            }
+            return ObserveAsync(identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+        }
+
+        public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Log(identity, "activate");
+            if (!IgnoreActivation)
+                Foreground = identity;
+            return ObserveAsync(identity, context, token);
+        }
+
+        private void Log(WindowIdentity identity, string effect) =>
+            Effects.Add(($"{identity.Token}:{effect}", TimeSpan.FromTicks(clock.GetTimestamp())));
+
+        public IDisposable Subscribe(Action<WindowEvent> onEvent)
+        {
+            Changed += onEvent;
+            return new Subscription(() => Changed -= onEvent);
+        }
+
+        private sealed class Subscription(Action remove) : IDisposable
+        {
+            public void Dispose() => remove();
+        }
+    }
+}
