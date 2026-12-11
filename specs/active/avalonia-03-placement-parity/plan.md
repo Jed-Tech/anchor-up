@@ -61,10 +61,16 @@ The strengthened run `nativefixtures-e7c9f2e2586642df9bcf81a696d7bcbc` also
 observed both moves, cancellation after the first dispatch, zero attempts and
 unchanged geometry for the queued window, destruction, and cleanup. It recorded
 foreground events but skipped the final focus and stack assertion because the
-adapter could not confirm the second activation. Keep this gate open and repeat
-with an explicit foreground fixture controller. The fixture evidence covers
-one work area on this host. Two-monitor compatibility, other DPI configurations,
-and EVE-specific parity require separate checks.
+adapter could not confirm the second activation.
+
+Run `nativefixtures-ab1e23abe764444e83340bceb8acf779` passed with the owned
+controller verified in the foreground and its Run action invoked through UI
+Automation. Windows granted permission to the test host. Independent evidence
+confirmed both rectangles, one dispatched move and zero queued moves during
+cancellation, ordered focus events, later-above-earlier stacking, final focus,
+destruction, and cleanup. The fixture evidence covers one work area on this
+host. Two-monitor compatibility, other DPI configurations, and EVE-specific
+parity require separate checks.
 
 ## Risks / Follow-ups
 
