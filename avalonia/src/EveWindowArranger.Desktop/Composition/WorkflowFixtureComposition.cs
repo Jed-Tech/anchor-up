@@ -78,10 +78,10 @@ internal static class WorkflowFixtureComposition
                 engine, store, new LegacyIniImporter(bindings), settingsRoot, new WorkflowShellAdapter(new DisabledShell()));
             model.SelectedDisplay = model.DisplayChoices.Single(choice => choice.Display.Id == display.Id);
 
-            var path = Path.Combine(root, "workflow-state.json");
+            var evidence = new WorkflowFixtureEvidence(root);
             void WriteEvidence()
             {
-                File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(new
+                evidence.Write(JsonSerializer.Serialize(new
                 {
                     model.Status,
                     model.SettingsFeedback,
@@ -95,9 +95,9 @@ internal static class WorkflowFixtureComposition
                     SettingsSaved = File.Exists(Path.Combine(settingsRoot, JsonSettingsStore.FileName)),
                     FixtureFrame = native?.Capture(),
                     Displays = snapshot.Displays.Select(surface => new { surface.Bounds, surface.WorkArea, surface.UiScale }),
-                    SelectedWorkArea = display.WorkArea
+                    SelectedWorkArea = display.WorkArea,
+                    MissedEvidenceWrites = evidence.MissedWrites
                 }));
-                File.Move(path + ".tmp", path, overwrite: true);
             }
 
             // Capture the frame after the engine's terminal evidence reaches the UI dispatcher.

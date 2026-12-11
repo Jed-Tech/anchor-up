@@ -43,6 +43,29 @@ identifies 18 as MIT and `Avalonia.Angle.Windows.Natives`
 dependency notices for the chosen payload and select the application
 license before distribution.
 
+## Windows-first internal build
+
+Arrange New preserved the moved synthetic fixture in two supervised checks.
+The final Arrange All reset remains unverified because the fixture app exited
+while replacing its evidence file.
+
+1. Use one supervised synthetic rerun to verify the reset. Drag a fixture to
+   establish manual adjustment, then invoke Arrange All and confirm both
+   fixtures return to their assigned rectangles. Check the run directory for
+   `workflow-evidence-warning.txt` and record any missed snapshots.
+2. Wire the existing workflow and arrangement engine into a Windows production
+   composition with a reviewed real-client backend and an explicit internal
+   settings location. Those pieces are still missing. Reuse the monitor
+   selector, preview, settings store and engine. Keep placement idle until the
+   user invokes an arrange command.
+3. Build the internal Windows x64 package. With explicit consent for real-client
+   effects, run one smoke check that assigns a monitor, reviews the preview,
+   invokes Arrange All, then checks that Arrange New preserves a manually moved
+   client. Use this check to decide whether the internal build is ready.
+
+Defer broad hardware coverage, tray and hotkeys, installer choice, signing and
+macOS for the private first build. The public release gates below still apply.
+
 ## Validation still needed
 
 | Area | Evidence and remaining check |

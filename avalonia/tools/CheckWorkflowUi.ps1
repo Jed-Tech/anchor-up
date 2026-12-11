@@ -221,6 +221,10 @@ public static class WorkflowForeground {
     }
     if ($held) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
+    $evidenceWarning = Join-Path $run.Data 'workflow-evidence-warning.txt'
+    if (Test-Path -LiteralPath $evidenceWarning -PathType Leaf) {
+        $summary.EvidenceWarning = 'One or more workflow snapshots were missed. See workflow-evidence-warning.txt.'
+    }
     Write-RunSummary $run $summary
 }
 exit $code
