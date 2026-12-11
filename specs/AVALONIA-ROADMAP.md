@@ -1,6 +1,6 @@
 # Avalonia C# migration roadmap
 
-Status: Phase 1 is implemented and verified. Phases 2–7 remain draft specifications. See the [Phase 1 handoff](active/avalonia-01-foundation/handoff.md).
+Status: Phase 1 is implemented and verified. Phases 2–5 have verified independent implementations. Native and end-to-end integration remains open. Phases 6–7 remain drafts. See the [Phase 1 handoff](active/avalonia-01-foundation/handoff.md).
 Phase numbers identify workstreams, not a required serial execution order.
 
 Build Eve Window Arranger as a C# desktop application with Avalonia. Release on
@@ -10,7 +10,7 @@ stacking, monitor geometry, pixel dimensions, scaling, and monitor identificatio
 
 Each phase has its own SPAR spec. Phase 1 now includes constraints, testable success
 criteria, decisions, a [plan](active/avalonia-01-foundation/plan.md), and a
-[contract baseline](active/avalonia-01-foundation/contracts.md). Later specs retain
+[contract baseline](active/avalonia-01-foundation/contracts.md). Phases 6–7 retain
 their initial Specify structure until their own planning. Open questions distinguish
 remaining experiments from settled choices.
 

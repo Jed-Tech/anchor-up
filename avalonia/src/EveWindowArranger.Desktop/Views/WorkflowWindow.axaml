@@ -109,7 +109,7 @@
                        AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="Legacy settings" FontWeight="SemiBold" />
             <TextBox Text="{Binding LegacyIni}" AcceptsReturn="True" MinHeight="72" MaxHeight="160"
-                     Watermark="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
+                     PlaceholderText="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
                      AutomationProperties.Name="Legacy INI text" />
             <WrapPanel ItemSpacing="8">
               <Button Content="Review import" Command="{Binding ReviewImportCommand}"

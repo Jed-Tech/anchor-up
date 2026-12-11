@@ -4,10 +4,14 @@
 
 ## Lane readiness
 
+The independent implementations from A–D are integrated. The locked solution
+build succeeded with zero warnings and errors. Contracts passed 43, Headless
+passed 17, and Windows passed 35 with the native desktop coverage check
+skipped. The app entry point still uses the Phase 1 sample composition.
+
 Each handoff defines a bounded independent start and the acceptance work
-that depends on another lane. The phase specs remain drafts. Approve the
-bounded scope in each lane, settle the decisions needed by that scope, and
-complete SPAR planning before implementation.
+that depends on another lane. Follow the associated SPAR plans for the approved
+independent scope and settle the remaining decisions before native acceptance.
 
 | Lane | Independent start after approval | Completion dependency |
 | --- | --- | --- |
