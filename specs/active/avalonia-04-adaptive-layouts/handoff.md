@@ -1,6 +1,6 @@
 # Lane C handoff for SPAR planning
 
-[Draft spec](avalonia-04-adaptive-layouts_spec.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
+[Spec](avalonia-04-adaptive-layouts_spec.md) · [Plan](plan.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 
 ## Ownership and inputs
 
@@ -48,3 +48,36 @@ presents scenario results and edits intent.
   that decision with D and the coordinator before changing the settings model.
   Agree with B how heterogeneous client sizes are supplied before claiming
   native fit across a mixed batch.
+
+## Independent implementation handoff
+
+Use `EveWindowArranger.Core.Layouts.AdaptiveLayoutResolver` through
+`ILayoutResolver`. B should require Ready before using any candidate and
+revalidate the target against the current snapshot before native work.
+D can show candidates in their original position order and associate each
+finding by position ID. A position with no usable monitor, sizing evidence
+or fitting rectangle has a finding and no candidate. Any remaining targets
+in NeedsInformation or Invalid are available for presentation.
+
+The simulated S01 fixture places the first work area at (0, 0) with size
+1920 × 1040 and supplies an installation-specific minimum of 1040 × 739.
+These examples are backed by Lane C tests.
+
+| Input | Status and output |
+| --- | --- |
+| Bottom-right quarter with Allow | Ready, target (880, 301, 1040, 739), Overlap. |
+| Same quarter with Disallow | Invalid, same candidate for presentation, Overlap. |
+| Minimum 1040 × 1050 with either overlap policy | Invalid, CannotFit, no candidate for that position. |
+| No sizing record or an Unknown record | NeedsInformation, UnknownConstraint, no candidate for that position. |
+
+The immutable foundation S02 canned target uses the minimum height as an
+example result. The adaptive resolver preserves the drawn height when only
+width needs expansion. Lane C's compatibility assertions therefore expect
+1040 pixels of height for a full-height half in the S01 work area.
+
+`./avalonia/tools/Test.ps1 -Suite Contracts` with SDK 10.0.405 passed 25,
+failed 0 and skipped 0, including 17 Lane C cases. The isolated run is
+`.tools/avalonia/contracts-f8435ed420984c3cbb410b29fca10847/` and contains the
+summary, log and TRX. Evidence is simulated. The adaptive desktop checkpoint
+requires A's real snapshots, B's sizing and placement integration and the
+coordinator's reserved slot.
