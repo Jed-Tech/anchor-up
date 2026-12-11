@@ -187,11 +187,11 @@ cleared session confirmation and returned the preview to NeedsInformation
 without a second arrange request. The locked build had zero warnings or
 errors and Headless passed all 20 tests.
 
-Remaining workflow acceptance includes native effects using owned separate
-processes, accessibility across the remaining workflows, and approved
-production shell, storage, import and game-filter ownership decisions.
+The supervised result below covers native placement through the workflow window.
+Wider workflow accessibility and production shell, storage, import and game
+filter ownership decisions remain open.
 
-### Owned native workflow candidate
+### Supervised native fixture workflow
 
 The Debug-only native fixture mode uses the read-only display source and
 the same adaptive resolver and arrangement engine as the simulated workflow.
@@ -213,6 +213,32 @@ workflow with two registered fixtures and zero assignments. The two detected
 displays were 1920 × 1080 at 100%. The idle guard stopped before UI Automation
 after recent console input, and both owned fixtures exited. The retry
 `native-workflow-uia-0e3d2c80bc4f42ee85760eae4a7e69c9` was blocked before
-startup for the same reason. Keep the end-to-end gate open until a reserved
-idle-console run verifies native arrangement and settings together. Mixed-DPI
-mapping passed fixture tests. Mixed-DPI hardware coverage is open.
+startup for the same reason.
+
+The later supervised check on `5e91dcf` passed with two owned synthetic
+fixtures. The preview moved from NeedsInformation to Ready after explicit
+assignment, with two overlap findings and zero window assignments. The
+observer recorded 1,143 samples before Arrange. Both visible frames stayed at
+(147, 160, 1102, 832) through assignment and preview. After the explicit
+Arrange action, the engine reported two native completions and independent
+measurements matched the expected rectangles.
+
+| Fixture | Expected and observed X, Y, width, height in physical pixels | Final foreground |
+| --- | --- | --- |
+| Earlier fixture | (0, 0, 1200, 1080) | No |
+| Later fixture | (720, 0, 1200, 1080) | Yes |
+
+Both frames fit the 1920 × 1080 work area and overlapped by 480 physical
+pixels horizontally. The app closed and both fixtures were confirmed exited.
+The supervised run exercised assignment, preview, Arrange, final focus and
+cleanup. The earlier simulated workflow check supplies save and reload
+evidence. The automated native workflow, native save and reload, broader
+accessibility, and native shell checks remain open. Mixed-DPI mapping passed
+fixture tests. Mixed-DPI hardware coverage remains open.
+
+The combined locked build succeeded with zero warnings and errors. The serial
+ordinary suites passed 51 Contracts, 20 Headless and 47 Windows tests, with
+two Windows desktop checks skipped. The previously intermittent cancellation
+assertion passed all 20 isolated repeats. The combined locked x64 package
+also built locally with 40 files. The package executable awaits its final
+desktop smoke check.
