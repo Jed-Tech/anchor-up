@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.ComponentModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,7 +20,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private readonly IDisplaySource _displays;
     private readonly IMonitorBindingResolver _bindings;
     private readonly ILayoutResolver _layouts;
-    private readonly Func<DisplaySnapshot, ImmutableArray<WindowConstraints>> _constraints;
+    private readonly Func<GameMatch, DisplaySnapshot, ImmutableArray<WindowConstraints>> _constraints;
     private readonly IArrangementEngine _engine;
     private readonly ISettingsStore _store;
     private readonly ILegacySettingsImporter _importer;
@@ -29,7 +30,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private readonly IDisposable _displaySubscription;
     private readonly IDisposable _engineSubscription;
     private readonly IDisposable _shellSubscription;
+    private readonly Dictionary<string, DisplayId> _sessionSelections = new(StringComparer.Ordinal);
     private LayoutRequest? _request;
+    private string? _displayReadIssue;
     private LegacyImportResult? _review;
     private bool _starting;
     private bool _saving;
@@ -56,7 +59,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     public WorkflowViewModel(AppSettingsV1 initial, DisplaySnapshot snapshot, IEnumerable<WorkflowPreset> presets,
         IDisplaySource displays, IMonitorBindingResolver bindings, ILayoutResolver layouts,
-        Func<DisplaySnapshot, ImmutableArray<WindowConstraints>> constraints, IArrangementEngine engine,
+        Func<GameMatch, DisplaySnapshot, ImmutableArray<WindowConstraints>> constraints, IArrangementEngine engine,
         ISettingsStore store, ILegacySettingsImporter importer, string storageRoot, IAppShellAdapter shell)
     {
         _draft = initial;
@@ -114,7 +117,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     public string GameExecutable
     {
         get => Draft.Game.Executable;
-        set => Draft = Draft with { Game = Draft.Game with { Executable = value } };
+        set => Draft = Draft with { Game = Draft.Game with { Executable = value ?? "" } };
     }
 
     public string? GameClass
@@ -142,6 +145,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShortcutSummary));
         if (oldValue?.Layout != newValue.Layout || oldValue.MonitorBindings != newValue.MonitorBindings)
             UpdateDraft();
+        else if (oldValue.Game != newValue.Game)
+            UpdatePreview();
     }
 
     partial void OnSelectedPresetChanged(WorkflowPreset? value)
@@ -173,17 +178,23 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         UseImportCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanAssignDisplay() => SelectedDisplay is not null && SelectedBinding is not null;
+    private bool CanAssignDisplay() => _displayReadIssue is null && SelectedBinding is not null &&
+        SelectedDisplay is { } selected && DisplayChoices.Contains(selected);
 
     [RelayCommand(CanExecute = nameof(CanAssignDisplay))]
     private void AssignDisplay()
     {
-        var id = SelectedBinding;
-        var evidence = SelectedDisplay!.Display.Identity;
+        if (!CanAssignDisplay())
+            return;
+
+        var id = SelectedBinding!;
+        var selected = SelectedDisplay!.Display;
+        // This is a choice of a current surface. Only evidence goes into the draft.
+        _sessionSelections[id] = selected.Id;
         Draft = Draft with
         {
             MonitorBindings = [.. Draft.MonitorBindings.Select(binding =>
-                binding.Id == id ? binding with { Evidence = evidence } : binding)]
+                binding.Id == id ? binding with { Evidence = selected.Identity } : binding)]
         };
     }
 
@@ -213,18 +224,18 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var snapshot = await _displays.GetSnapshotAsync(_lifetime.Token);
-        if (_disposed)
-            return;
-        if (snapshot.Revision > Snapshot.Revision)
-            AcceptSnapshot(snapshot);
-        else
-            UpdatePreview();
+        await RefreshDisplayEvidenceAsync();
     }
 
     [RelayCommand]
     private async Task IdentifyAsync()
     {
+        if (!await RefreshDisplayEvidenceAsync())
+        {
+            if (!_disposed)
+                ShellStatus = _displayReadIssue ?? "Display identification is unavailable.";
+            return;
+        }
         var result = await _shell.IdentifyAsync(Snapshot, _lifetime.Token);
         ShellStatus = DescribeShell(result);
     }
@@ -281,8 +292,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     {
         if (_review?.Proposal.Settings is not { } proposed)
             return;
-        Draft = proposed;
-        SyncPreset();
+        ReplaceDraft(proposed);
         SettingsFeedback = "Import copied to the draft. Save settings to keep it.";
         _review = null;
         UseImportCommand.NotifyCanExecuteChanged();
@@ -304,8 +314,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                     SettingsFeedback = "New edits kept. Load settings again to replace them.";
                     return;
                 }
-                Draft = loaded;
-                SyncPreset();
+                ReplaceDraft(loaded);
             }
             SettingsFeedback = DescribeSettings(result, "Settings loaded.");
         }
@@ -351,12 +360,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         UpdateActions();
         try
         {
-            AcceptSnapshot(await _displays.GetSnapshotAsync(_lifetime.Token));
-            if (_disposed || _engine.ReadState().ActiveBatch is not null)
+            if (!await RefreshDisplayEvidenceAsync() || _engine.ReadState().ActiveBatch is not null)
                 return;
 
-            // Re-read constraints for the current snapshot before asking the engine to act.
-            UpdatePreview();
             if (_request is null || Preview?.Status != LayoutStatus.Ready)
             {
                 Status = "Review display assignments and fit before arranging.";
@@ -368,6 +374,11 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             Report(await operation);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Win32Exception error)
+        {
+            if (!_disposed)
+                Status = $"Arrangement could not continue. {error.Message}";
+        }
         finally
         {
             _starting = false;
@@ -392,12 +403,54 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     {
         if (_disposed || snapshot.Revision <= Snapshot.Revision)
             return;
+        _sessionSelections.Clear();
+        ResumeDisplayReads();
         Snapshot = snapshot;
         _review = null;
         ImportSummary = "";
         UseImportCommand.NotifyCanExecuteChanged();
         UpdateDisplays();
         UpdatePreview();
+    }
+
+    private async Task<bool> RefreshDisplayEvidenceAsync()
+    {
+        DisplaySnapshot snapshot;
+        try
+        {
+            snapshot = await _displays.GetSnapshotAsync(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return false; }
+        catch (Win32Exception error)
+        {
+            if (!_disposed)
+            {
+                _sessionSelections.Clear();
+                _displayReadIssue = $"Display information is unavailable. {error.Message}";
+                Status = _displayReadIssue;
+                ClearPreview(_displayReadIssue);
+            }
+            return false;
+        }
+
+        if (_disposed)
+            return false;
+
+        if (snapshot.Revision > Snapshot.Revision)
+            AcceptSnapshot(snapshot);
+        else
+        {
+            ResumeDisplayReads();
+            UpdatePreview();
+        }
+        return true;
+    }
+
+    private void ResumeDisplayReads()
+    {
+        if (_displayReadIssue is { } issue && Status == issue)
+            Status = "Ready.";
+        _displayReadIssue = null;
     }
 
     private void UpdateDisplays()
@@ -425,15 +478,32 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private void UpdatePreview()
     {
+        if (_displayReadIssue is { } issue)
+        {
+            ClearPreview(issue);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Draft.Game.Executable))
+        {
+            ClearPreview("Enter a game executable to check fit.");
+            return;
+        }
+
         var usedBindings = Draft.MonitorBindings.Where(binding => BindingChoices.Contains(binding.Id)).ToImmutableArray();
-        var matches = _bindings.Resolve(usedBindings, Snapshot);
+        var unconfirmed = usedBindings.Where(binding => !_sessionSelections.ContainsKey(binding.Id)).ToImmutableArray();
+        var matches = _bindings.Resolve(unconfirmed, Snapshot).AddRange(usedBindings
+            .Where(binding => _sessionSelections.ContainsKey(binding.Id))
+            .Select(binding => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Resolved,
+                [_sessionSelections[binding.Id]])));
         if (BindingChoices.Any(id => matches.All(match => match.BindingId != id)))
         {
             ClearPreview("Each layout position needs a display assignment.");
             return;
         }
 
-        var constraints = _constraints(Snapshot);
+        var constraints = _constraints(Draft.Game, Snapshot).Where(constraint =>
+            constraint.Revision == Snapshot.Revision && Snapshot.Displays.Any(display =>
+                display.Id == constraint.Display && display.Space == constraint.Space)).ToImmutableArray();
         _request = new(Draft.Layout, Snapshot, matches, constraints);
         var result = _layouts.Resolve(_request);
         if (result.SnapshotRevision != Snapshot.Revision || result.Targets.Any(target => !target.IsCurrent(Snapshot)))
@@ -445,15 +515,21 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         var assignments = Draft.Layout.Positions.Select((position, index) =>
         {
             var match = matches.Single(item => item.BindingId == position.BindingId);
-            var assignment = match.ResolvedDisplay is { } display
-                ? DisplayChoices.Single(choice => choice.Display.Id == display).Label : match.Status.ToString();
+            var assignment = match.Status switch
+            {
+                MonitorMatchStatus.Resolved => DisplayLabel(match.Candidates[0]),
+                MonitorMatchStatus.Ambiguous => $"Ambiguous ({string.Join(", ", match.Candidates.Select(DisplayLabel))})",
+                _ => "Needs assignment"
+            };
             var target = result.Targets.FirstOrDefault(item => item.PositionId == position.Id);
             var extent = target is null ? "" : $" · {DescribeBounds(target.Bounds)}";
             return $"{index + 1}. {position.Id} · {assignment}{extent}";
         });
         var topology = DisplayChoices.Select(choice =>
             $"{choice.Label} · {DescribeBounds(choice.Display.Bounds)} · work area {DescribeBounds(choice.Display.WorkArea)}");
-        var findings = result.Findings.Select(finding => $"{finding.Kind}: {finding.Reason}");
+        var findings = result.Findings.Select(finding => finding.PositionId is { } positionId
+            ? $"{positionId} · {finding.Kind}: {finding.Reason}"
+            : $"{finding.Kind}: {finding.Reason}");
         var unresolved = matches.Any(match => match.Status != MonitorMatchStatus.Resolved);
         Preview = result;
         if (unresolved)
@@ -461,6 +537,16 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         var status = unresolved ? "Review display assignments." : $"Fit: {DescribeFit(result.Status)}.";
         PreviewSummary = string.Join(Environment.NewLine, new[] { status }.Concat(findings).Concat(assignments).Concat(topology));
         UpdateActions();
+    }
+
+    private string DisplayLabel(DisplayId id) => DisplayChoices.Single(choice => choice.Display.Id == id).Label;
+
+    private void ReplaceDraft(AppSettingsV1 settings)
+    {
+        _sessionSelections.Clear();
+        Draft = settings;
+        SyncPreset();
+        UpdatePreview();
     }
 
     private void ClearPreview(string reason)
@@ -498,6 +584,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private void UpdateActions()
     {
         OnPropertyChanged(nameof(IsBusy));
+        AssignDisplayCommand.NotifyCanExecuteChanged();
         ArrangeAllCommand.NotifyCanExecuteChanged();
         ArrangeNewCommand.NotifyCanExecuteChanged();
         CancelCommand.NotifyCanExecuteChanged();

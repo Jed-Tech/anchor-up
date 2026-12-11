@@ -27,6 +27,14 @@ Encapsulate tray, shortcut and overlay lifetimes behind an injected host.
 - [x] Implement and exercise explicit shell activation, conflict, request
   forwarding, hide/restore and overlay cleanup using a headless host.
 - [x] Run Contracts and Headless and record the results and integration dependencies.
+- [x] Connect explicit in-session monitor selection to preflight with Lane A's
+  conservative resolver. Keep runtime IDs out of settings and clear choices when
+  the display revision changes or configuration is replaced.
+- [x] Pass the current game filter and display revision to sizing, handle
+  display-read failures, and exercise A, B and C logic through the headless view
+  with substituted display I/O, window effects and shell.
+- [x] Record headless evidence and document the shared wiring request in the Lane D
+  handoff.
 
 ## Validation Strategy
 
@@ -44,12 +52,20 @@ and shell responses. Summaries and TRX are under `.tools/avalonia/<run-id>/`.
 Live accessibility, appearance, native movement and native shell checks await
 integration and a reserved desktop slot.
 
+The follow-up from `b46f191` ran Headless with SDK 10.0.405 and locked packages.
+All 20 tests passed with zero failures or skips
+(`headless-cec396eafe634cbea6f6a47d39bccd43`). The three added checks exercised
+explicit confirmation through A's evidence matcher, C's adaptive preview and
+B's simulated release, invalidation after topology or game filter changes,
+and recovery after a substituted display read failure. Settings files stayed
+under the run's data directory. New code and tests are limited to Desktop,
+so Headless was the targeted suite for this follow-up.
+
 ## Risks / Follow-ups
 
-- The coordinator composes `WorkflowWindow` with A's display source and
-  binding resolver, B's arrangement engine and current sizing evidence, and
-  C's preset definitions and layout resolver. Composition must apply the
-  configured game filter when collecting clients for sizing and arrangement.
+- The [shared wiring request](handoff.md#shared-wiring-request-for-the-coordinator)
+  covers startup, providers and a consistent game filter for sizing and
+  execution.
 - Resolve production navigation, settings location, repeat-import policy, native
   tray/shortcut semantics and controller ownership before live acceptance.
   The headless shell registers a settings snapshot on activation. Editing

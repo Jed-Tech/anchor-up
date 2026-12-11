@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -7,12 +8,15 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using EveWindowArranger.Core.Arrangement;
 using EveWindowArranger.Core.Configuration;
 using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Core.Layouts;
 using EveWindowArranger.Desktop.Platform;
 using EveWindowArranger.Desktop.ViewModels;
 using EveWindowArranger.Desktop.Views;
 using EveWindowArranger.TestSupport;
+using EveWindowArranger.Windows.Displays;
 using Xunit;
 using static EveWindowArranger.TestSupport.Scenarios;
 
@@ -139,6 +143,85 @@ public sealed class WorkflowTests
         Assert.Equal(S01.Revision, fixture.Model.Snapshot.Revision);
         Assert.True(arrange.IsEffectivelyEnabled);
         Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public async Task ExplicitMonitorChoiceDrivesAdaptivePlacementWithoutRestoringRuntimeIds()
+    {
+        using var fixture = new IntegratedFixture();
+        var arrange = Find<Button>(fixture.Window, "ArrangeAll");
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Assert.Contains("Ambiguous (synthetic-left, synthetic-right)", fixture.Model.PreviewSummary);
+
+        Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
+        var target = Assert.Single(fixture.Model.Preview!.Targets);
+        Assert.Equal(new DesktopRect(0, 0, 1040, 1040, Pixels), target.Bounds);
+        Assert.Contains("m1-left · Overlap", fixture.Model.PreviewSummary);
+        Assert.True(arrange.IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Windows.Reads);
+        Assert.Equal(0, fixture.Windows.Operations);
+
+        Click(fixture.Window, arrange);
+        await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.StartsWith("Simulated: Released.", fixture.Model.Status);
+        Assert.Equal(1, fixture.Windows.Operations);
+        Assert.True(Assert.Single(fixture.Engine.ReadState().Assignments).Released);
+
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var json = await File.ReadAllTextAsync(Path.Combine(fixture.Root, JsonSettingsStore.FileName),
+            TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(Left.Value, json);
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.False(arrange.IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void RevisedTopologyAndGameFilterRequireCurrentSizing()
+    {
+        using var fixture = new IntegratedFixture();
+        var arrange = Find<Button>(fixture.Window, "ArrangeAll");
+        Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
+        Assert.True(arrange.IsEffectivelyEnabled);
+
+        fixture.Model.GameExecutable = "different.exe";
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
+        fixture.Model.GameExecutable = S09.Game.Executable;
+        Assert.True(arrange.IsEffectivelyEnabled);
+
+        fixture.Displays.Topology.Publish(new(S01.Revision + 1, S01.Displays));
+        Assert.Contains("Ambiguous", fixture.Model.PreviewSummary);
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
+        Assert.Equal(0, fixture.Windows.Operations);
+    }
+
+    [AvaloniaFact]
+    public async Task DisplayReadFailureBlocksDispatchAndRequiresReviewOnRecovery()
+    {
+        using var fixture = new IntegratedFixture();
+        var assign = Find<Button>(fixture.Window, "AssignDisplay");
+        var arrange = Find<Button>(fixture.Window, "ArrangeAll");
+        Click(fixture.Window, assign);
+        Assert.True(arrange.IsEffectivelyEnabled);
+
+        fixture.Displays.Fails = true;
+        Click(fixture.Window, arrange);
+        await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Contains("Display information is unavailable", fixture.Model.Status);
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Assert.False(assign.IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Windows.Reads);
+        Assert.Equal(0, fixture.Windows.Operations);
+
+        fixture.Displays.Fails = false;
+        await fixture.Model.RefreshCommand.ExecuteAsync(null);
+        Assert.True(assign.IsEffectivelyEnabled);
+        Assert.False(arrange.IsEffectivelyEnabled);
+        Click(fixture.Window, assign);
+        Assert.True(arrange.IsEffectivelyEnabled);
     }
 
     [AvaloniaFact]
@@ -289,7 +372,7 @@ public sealed class WorkflowTests
                         FitFindingKind.CannotFit => S07CannotFit,
                         _ => S02Expected
                     };
-                }), snapshot => snapshot.Revision == 1 ? [InstallationMinimum] : [], Engine,
+                }), (_, snapshot) => snapshot.Revision == 1 ? [InstallationMinimum] : [], Engine,
                 new JsonSettingsStore(), new LegacyIniImporter(bindings), Root, new WorkflowShellAdapter(Host));
             Window = new(Model);
             Window.Show();
@@ -322,6 +405,54 @@ public sealed class WorkflowTests
 
             return new(binding.Id, MonitorMatchStatus.Resolved, [Right]);
         }
+    }
+
+    private sealed class IntegratedFixture : IDisposable
+    {
+        public string Root { get; } = Path.Combine(
+            Environment.GetEnvironmentVariable("EVE_FOUNDATION_TEST_ROOT") ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        public DisplayFixture Displays { get; } = new();
+        public ScriptedWindows Windows { get; } = new(S01, S08Window, InstallationMinimum)
+        {
+            EffectStatus = OperationStatus.Released
+        };
+        public ArrangementEngine Engine { get; }
+        public WorkflowViewModel Model { get; }
+        public WorkflowWindow Window { get; }
+
+        public IntegratedFixture()
+        {
+            var bindings = new WindowsMonitorBindingResolver();
+            var layouts = new AdaptiveLayoutResolver();
+            Engine = new ArrangementEngine(Displays, Windows, layouts);
+            Model = new(S09 with { Layout = S02.Definition }, S01, [new("Single position", S02.Definition)],
+                Displays, bindings, layouts, (game, _) => game == S09.Game ? [InstallationMinimum] : [], Engine,
+                new JsonSettingsStore(), new LegacyIniImporter(bindings), Root,
+                new WorkflowShellAdapter(new ShellHost()));
+            Window = new(Model);
+            Window.Show();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        public void Dispose()
+        {
+            Window.Close();
+            Engine.Dispose();
+            if (Directory.Exists(Root))
+                Directory.Delete(Root, recursive: true);
+        }
+    }
+
+    private sealed class DisplayFixture : IDisplaySource
+    {
+        public ScriptedDisplays Topology { get; } = new(S01, []);
+        public bool Fails { get; set; }
+
+        public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken) => Fails
+            ? Task.FromException<DisplaySnapshot>(new Win32Exception("Synthetic topology read error."))
+            : Topology.GetSnapshotAsync(cancellationToken);
+
+        public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => Topology.Subscribe(onChanged);
     }
 
     private sealed class ShellHost : IWorkflowShellHost
