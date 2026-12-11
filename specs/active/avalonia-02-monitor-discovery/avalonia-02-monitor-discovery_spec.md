@@ -5,8 +5,8 @@
 Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md), dependent on phase 1.
 Provide trustworthy Windows monitor geometry and identification. Runs as lane A
 alongside phases 3-5 after the foundation contract handoff; native integration with
-placement is a completion checkpoint, not a start dependency. Status: initial
-Specify draft.
+placement is a completion checkpoint. The independent fixture scope is approved.
+Native evidence and integration acceptance remain open.
 
 ## Problem
 
@@ -51,9 +51,32 @@ identity can place EVE windows on the wrong screen.
 
 ## Constraints
 
+- Use the revision 1 contracts and the Lane A paths listed in the handoff.
+- Report Windows desktop rectangles in integral physical pixels. Keep active
+  raster dimensions and UI scale as separate values.
+- Treat fixture observations as deterministic evidence. Use a coordinator slot
+  for desktop-visible validation and preserve production settings.
+
 ## Success Criteria
 
+- Fixture observations yield immutable descriptors with correct negative origins,
+  portrait geometry, mixed scale, reserved work areas, and arbitrary display counts.
+- Equivalent reads and enumeration reorder preserve the revision. Changes to the
+  active displays, geometry, work area, raster, scale, primary status, or identity
+  evidence advance it. Friendly name updates can refresh the snapshot at the same
+  revision. Disposed subscriptions receive no subsequent revision events.
+- Evidence inspection yields deterministic candidates for corroborated identity,
+  duplicate models, port changes, and legacy names. Missing and ambiguous evidence
+  never restores a binding automatically.
+- Phase acceptance includes native snapshot evidence and a handoff to B and D
+  after discovery and restoration policy are ready for integration.
+
 ## Decisions
+
+- Join supplied geometry and identity by an explicit source key. Use opaque
+  runtime IDs scoped to each display source instance and each continuous attachment.
+- Treat identity evidence changes as placement-affecting during fixture execution.
+- Expose evidence for review while the automatic restoration policy is pending.
 
 ## Open Questions
 

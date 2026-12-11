@@ -1,0 +1,189 @@
+using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Windows.Displays;
+using Xunit;
+
+namespace EveWindowArranger.Windows.Tests.Displays;
+
+public sealed class WindowsDisplaySourceTests
+{
+    private const CoordinateSpace Pixels = CoordinateSpace.WindowsPhysicalPixels;
+    private static readonly WindowsDisplayGeometry Left = new("left", new(-2560, -160, 0, 1280),
+        new(-2560, -160, 0, 1240), new(2560, 1440), 144, false);
+    private static readonly WindowsDisplayGeometry Portrait = new("portrait", new(0, 0, 1080, 1920),
+        new(0, 48, 1080, 1920), new(1080, 1920), 96, true);
+    private static readonly WindowsDisplayGeometry Third = new("right", new(1080, 0, 3000, 1080),
+        new(1080, 0, 3000, 1080), new(1920, 1080), 120, false);
+    private static readonly WindowsDisplayIdentity LeftIdentity = new("left", new(DevicePath: "left-path"), "Wide");
+    private static readonly WindowsDisplayIdentity PortraitIdentity = new("portrait", new(Serial: "p123"), "Portrait");
+    private static readonly WindowsDisplayObservations Topology = new([Portrait, Third, Left], [PortraitIdentity, LeftIdentity]);
+
+    [Fact]
+    public async Task JoinsEvidenceAndPreservesPhysicalPixelsAtMixedScale()
+    {
+        IDisplaySource source = new WindowsDisplaySource(_ => Topology);
+        var snapshot = await source.GetSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, snapshot.Revision);
+        Assert.Equal(3, snapshot.Displays.Length);
+        var left = Assert.Single(snapshot.Displays, display => display.FriendlyName == "Wide");
+        Assert.Equal(new DesktopRect(-2560, -160, 2560, 1440, Pixels), left.Bounds);
+        Assert.Equal(new DesktopRect(-2560, -160, 2560, 1400, Pixels), left.WorkArea);
+        Assert.Equal(new PixelSize(2560, 1440), left.ActivePixels);
+        Assert.Equal(1.5, left.UiScale);
+        Assert.Equal("left-path", left.Identity.DevicePath);
+        Assert.False(left.IsPrimary);
+
+        var portrait = Assert.Single(snapshot.Displays, display => display.IsPrimary);
+        Assert.Equal(new DesktopRect(0, 0, 1080, 1920, Pixels), portrait.Bounds);
+        Assert.Equal(new DesktopRect(0, 48, 1080, 1872, Pixels), portrait.WorkArea);
+        Assert.Equal(new PixelSize(1080, 1920), portrait.ActivePixels);
+        Assert.Equal(1, portrait.UiScale);
+        Assert.Equal("p123", portrait.Identity.Serial);
+
+        var third = Assert.Single(snapshot.Displays, display => display.FriendlyName is null);
+        Assert.Equal(new MonitorIdentityEvidence(), third.Identity);
+        Assert.Equal(1.25, third.UiScale);
+        Assert.Equal(3, snapshot.Displays.Select(display => display.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ReadReorderingAndFriendlyNameUpdatesKeepTheRevision()
+    {
+        var observations = Topology;
+        var source = new WindowsDisplaySource(_ => observations);
+        var token = TestContext.Current.CancellationToken;
+        var notifications = new List<DisplaySnapshot>();
+        using var subscription = source.Subscribe(notifications.Add);
+
+        var first = await source.GetSnapshotAsync(token);
+        observations = new([Left, Third, Portrait], [LeftIdentity, PortraitIdentity]);
+        Assert.Same(first, await source.GetSnapshotAsync(token));
+
+        observations = observations with { Identities = [LeftIdentity with { FriendlyName = "Renamed" }, PortraitIdentity] };
+        var renamed = await source.GetSnapshotAsync(token);
+        var leftId = Assert.Single(first.Displays, display => display.FriendlyName == "Wide").Id;
+        Assert.Equal("Renamed", renamed.RequireDisplay(leftId).FriendlyName);
+        Assert.Equal("Wide", first.RequireDisplay(leftId).FriendlyName);
+        Assert.Equal(first.Revision, renamed.Revision);
+        Assert.Empty(notifications);
+    }
+
+    [Theory]
+    [InlineData("bounds")]
+    [InlineData("work area")]
+    [InlineData("raster")]
+    [InlineData("scale")]
+    [InlineData("primary")]
+    [InlineData("identity")]
+    public async Task PlacementChangesAdvanceTheRevisionAndNotify(string change)
+    {
+        var observations = new WindowsDisplayObservations([Left], [LeftIdentity]);
+        var source = new WindowsDisplaySource(_ => observations);
+        var token = TestContext.Current.CancellationToken;
+        var first = await source.GetSnapshotAsync(token);
+        var notifications = new List<DisplaySnapshot>();
+        using var subscription = source.Subscribe(notifications.Add);
+        observations = change switch
+        {
+            "bounds" => new([Left with { Bounds = new(-2560, -160, 0, 1300) }], [LeftIdentity]),
+            "work area" => new([Left with { WorkArea = Left.Bounds }], [LeftIdentity]),
+            "raster" => new([Left with { ActivePixels = new(1920, 1080) }], [LeftIdentity]),
+            "scale" => new([Left with { EffectiveDpi = 192 }], [LeftIdentity]),
+            "primary" => new([Left with { IsPrimary = true }], [LeftIdentity]),
+            "identity" => new([Left], [LeftIdentity with { Evidence = new(Serial: "new") }]),
+            _ => throw new ArgumentOutOfRangeException(nameof(change))
+        };
+
+        var changed = await source.GetSnapshotAsync(token);
+        Assert.Equal(first.Revision + 1, changed.Revision);
+        Assert.Equal(first.Displays[0].Id, changed.Displays[0].Id);
+        Assert.Same(changed, Assert.Single(notifications));
+        Assert.Same(changed, await source.GetSnapshotAsync(token));
+        Assert.Single(notifications);
+    }
+
+    [Fact]
+    public async Task RemovingAndReattachingASurfaceRetiresItsIdAndInvalidatesTheRevision()
+    {
+        var observations = Topology;
+        var source = new WindowsDisplaySource(_ => observations);
+        var token = TestContext.Current.CancellationToken;
+        var first = await source.GetSnapshotAsync(token);
+        var leftId = Assert.Single(first.Displays, display => display.FriendlyName == "Wide").Id;
+        var notifications = new List<DisplaySnapshot>();
+        using var subscription = source.Subscribe(notifications.Add);
+
+        observations = new([Portrait], [PortraitIdentity]);
+        var reduced = await source.GetSnapshotAsync(token);
+        Assert.Equal(first.Revision + 1, reduced.Revision);
+        Assert.DoesNotContain(reduced.Displays, display => display.Id == leftId);
+        subscription.Dispose();
+
+        observations = Topology;
+        var reattached = await source.GetSnapshotAsync(token);
+        Assert.Equal(reduced.Revision + 1, reattached.Revision);
+        Assert.NotEqual(leftId, Assert.Single(reattached.Displays, display => display.FriendlyName == "Wide").Id);
+        Assert.Same(reduced, Assert.Single(notifications));
+        var independent = await new WindowsDisplaySource(_ => Topology).GetSnapshotAsync(token);
+        Assert.DoesNotContain(independent.Displays, display => reattached.Displays.Any(other => other.Id == display.Id));
+    }
+
+    [Fact]
+    public async Task PublishesReentrantReadsInOrderAndHonorsDisposalDuringDelivery()
+    {
+        var observations = new WindowsDisplayObservations([Left], []);
+        var source = new WindowsDisplaySource(_ => observations);
+        var token = TestContext.Current.CancellationToken;
+        await source.GetSnapshotAsync(token);
+        IDisposable? disposedDuringDelivery = null;
+        using var refresh = source.Subscribe(snapshot =>
+        {
+            if (snapshot.Revision == 2)
+            {
+                disposedDuringDelivery?.Dispose();
+                observations = new([Left, Portrait, Third], []);
+                source.GetSnapshotAsync(token).GetAwaiter().GetResult();
+            }
+        });
+        var disposedCalls = new List<long>();
+        using var removed = source.Subscribe(snapshot => disposedCalls.Add(snapshot.Revision));
+        disposedDuringDelivery = removed;
+        var revisions = new List<long>();
+        using var remaining = source.Subscribe(snapshot => revisions.Add(snapshot.Revision));
+
+        observations = new([Left, Portrait], []);
+        await source.GetSnapshotAsync(token);
+
+        Assert.Empty(disposedCalls);
+        Assert.Equal([2L, 3L], revisions);
+    }
+
+    [Fact]
+    public async Task InvalidOrCancelledObservationsLeaveThePublishedSnapshotIntact()
+    {
+        var observations = Topology;
+        using var cancelRead = new CancellationTokenSource();
+        var source = new WindowsDisplaySource(token =>
+        {
+            if (token == cancelRead.Token)
+                cancelRead.Cancel();
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        var first = await source.GetSnapshotAsync(token);
+        var notifications = new List<DisplaySnapshot>();
+        using var subscription = source.Subscribe(notifications.Add);
+
+        observations = new([Left], [PortraitIdentity]);
+        await Assert.ThrowsAsync<ArgumentException>(() => source.GetSnapshotAsync(token));
+        observations = new([Left, Left], []);
+        await Assert.ThrowsAsync<ArgumentException>(() => source.GetSnapshotAsync(token));
+        observations = new([Left], [LeftIdentity, LeftIdentity]);
+        await Assert.ThrowsAsync<ArgumentException>(() => source.GetSnapshotAsync(token));
+        observations = new([Left], []);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.GetSnapshotAsync(cancelRead.Token));
+        observations = Topology;
+        Assert.Same(first, await source.GetSnapshotAsync(token));
+        Assert.Empty(notifications);
+    }
+}
