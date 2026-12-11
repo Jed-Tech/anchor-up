@@ -70,3 +70,50 @@ this coordination file and any later references. The specs README also has a
 stale sentence about application implementation that belongs in that closeout
 review. Keep the active path available to the lane chats until the move and
 reference update are coordinated.
+
+## Integration checks
+
+1. Compare the clean local `main`, its configured upstream and the current
+   remote ref. The initial lane base is `eb5a7f8` from
+   `https://github.com/Jed-Tech/anchor-up.git`. Check for newer changes before
+   assembling a candidate or pushing. Preserve any remote changes and follow
+   branch protections.
+2. For each finished lane, record the commit SHA, ownership diff, test commands,
+   results, skips and evidence type. Confirm the commit descends from the lane
+   base and stays inside the agreed scope. Review any shared changes separately
+   with their affected consumers. Use an isolated integration branch to verify
+   the candidate before advancing `main`.
+3. Bring in A before the A+B native compatibility checkpoint, then C for
+   adaptive placement and D for end-to-end workflows. An independently verified
+   lane can contribute code before its native checkpoint if its tests pass,
+   the app remains on safe composition, and its integration gaps are recorded.
+   At each checkpoint, use the pinned SDK and locked packages. Run the affected
+   projects using `./avalonia/tools/Test.ps1 -Suite Contracts`, `-Suite Windows`
+   and/or `-Suite Headless`. Run all three ahead of the full workflow candidate.
+   Keep live fixture entry points separate from these ordinary suites.
+4. Advance clean `main` to the verified integration commit and push normally.
+   Verify the remote ref after the push. If protection requires review, use
+   the repository's protected branch flow. Keep the candidate branch and its
+   evidence available for review.
+
+## Serial Windows validation
+
+Reserve one interactive desktop slot at a time. Check that the reservation,
+interactive session and tooling work before exercising a feature. Use isolated
+data roots and a bounded wait. Record expected versus independently observed
+results, the app commit, Windows version, display configuration, the fixture
+run ID and any unmet prerequisites.
+
+| Order | Check | Evidence required |
+| --- | --- | --- |
+| 1 | Display baseline (A) | Read-only native snapshot, physical bounds and work areas, scale, revision, and available identity evidence. Record each hardware configuration actually observed. |
+| 2 | Compatibility placement (A+B) | B's separate-process fixture verifies visible frame, focus transitions, stacking, final focus, and cancel/release behavior against explicit targets. Use fixture identities bound to the run. Exercise destruction and stale topology without acting on unrelated windows. |
+| 3 | Adaptive placement (A+B+C) | Resolve against A's real snapshots and B's constraint evidence. Independently measure work-area fit, a permitted overlap case, and blocked movement for unknown constraints or missing displays. |
+| 4 | Full workflow (A+B+C+D) | Use the compiled app with a fixture-only engine/backend and isolated settings. Check keyboard/UI Automation, display identification, preview and appearance, explicit arrange/cancel, migration, and tray/hotkey invocation and cleanup. |
+
+For the foundation shell only, the existing `./avalonia/tools/CheckUi.ps1`
+and `./avalonia/tools/Preview.ps1` run serially after a Debug solution build.
+Their assertions apply to the sample controls. Phase 5 needs workflow-specific
+assertions. Use the reservation contention check when its plumbing changes.
+Keep actual EVE validation pending explicit consent and an authorized desktop
+slot. Release packaging and compiled release validation remain Phase 6 work.
