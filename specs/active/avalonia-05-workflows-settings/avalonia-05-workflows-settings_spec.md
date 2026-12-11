@@ -5,7 +5,7 @@
 Phase 5 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane D after
 phase 1 using substitute monitor, layout, arrangement, and identity-resolution
 responses while phases 2-4 proceed. Completion requires their real implementations
-integrated into the app. Status: initial Specify draft.
+integrated into the app. The bounded independent work is approved.
 
 ## Problem
 
@@ -59,9 +59,38 @@ damaging the current app's configuration.
 
 ## Constraints
 
+- Use revision 1 contracts and the pinned .NET SDK. Keep source and tests within
+  Lane D ownership and coordinate composition and shared changes separately.
+- Use supplied INI text, explicit isolated storage paths, and scripted providers
+  for independent development and verification. Leave legacy and production
+  settings untouched. Live checks require coordinator reservation.
+
 ## Success Criteria
 
+- Schema 1 round-trips on disk. Invalid or unsupported data reports a typed
+  result, and a failed replacement preserves the last valid file.
+- Import proposes game filters, tray and diagnostic preferences, portable
+  shortcuts and monitor assignments. Blank shortcuts remain disabled,
+  unresolved shortcuts and bindings are disclosed, and reviewed settings are
+  written only by an explicit save.
+- Headless interaction exposes monitor information, preset selection, ordered
+  positions, fit and overlap findings, and accessible explicit workflow actions.
+  Navigation, startup and edits issue zero arrange requests. Missing/ambiguous
+  displays, invalid fit and unknown constraints are surfaced before dispatch.
+- Arrange all/new and cancel delegate to the engine and expose busy, completed,
+  failed, released and cancelled results with their actual evidence provenance.
+- A substitute shell exercises explicit activation, conflicts, tray requests,
+  hide/restore and disposal, including identify-overlay cleanup.
+
 ## Decisions
+
+- Independent import uses the documented compatibility order and injected
+  identity resolution. Unresolved names remain evidence for review. A narrow
+  portable shortcut subset is mapped and other inputs are reported.
+- The independent view consumes injected presets, display data and fit results.
+  It exercises a compact flow with familiar Arrange all and Arrange new labels.
+  The storage filename is local to the explicit root. Production path, repeated
+  import policy, and controller ownership remain integration decisions.
 
 ## Open Questions
 

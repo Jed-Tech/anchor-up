@@ -1,0 +1,369 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using EveWindowArranger.Core.Configuration;
+using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Desktop.Platform;
+using EveWindowArranger.Desktop.ViewModels;
+using EveWindowArranger.Desktop.Views;
+using EveWindowArranger.TestSupport;
+using Xunit;
+using static EveWindowArranger.TestSupport.Scenarios;
+
+namespace EveWindowArranger.Desktop.Tests.Workflows;
+
+public sealed class WorkflowTests
+{
+    [AvaloniaFact]
+    public void SelectionOrderingKeyboardIdentifyAndSettingsEditsLeaveArrangementIdle()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var window = fixture.Window;
+        var display = Find<ComboBox>(window, "DisplaySelection");
+        Assert.Equal("Display", AutomationProperties.GetName(display));
+        display.SelectedIndex = 1;
+        Assert.Equal(Right, fixture.Model.SelectedDisplay!.Display.Id);
+
+        var presets = Find<ComboBox>(window, "PresetSelection");
+        presets.SelectedIndex = 1;
+        Assert.Equal("fixture-order", fixture.Model.Draft.Layout.PresetId);
+        Click(window, Find<Button>(window, "MoveLater"));
+        Assert.Equal("m1-left", fixture.Model.Draft.Layout.Positions[1].Id);
+        var summary = Find<SelectableTextBlock>(window, "PreviewSummary");
+        Assert.Contains("Overlap", summary.Text);
+        Assert.Contains("1. second-position", summary.Text);
+        Assert.Contains("1040 × 739 px", summary.Text);
+        Assert.Contains("work area", summary.Text);
+        Assert.True(summary.Focus());
+        Assert.Same(summary, window.FocusManager!.GetFocusedElement());
+
+        var identify = Find<Button>(window, "IdentifyDisplays");
+        Assert.True(identify.Focus());
+        window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, fixture.Host.OverlaysShown);
+        Assert.Same(S01, fixture.Host.Identified);
+
+        OpenSettings(window);
+        var tray = Find<ComboBox>(window, "DefaultTrayAction");
+        tray.SelectedItem = TrayAction.ArrangeNew;
+        Assert.Equal(TrayAction.ArrangeNew, fixture.Model.Draft.DefaultTrayAction);
+        Assert.Equal(0, fixture.Engine.Starts);
+        Assert.Equal(0, fixture.Host.Registrations);
+        Assert.False(Directory.Exists(fixture.Root));
+    }
+
+    [AvaloniaFact]
+    public async Task ReviewedImportExistsOnlyInDraftUntilSave()
+    {
+        using var fixture = new Fixture(S08Completed);
+        OpenSettings(fixture.Window);
+        var ini = Find<TextBox>(fixture.Window, "LegacyIni");
+        ini.Text = """
+            [Monitors]
+            First=legacy-one
+            Second=legacy-two
+            [Game]
+            Executable=reviewed.exe
+            [Hotkeys]
+            ArrangeNew=
+            ArrangeAll=unsupported up
+            [Preferences]
+            DefaultAction=new
+            """;
+
+        await fixture.Model.ReviewImportCommand.ExecuteAsync(null);
+        var review = Find<SelectableTextBlock>(fixture.Window, "ImportSummary");
+        Assert.Contains("reviewed.exe", review.Text);
+        Assert.Contains("unsupported up", review.Text);
+        Assert.Contains("legacy-two", review.Text);
+        Assert.Equal(S09.Game.Executable, fixture.Model.Draft.Game.Executable);
+        Assert.False(Directory.Exists(fixture.Root));
+
+        fixture.Model.UseImportCommand.Execute(null);
+        Assert.Equal("reviewed.exe", fixture.Model.GameExecutable);
+        Assert.Empty(fixture.Model.Draft.Shortcuts);
+        Assert.False(Directory.Exists(fixture.Root));
+
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var stored = await new JsonSettingsStore().LoadAsync(fixture.Root, TestContext.Current.CancellationToken);
+        Assert.Equal(SettingsStatus.Valid, stored.Status);
+        Assert.Equal("reviewed.exe", stored.Settings!.Game.Executable);
+        Assert.Equal(TrayAction.ArrangeNew, stored.Settings.DefaultTrayAction);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(FitFindingKind.MissingMonitor)]
+    [InlineData(FitFindingKind.AmbiguousMonitor)]
+    [InlineData(FitFindingKind.UnknownConstraint)]
+    [InlineData(FitFindingKind.CannotFit)]
+    public void ReviewFindingsPreventArrangement(FitFindingKind kind)
+    {
+        using var fixture = new Fixture(S08Completed, finding: kind);
+        var summary = Find<SelectableTextBlock>(fixture.Window, "PreviewSummary");
+        Assert.Contains(kind.ToString(), summary.Text);
+        Assert.False(Find<Button>(fixture.Window, "ArrangeAll").IsEffectivelyEnabled);
+        Assert.False(Find<Button>(fixture.Window, "ArrangeNew").IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public void TopologyChangeInvalidatesThePreviewAndPreventsMovement()
+    {
+        using var fixture = new Fixture(S08Completed);
+        Assert.True(Find<Button>(fixture.Window, "ArrangeAll").IsEffectivelyEnabled);
+        fixture.Displays.Publish(S06);
+        Assert.Equal(S06.Revision, fixture.Model.Snapshot.Revision);
+        Assert.Contains("MissingMonitor", fixture.Model.PreviewSummary);
+        Assert.False(Find<Button>(fixture.Window, "ArrangeAll").IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public async Task RefreshRechecksSizingEvidenceWithoutATopologyChange()
+    {
+        using var fixture = new Fixture(S08Completed, finding: FitFindingKind.UnknownConstraint);
+        var arrange = Find<Button>(fixture.Window, "ArrangeAll");
+        Assert.False(arrange.IsEffectivelyEnabled);
+
+        fixture.FitFinding = null;
+        await fixture.Model.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(S01.Revision, fixture.Model.Snapshot.Revision);
+        Assert.True(arrange.IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public async Task ArrangeAllDisablesBothEntryPointsUntilTheActiveBatchIsCancelled()
+    {
+        using var fixture = new Fixture(S08Completed, waitForCancel: true);
+        var window = fixture.Window;
+        var all = Find<Button>(window, "ArrangeAll");
+        var next = Find<Button>(window, "ArrangeNew");
+        var cancel = Find<Button>(window, "CancelArrangement");
+        Assert.False(cancel.IsEffectivelyEnabled);
+
+        Click(window, all);
+        Assert.Equal(ArrangeMode.All, fixture.Engine.LastRequest!.Mode);
+        Assert.StartsWith("Simulated: Busy.", fixture.Model.Status);
+        Assert.False(all.IsEffectivelyEnabled);
+        Assert.False(next.IsEffectivelyEnabled);
+        Assert.True(cancel.IsEffectivelyEnabled);
+
+        Click(window, cancel);
+        await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.StartsWith("Simulated: Cancelled.", fixture.Model.Status);
+        Assert.Equal(1, fixture.Engine.Starts);
+        Assert.Equal(1, fixture.Engine.Cancels);
+        Assert.True(all.IsEffectivelyEnabled);
+        Assert.False(cancel.IsEffectivelyEnabled);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(BatchStatus.Failed)]
+    [InlineData(BatchStatus.Released)]
+    [InlineData(BatchStatus.Completed)]
+    public async Task ArrangeNewPresentsTheEngineResultWithItsProvenance(BatchStatus status)
+    {
+        var outcome = status switch
+        {
+            BatchStatus.Failed => S08Failed,
+            BatchStatus.Released => S08Released,
+            _ => S08Completed
+        };
+        using var fixture = new Fixture(outcome);
+        Click(fixture.Window, Find<Button>(fixture.Window, "ArrangeNew"));
+        await fixture.Model.ArrangeNewCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(ArrangeMode.New, fixture.Engine.LastRequest!.Mode);
+        var report = Find<TextBlock>(fixture.Window, "ArrangeStatus");
+        Assert.StartsWith($"Simulated: {status}.", report.Text);
+        Assert.Contains($"{status.ToString().ToLowerInvariant()}.", report.Text);
+        if (outcome.Reason is { } reason)
+            Assert.Contains(reason, report.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task ShellRequiresActivationShowsConflictAndCleansUpOwnedLeases()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var host = fixture.Host;
+        var hide = Find<Button>(fixture.Window, "HideToTray");
+        Assert.False(hide.IsEffectivelyEnabled);
+        Assert.Equal(0, host.Registrations);
+
+        host.Conflict = true;
+        await fixture.Model.ActivateShellCommand.ExecuteAsync(null);
+        Assert.Contains("shortcut is already in use", fixture.Model.ShellStatus);
+        Assert.False(hide.IsEffectivelyEnabled);
+        Assert.Equal(0, fixture.Engine.Starts);
+
+        host.Conflict = false;
+        fixture.Model.DefaultTrayAction = TrayAction.ArrangeNew;
+        await fixture.Model.ActivateShellCommand.ExecuteAsync(null);
+        Assert.True(hide.IsEffectivelyEnabled);
+        Assert.Equal(2, host.Registrations);
+        Assert.Equal(TrayAction.ArrangeNew, host.Settings!.DefaultTrayAction);
+        Assert.Equal(0, fixture.Engine.Starts);
+        await fixture.Model.IdentifyCommand.ExecuteAsync(null);
+        await fixture.Model.IdentifyCommand.ExecuteAsync(null);
+        Assert.Equal(2, host.OverlaysShown);
+        Assert.Equal(1, host.OverlaysClosed);
+
+        Click(fixture.Window, hide);
+        Assert.False(fixture.Window.IsVisible);
+        host.TriggerRequest!(AppShellRequest.OpenPanel);
+        Assert.True(fixture.Window.IsVisible);
+        Assert.Equal(0, fixture.Engine.Starts);
+        host.TriggerTray!();
+        await fixture.Model.ArrangeNewCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(ArrangeMode.New, fixture.Engine.LastRequest!.Mode);
+        host.TriggerRequest!(AppShellRequest.ArrangeAll);
+        await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(ArrangeMode.All, fixture.Engine.LastRequest!.Mode);
+
+        var callback = host.TriggerTray;
+        fixture.Window.Close();
+        Assert.Equal(2, host.OverlaysClosed);
+        Assert.Equal(1, host.Unregistrations);
+        callback!();
+        Assert.Equal(2, fixture.Engine.Starts);
+    }
+
+    private static T Find<T>(WorkflowWindow window, string id) where T : Control =>
+        window.GetVisualDescendants().OfType<T>().Single(control => AutomationProperties.GetAutomationId(control) == id);
+
+    private static void OpenSettings(WorkflowWindow window)
+    {
+        Find<TabControl>(window, "WorkflowNavigation").SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Click(WorkflowWindow window, Control control)
+    {
+        var center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        public string Root { get; } = Path.Combine(
+            Environment.GetEnvironmentVariable("EVE_FOUNDATION_TEST_ROOT") ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        public ScriptedEngine Engine { get; }
+        public ScriptedDisplays Displays { get; } = new(S01, []);
+        public ShellHost Host { get; } = new();
+        public WorkflowViewModel Model { get; }
+        public WorkflowWindow Window { get; }
+        public FitFindingKind? FitFinding { get; set; }
+
+        public Fixture(BatchOutcome outcome, bool waitForCancel = false, FitFindingKind? finding = null)
+        {
+            FitFinding = finding;
+            var alternative = new LayoutDefinition("fixture-order", S02.Definition.Parameters,
+                [S02.Definition.Positions[0], new("second-position", "m1", new(.5, 0, .5, 1))],
+                S02.Definition.Overflow, S02.Definition.Overlap);
+            Engine = new(outcome, waitForCancel);
+            var bindings = new FixtureBindings(finding);
+            Model = new(S09 with { Layout = Compatibility }, S01,
+                [new("Compatibility", Compatibility), new("Fixture order", alternative)],
+                Displays, bindings, new ScriptedLayout(request =>
+                {
+                    if (request.Matches.Any(match => match.Status == MonitorMatchStatus.Missing))
+                        return new(LayoutStatus.Invalid, request.Displays.Revision, [],
+                            [new(FitFindingKind.MissingMonitor, null, "A display is missing.")]);
+                    if (request.Matches.Any(match => match.Status == MonitorMatchStatus.Ambiguous))
+                        return new(LayoutStatus.Invalid, request.Displays.Revision, [],
+                            [new(FitFindingKind.AmbiguousMonitor, null, "Two displays match this assignment.")]);
+                    return FitFinding switch
+                    {
+                        FitFindingKind.UnknownConstraint => S07NeedsInformation,
+                        FitFindingKind.CannotFit => S07CannotFit,
+                        _ => S02Expected
+                    };
+                }), snapshot => snapshot.Revision == 1 ? [InstallationMinimum] : [], Engine,
+                new JsonSettingsStore(), new LegacyIniImporter(bindings), Root, new WorkflowShellAdapter(Host));
+            Window = new(Model);
+            Window.Show();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        public void Dispose()
+        {
+            Window.Close();
+            if (Directory.Exists(Root))
+                Directory.Delete(Root, recursive: true);
+        }
+    }
+
+    private sealed class FixtureBindings(FitFindingKind? finding) : IMonitorBindingResolver
+    {
+        public System.Collections.Immutable.ImmutableArray<MonitorMatchResult> Resolve(
+            System.Collections.Immutable.ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+            [.. bindings.Select(binding => Match(binding, snapshot))];
+
+        private MonitorMatchResult Match(MonitorBinding binding, DisplaySnapshot snapshot)
+        {
+            if (binding.Id == "m1")
+                return new(binding.Id, MonitorMatchStatus.Resolved, [Left]);
+            if (finding == FitFindingKind.AmbiguousMonitor)
+                return new(binding.Id, MonitorMatchStatus.Ambiguous, [Left, Right]);
+            if (finding == FitFindingKind.MissingMonitor || snapshot.Revision > 1 ||
+                binding.Evidence.LegacyDeviceName == "legacy-two")
+                return new(binding.Id, MonitorMatchStatus.Missing, []);
+
+            return new(binding.Id, MonitorMatchStatus.Resolved, [Right]);
+        }
+    }
+
+    private sealed class ShellHost : IWorkflowShellHost
+    {
+        public int Registrations { get; private set; }
+        public int Unregistrations { get; private set; }
+        public int OverlaysShown { get; private set; }
+        public int OverlaysClosed { get; private set; }
+        public bool Conflict { get; set; }
+        public AppSettingsV1? Settings { get; private set; }
+        public DisplaySnapshot? Identified { get; private set; }
+        public Action? TriggerTray { get; private set; }
+        public Action<AppShellRequest>? TriggerRequest { get; private set; }
+
+        public OperationResult<IDisposable> Register(AppSettingsV1 settings, Action onDefaultTrayAction,
+            Action<AppShellRequest> onRequest)
+        {
+            Registrations++;
+            if (Conflict)
+                return new(OperationStatus.Unavailable, EvidenceKind.Simulated, null, "The shortcut is already in use.");
+
+            Settings = settings;
+            TriggerTray = onDefaultTrayAction;
+            TriggerRequest = onRequest;
+            return new(OperationStatus.Succeeded, EvidenceKind.Simulated, new Lease(() =>
+            {
+                Unregistrations++;
+                TriggerTray = null;
+                TriggerRequest = null;
+            }));
+        }
+
+        public OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot)
+        {
+            Identified = snapshot;
+            OverlaysShown++;
+            return new(OperationStatus.Succeeded, EvidenceKind.Simulated, new Lease(() => OverlaysClosed++));
+        }
+
+        private sealed class Lease(Action release) : IDisposable
+        {
+            public void Dispose() => release();
+        }
+    }
+}

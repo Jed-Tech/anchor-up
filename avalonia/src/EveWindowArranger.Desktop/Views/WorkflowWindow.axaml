@@ -1,0 +1,135 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EveWindowArranger.Desktop.ViewModels"
+        xmlns:views="using:EveWindowArranger.Desktop.Views"
+        x:Class="EveWindowArranger.Desktop.Views.WorkflowWindow"
+        x:DataType="vm:WorkflowViewModel"
+        x:CompileBindings="True"
+        Title="Eve Window Arranger" Width="840" Height="800" MinWidth="540" MinHeight="480">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.AutomationId="ArrangeStatus"
+                 AutomationProperties.LiveSetting="Polite" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="8">
+        <Button Content="Arrange all" Command="{Binding ArrangeAllCommand}"
+                AutomationProperties.AutomationId="ArrangeAll" />
+        <Button Content="Arrange new" Command="{Binding ArrangeNewCommand}"
+                AutomationProperties.AutomationId="ArrangeNew" />
+        <Button Content="Cancel arrangement" Command="{Binding CancelCommand}"
+                AutomationProperties.AutomationId="CancelArrangement" />
+        <Button Content="Hide to tray" Command="{Binding HideToTrayCommand}"
+                AutomationProperties.AutomationId="HideToTray" />
+      </WrapPanel>
+    </StackPanel>
+    <TabControl AutomationProperties.AutomationId="WorkflowNavigation">
+      <TabItem Header="Layout" AutomationProperties.AutomationId="LayoutTab">
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="0,12,8,12">
+            <WrapPanel ItemSpacing="12">
+              <StackPanel Spacing="4" MinWidth="150">
+                <TextBlock Text="Display" />
+                <ComboBox ItemsSource="{Binding DisplayChoices}" SelectedItem="{Binding SelectedDisplay}"
+                          AutomationProperties.AutomationId="DisplaySelection" AutomationProperties.Name="Display">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DisplayChoice">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="4" MinWidth="120">
+                <TextBlock Text="Assignment" />
+                <ComboBox ItemsSource="{Binding BindingChoices}" SelectedItem="{Binding SelectedBinding}"
+                          AutomationProperties.AutomationId="BindingSelection" AutomationProperties.Name="Monitor assignment" />
+              </StackPanel>
+              <StackPanel Spacing="4" MinWidth="150">
+                <TextBlock Text="Preset" />
+                <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                          AutomationProperties.AutomationId="PresetSelection" AutomationProperties.Name="Layout preset">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WorkflowPreset">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </WrapPanel>
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Assign display" Command="{Binding AssignDisplayCommand}"
+                      AutomationProperties.AutomationId="AssignDisplay" />
+              <Button Content="Identify displays" Command="{Binding IdentifyCommand}"
+                      AutomationProperties.AutomationId="IdentifyDisplays" />
+              <Button Content="Refresh displays" Command="{Binding RefreshCommand}"
+                      AutomationProperties.AutomationId="RefreshDisplays" />
+            </WrapPanel>
+            <TextBlock Text="{Binding ShellStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="Fill order" FontWeight="SemiBold" />
+            <WrapPanel ItemSpacing="8">
+              <ComboBox ItemsSource="{Binding PositionChoices}" SelectedIndex="{Binding SelectedPosition}"
+                        MinWidth="150" AutomationProperties.AutomationId="PositionSelection"
+                        AutomationProperties.Name="Fill position" />
+              <Button Content="Move earlier" Command="{Binding EarlierCommand}"
+                      AutomationProperties.AutomationId="MoveEarlier" />
+              <Button Content="Move later" Command="{Binding LaterCommand}"
+                      AutomationProperties.AutomationId="MoveLater" />
+            </WrapPanel>
+            <TextBlock Text="Layout preview" FontWeight="SemiBold" />
+            <views:TopologyPreview Height="144" Snapshot="{Binding Snapshot}" Resolution="{Binding Preview}"
+                                   Outline="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <SelectableTextBlock Text="{Binding PreviewSummary}" TextWrapping="Wrap" Focusable="True" IsTabStop="True"
+                                 AutomationProperties.AutomationId="PreviewSummary"
+                                 AutomationProperties.Name="Display assignments, fit, overlap and fill order" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Settings" AutomationProperties.AutomationId="SettingsTab">
+        <ScrollViewer>
+          <StackPanel Spacing="8" Margin="0,12,8,12">
+            <TextBlock Text="Default tray action" />
+            <ComboBox ItemsSource="{Binding TrayActions}" SelectedItem="{Binding DefaultTrayAction}"
+                      AutomationProperties.AutomationId="DefaultTrayAction" AutomationProperties.Name="Default tray action" />
+            <TextBlock Text="Diagnostics" />
+            <ComboBox ItemsSource="{Binding DiagnosticPreferences}" SelectedItem="{Binding Diagnostics}"
+                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Diagnostics" />
+            <TextBlock Text="Game matching" FontWeight="SemiBold" />
+            <TextBlock Text="Executable" />
+            <TextBox Text="{Binding GameExecutable}" AutomationProperties.AutomationId="GameExecutable"
+                     AutomationProperties.Name="Game executable" />
+            <TextBlock Text="Window class" />
+            <TextBox Text="{Binding GameClass}" AutomationProperties.AutomationId="GameClass"
+                     AutomationProperties.Name="Game window class" />
+            <TextBlock Text="Exact executable path" />
+            <TextBox Text="{Binding GamePath}" AutomationProperties.AutomationId="GamePath"
+                     AutomationProperties.Name="Exact executable path" />
+            <TextBlock Text="Shortcuts" FontWeight="SemiBold" />
+            <SelectableTextBlock Text="{Binding ShortcutSummary}" TextWrapping="Wrap" />
+            <Button Content="Activate tray and shortcuts" Command="{Binding ActivateShellCommand}"
+                    AutomationProperties.AutomationId="ActivateShell" />
+            <TextBlock Text="{Binding ShellStatus}" TextWrapping="Wrap" AutomationProperties.AutomationId="ShellStatus"
+                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="Legacy settings" FontWeight="SemiBold" />
+            <TextBox Text="{Binding LegacyIni}" AcceptsReturn="True" MinHeight="72" MaxHeight="160"
+                     Watermark="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
+                     AutomationProperties.Name="Legacy INI text" />
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Review import" Command="{Binding ReviewImportCommand}"
+                      AutomationProperties.AutomationId="ReviewImport" />
+              <Button Content="Use reviewed settings" Command="{Binding UseImportCommand}"
+                      AutomationProperties.AutomationId="UseImport" />
+            </WrapPanel>
+            <SelectableTextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap"
+                                 AutomationProperties.AutomationId="ImportSummary" />
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Load settings" Command="{Binding LoadSettingsCommand}"
+                      AutomationProperties.AutomationId="LoadSettings" />
+              <Button Content="Save settings" Command="{Binding SaveSettingsCommand}"
+                      AutomationProperties.AutomationId="SaveSettings" />
+            </WrapPanel>
+            <TextBlock Text="{Binding SettingsFeedback}" TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsStatus"
+                       AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
