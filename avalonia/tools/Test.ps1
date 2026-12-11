@@ -1,29 +1,58 @@
 param(
-    [ValidateSet('Contracts', 'Headless', 'Windows')]
+    [ValidateSet('Contracts', 'Headless', 'Windows', 'NativeFixtures')]
     [string]$Suite = 'Contracts',
     [ValidateRange(5, 300)]
-    [int]$TimeoutSeconds = 120
+    [int]$TimeoutSeconds = 120,
+    [string]$AutoHotkeyPath = "$PSScriptRoot/../../.tools/AutoHotkey/AutoHotkey64.exe"
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/RunSupport.ps1"
 
 $run = New-FoundationRun $Suite.ToLowerInvariant()
-$project = @{ Contracts = 'Core.Tests'; Headless = 'Desktop.Tests'; Windows = 'Windows.Tests' }[$Suite]
+$project = @{ Contracts = 'Core.Tests'; Headless = 'Desktop.Tests'; Windows = 'Windows.Tests'; NativeFixtures = 'Windows.Tests' }[$Suite]
 $trx = Join-Path $run.Path 'results.trx'
 $log = Join-Path $run.Path 'commands.log'
 $summary = [ordered]@{
     RunId = $run.Id; Suite = $Suite; Outcome = 'Failed'; Sdk = '10.0.405'
-    Evidence = @{ Contracts = 'Simulated contract'; Headless = 'Simulated headless'; Windows = 'Native availability boundary' }[$Suite]
+    Evidence = @{ Contracts = 'Simulated contract'; Headless = 'Simulated headless'; Windows = 'Windows availability and adapter checks'; NativeFixtures = 'Native separate-process fixture' }[$Suite]
     Passed = 0; Failed = 0; Skipped = 0; FailureReasons = @(); SkipReasons = @()
     Data = $run.Data; Build = (Join-Path $run.Path 'build'); Trx = $null; Log = $log
 }
 $code = 1
+$mutex = $null
+$held = $false
 try {
+    if ($Suite -eq 'NativeFixtures') {
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        if (![Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
+            !(Test-Path -LiteralPath $AutoHotkeyPath -PathType Leaf)) {
+            $summary.Outcome = 'Blocked'
+            throw 'The native fixture check requires an interactive desktop and an AutoHotkey v2 executable.'
+        }
+        $mutex = [Threading.Mutex]::new($false, $DesktopReservation)
+        $held = Use-DesktopReservation $mutex (Get-RemainingTime $watch $TimeoutSeconds)
+        if (!$held) {
+            $summary.Outcome = 'Blocked'
+            throw 'Desktop reservation timed out.'
+        }
+    }
     $commandArgs = @('test', "tests/EveWindowArranger.$project", '--artifacts-path', $summary.Build,
         '--results-directory', $run.Path, '--logger', 'trx;LogFileName=results.trx', '-p:RestoreLockedMode=true',
         '--disable-build-servers')
+    if ($Suite -eq 'NativeFixtures') {
+        $commandArgs += @('--filter', 'FullyQualifiedName~NativeFixturePlacementTests')
+    }
     $invocation = New-FoundationProcess $LocalSdk $commandArgs $run
-    $result = Invoke-FoundationProcess $invocation ($TimeoutSeconds * 1000) $log
+    if ($Suite -eq 'NativeFixtures') {
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_INTERPRETER'] = (Resolve-Path -LiteralPath $AutoHotkeyPath).Path
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_SCRIPT'] = Join-Path $RepoRoot 'tests/Fixture.ahk'
+        $summary.FixtureEvidence = Join-Path $run.Data 'native-fixture.json'
+    } else {
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_INTERPRETER')
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_SCRIPT')
+    }
+    $remaining = if ($Suite -eq 'NativeFixtures') { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
+    $result = Invoke-FoundationProcess $invocation $remaining $log
     if (Test-Path -LiteralPath $trx -PathType Leaf) {
         $summary.Trx = $trx
         [xml]$report = Get-Content -LiteralPath $trx -Raw
@@ -46,9 +75,11 @@ try {
         $summary.FailureReasons += "VSTest exit code $($result.Code). See commands.log and TRX."
     } elseif (!$summary.Trx) {
         $summary.FailureReasons += 'VSTest did not produce a TRX.'
+    } elseif ($Suite -eq 'NativeFixtures' -and ($summary.Passed + $summary.Skipped -ne 1)) {
+        $summary.FailureReasons += 'The native fixture filter did not yield exactly one test result.'
     } elseif ($summary.Passed -eq 0) {
         $summary.Outcome = 'Skipped'
-        $summary.SkipReasons += 'No runnable tests executed.'
+        if ($summary.Skipped -eq 0) { $summary.SkipReasons += 'No runnable tests executed.' }
         $code = 0
     } else {
         $summary.Outcome = 'Passed'
@@ -57,6 +88,8 @@ try {
 } catch {
     $summary.FailureReasons += $_.Exception.Message
 } finally {
+    if ($held) { $mutex.ReleaseMutex() }
+    if ($mutex) { $mutex.Dispose() }
     Write-RunSummary $run $summary
 }
 exit $code

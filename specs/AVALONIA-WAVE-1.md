@@ -123,9 +123,18 @@ assertions. Use the reservation contention check when its plumbing changes.
 Keep actual EVE validation pending explicit consent and an authorized desktop
 slot. Release packaging and compiled release validation remain Phase 6 work.
 
-The fixture handshake uses the same desktop mutex and isolated output convention
-as the other Avalonia tools. Visible geometry comes from the DWM extended frame
-rectangle in physical pixels. The handshake covers fixture startup, identity,
-observation, and cleanup. The native placement checkpoint still needs a
-run-scoped `IFixtureWindowApi` adapter for effects and a separate measurement of
-movement, stacking, activation order, cancellation, and destruction.
+The fixture handshake uses the desktop mutex and isolated output convention.
+Run the separate-process compatibility check through
+`./avalonia/tools/Test.ps1 -Suite NativeFixtures`. Pass `-AutoHotkeyPath` if
+the interpreter lives outside the checkout. The runner keeps one desktop
+reservation through process cleanup and records display geometry, fixture
+frames, activation attempts, event order and cancellation in
+`data/native-fixture.json`.
+
+The run composes native display discovery with two windows created by the
+existing synthetic fixture. It selects an explicit observed surface with a
+device path and sufficient space. Persisted bindings still require review and
+clone or ambiguous bindings stay unresolved. The app continues using the
+sample composition. See the
+[placement plan](active/avalonia-03-placement-parity/plan.md) for the results
+and remaining foreground gate.

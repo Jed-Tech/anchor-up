@@ -43,6 +43,29 @@ and live desktop verification require a separate desktop run.
 | Windows, fixture adapter on `0c15a34` | 41 passed, 1 foundation live desktop skip. Six new cases use an in-memory desktop, including mismatched identity, revoked handles and evidence that differs from accepted effects. | `windows-06e0612864a24701a62d4a1e77edc4ca` |
 | Headless, fixture adapter on `0c15a34` | 17 passed. Simulated workflow and application evidence. | `headless-b3173ab574674ee88e31f7710e65a1e8` |
 
+### Coordinator fixture integration
+
+The locked solution build reported zero warnings and errors. Contracts passed
+43, Headless passed 17 and Windows passed 47 with the two opt-in desktop checks
+skipped in the ordinary suite.
+
+`Test.ps1 -Suite NativeFixtures` uses real Lane A discovery, the guarded native
+adapter and independent observations under the desktop reservation. On Windows
+10 build 19045, discovery recorded two 1920 × 1080 displays at 100%. The fixture
+check placed both run-owned windows on one observed work area. Run
+`nativefixtures-be37e87ec91e4fffb021f3da2722c77e` independently observed ordered
+activation, final focus, and later-above-earlier stacking. Its cancellation check
+stopped both jobs before dispatch.
+
+The strengthened run `nativefixtures-e7c9f2e2586642df9bcf81a696d7bcbc` also
+observed both moves, cancellation after the first dispatch, zero attempts and
+unchanged geometry for the queued window, destruction, and cleanup. It recorded
+foreground events but skipped the final focus and stack assertion because the
+adapter could not confirm the second activation. Keep this gate open and repeat
+with an explicit foreground fixture controller. The fixture evidence covers
+one work area on this host. Two-monitor compatibility, other DPI configurations,
+and EVE-specific parity require separate checks.
+
 ## Risks / Follow-ups
 
 - The coordinator owns the fixture runner and serial desktop slot. Keep
