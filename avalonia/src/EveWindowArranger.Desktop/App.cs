@@ -18,9 +18,9 @@ public sealed class App : Application
 #if DEBUG
             fixture |= args.Contains(WorkflowFixtureComposition.NativeSwitch, StringComparer.Ordinal);
 #endif
-            desktop.MainWindow = fixture
-                ? WorkflowFixtureComposition.Create(args)
-                : FoundationComposition.Create(args);
+            desktop.MainWindow = fixture ? WorkflowFixtureComposition.Create(args)
+                : args.Contains("--data-root", StringComparer.Ordinal) ? FoundationComposition.Create(args)
+                : WindowsPrivateComposition.Create();
         }
 
         base.OnFrameworkInitializationCompleted();

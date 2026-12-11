@@ -26,6 +26,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private readonly ILegacySettingsImporter _importer;
     private readonly string _storageRoot;
     private readonly IAppShellAdapter _shell;
+    private readonly Func<GameMatch, bool>? _gameAllowed;
+    private readonly bool _requireExplicitAssignment;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly IDisposable _displaySubscription;
     private readonly IDisposable _engineSubscription;
@@ -60,7 +62,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     public WorkflowViewModel(AppSettingsV1 initial, DisplaySnapshot snapshot, IEnumerable<WorkflowPreset> presets,
         IDisplaySource displays, IMonitorBindingResolver bindings, ILayoutResolver layouts,
         Func<GameMatch, DisplaySnapshot, ImmutableArray<WindowConstraints>> constraints, IArrangementEngine engine,
-        ISettingsStore store, ILegacySettingsImporter importer, string storageRoot, IAppShellAdapter shell)
+        ISettingsStore store, ILegacySettingsImporter importer, string storageRoot, IAppShellAdapter shell,
+        Func<GameMatch, bool>? gameAllowed = null, bool requireExplicitAssignment = false)
     {
         _draft = initial;
         _snapshot = snapshot;
@@ -74,6 +77,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         _importer = importer;
         _storageRoot = storageRoot;
         _shell = shell;
+        _gameAllowed = gameAllowed;
+        _requireExplicitAssignment = requireExplicitAssignment;
 
         SyncPreset();
         UpdateDisplays();
@@ -196,6 +201,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             MonitorBindings = [.. Draft.MonitorBindings.Select(binding =>
                 binding.Id == id ? binding with { Evidence = selected.Identity } : binding)]
         };
+        if (_requireExplicitAssignment)
+            UpdatePreview();
     }
 
     private bool CanEarlier() => SelectedPosition > 0;
@@ -360,8 +367,15 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         UpdateActions();
         try
         {
+            var previewRevision = _request!.Displays.Revision;
             if (!await RefreshDisplayEvidenceAsync() || _engine.ReadState().ActiveBatch is not null)
                 return;
+
+            if (Snapshot.Revision != previewRevision)
+            {
+                Status = "Display topology changed. Review the new preview before arranging.";
+                return;
+            }
 
             if (_request is null || Preview?.Status != LayoutStatus.Ready)
             {
@@ -488,10 +502,17 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             ClearPreview("Enter a game executable to check fit.");
             return;
         }
+        if (_gameAllowed is not null && !_gameAllowed(Draft.Game))
+        {
+            ClearPreview("This private build only supports the default EVE client executable and class.");
+            return;
+        }
 
         var usedBindings = Draft.MonitorBindings.Where(binding => BindingChoices.Contains(binding.Id)).ToImmutableArray();
         var unconfirmed = usedBindings.Where(binding => !_sessionSelections.ContainsKey(binding.Id)).ToImmutableArray();
-        var matches = _bindings.Resolve(unconfirmed, Snapshot).AddRange(usedBindings
+        var matches = (_requireExplicitAssignment
+            ? unconfirmed.Select(binding => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Missing, [])).ToImmutableArray()
+            : _bindings.Resolve(unconfirmed, Snapshot)).AddRange(usedBindings
             .Where(binding => _sessionSelections.ContainsKey(binding.Id))
             .Select(binding => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Resolved,
                 [_sessionSelections[binding.Id]])));
@@ -535,6 +556,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         if (unresolved)
             _request = null;
         var status = unresolved ? "Review display assignments." : $"Fit: {DescribeFit(result.Status)}.";
+        if (_requireExplicitAssignment && !unresolved)
+            status += " Current window sizes are checked when arranging; windows are not resized.";
         PreviewSummary = string.Join(Environment.NewLine, new[] { status }.Concat(findings).Concat(assignments).Concat(topology));
         UpdateActions();
     }
@@ -611,7 +634,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         var summary = string.Join(", ", details.Where(detail => detail.Count > 0)
             .Select(detail => $"{detail.Count} {detail.Label}"));
         Status = string.Join(" ", new[] { $"{outcome.Evidence}: {outcome.Status}.",
-            summary.Length == 0 ? "" : $"{summary}.", outcome.Reason }.Where(text => !string.IsNullOrEmpty(text)));
+            summary.Length == 0 ? "" : $"{summary}.", outcome.Reason,
+            string.Join(" ", outcome.Windows.Where(window => window.Reason is not null)
+                .Select(window => window.Reason).Distinct()) }.Where(text => !string.IsNullOrEmpty(text)));
     }
 
     private static string DescribeFit(LayoutStatus status) => status switch

@@ -25,7 +25,7 @@ public sealed record WindowDescriptor(
     WindowState State, WindowCapabilities Capabilities, WindowReadiness Readiness);
 
 public sealed record WindowObservation(WindowDescriptor Window, long SnapshotRevision);
-public enum ConstraintState { Known, Unknown, Unsupported }
+public enum ConstraintState { Known, Unknown, Unsupported, MoveOnly }
 public enum EvidenceKind { Simulated, Native }
 public enum ConstraintEvidenceSource { Simulated, Measured, InstallationObservation, Unavailable }
 
@@ -86,4 +86,11 @@ public interface IWindowBackend
     Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target, CancellationToken cancellationToken);
     Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context, CancellationToken cancellationToken);
     IDisposable Subscribe(Action<WindowEvent> onEvent);
+}
+
+/// <summary>Moves only if the visible source frame still matches the last observation.</summary>
+public interface IMoveOnlyWindowBackend : IWindowBackend
+{
+    Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
+        DesktopRect expectedSource, CancellationToken cancellationToken);
 }

@@ -136,7 +136,7 @@ public sealed record LayoutResolution
             targets.Any(target => target is null || target.SnapshotRevision != snapshotRevision) ||
             findings.Any(finding => finding is null) ||
             targets.Select(target => target.PositionId).Distinct(StringComparer.Ordinal).Count() != targets.Length ||
-            (status == LayoutStatus.Ready && (targets.IsEmpty || targets.Any(target => target.Constraints.State != ConstraintState.Known))))
+            (status == LayoutStatus.Ready && (targets.IsEmpty || targets.Any(target => target.Constraints.State is not (ConstraintState.Known or ConstraintState.MoveOnly)))))
             throw new ArgumentException("Layout resolution status, targets, and snapshot revision disagree.");
 
         (Status, SnapshotRevision, Targets, Findings) = (status, snapshotRevision, targets, findings);

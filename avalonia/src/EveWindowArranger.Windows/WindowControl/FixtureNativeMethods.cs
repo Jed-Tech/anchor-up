@@ -28,6 +28,11 @@ internal static class FixtureNativeMethods
     internal delegate void WinEventCallback(nint hook, uint eventId, nint hwnd, int objectId, int childId,
         uint eventThread, uint eventTime);
 
+    internal delegate bool EnumWindowsCallback(nint hwnd, nint state);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern bool EnumWindows(EnumWindowsCallback callback, nint state);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern SafeProcessHandle OpenProcess(uint access, bool inheritHandle, uint processId);
 

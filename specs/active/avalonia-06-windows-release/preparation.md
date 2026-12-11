@@ -45,6 +45,75 @@ license before distribution.
 
 ## Windows-first internal build
 
+The private-build direction is move-only: preserve the current visible window
+size, reject a window that does not fit its assigned slot, and require a new
+review if the display snapshot changes. Do not restore, resize, activate, or
+move clients automatically. The in-progress production composition and native
+backend have not yet been built or verified and must not be used for real EVE
+until headless checks, code review, and a separately authorized supervised
+client check are complete. Settings for this composition are isolated under
+`LocalAppData/AnchorUp/PrivateWindows` and are only saved on request.
+
+The current private backend permits at most one eligible client per batch;
+the default destination is the full assigned work area. The preview rejects
+overlapping slots and the move-only engine does not repeat slots at capacity.
+This does not detect overlap with unrelated desktop windows. It compares the
+observed source frame again immediately before the move, but Windows does not
+make that comparison and the subsequent move atomic. Concurrent dragging is
+not supported: do not touch the client during an arrange operation.
+
+### Supervised synthetic reset (not yet run)
+
+From the repository root, first build the Debug Desktop project with SDK
+10.0.405. The following uses the existing synthetic fixture and reserves the
+desktop until the workflow window closes; it does not launch the real-client
+backend. Run only when Jeff is present and the desktop is available:
+
+```powershell
+$sdk = 'C:\Users\jedde\GithubRepos\eve-window-distributor\.tools\dotnet'
+$env:DOTNET_ROOT = $sdk
+$env:DOTNET_ROOT_X64 = $sdk
+& "$sdk\dotnet.exe" build ./avalonia/src/EveWindowArranger.Desktop -c Debug -p:RestoreLockedMode=true --disable-build-servers
+if ($LASTEXITCODE -ne 0) { throw 'Debug build failed.' }
+$root = Join-Path (Get-Location) ('.tools/avalonia/supervised-reset-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $root | Out-Null
+$env:EVE_FOUNDATION_TEST_ROOT = (Resolve-Path $root).Path
+$env:EVE_NATIVE_WORKFLOW_INTERPRETER = 'C:\Users\jedde\GithubRepos\eve-window-distributor\.tools\AutoHotkey\AutoHotkey64.exe'
+$env:EVE_NATIVE_WORKFLOW_SCRIPT = (Resolve-Path ./tests/Fixture.ahk).Path
+$mutex = [Threading.Mutex]::new($false, 'Local\EveWindowArranger.DesktopTests')
+$held = $false
+try {
+    $held = $mutex.WaitOne(0)
+    if (!$held) { throw 'The desktop reservation is in use.' }
+    Start-Process -FilePath ./avalonia/src/EveWindowArranger.Desktop/bin/Debug/net10.0/EveWindowArranger.Desktop.exe -ArgumentList @('--native-workflow-fixture', '--data-root', ('"' + $env:EVE_FOUNDATION_TEST_ROOT + '"')) -Wait
+} finally {
+    if ($held) { $mutex.ReleaseMutex() }
+    $mutex.Dispose()
+}
+Write-Host "Evidence directory: $root"
+```
+
+Choose the display already selected by the fixture, click Assign display, and
+confirm the preview is ready. Click Arrange All; confirm both fixtures reach
+their assigned rectangles. Drag one fixture, wait until the drag ends, and
+click Arrange All again. Both should return to the previewed rectangles.
+Close the workflow and check `workflow-evidence-warning.txt` and
+`workflow-state.json` (`MissedEvidenceWrites` and `FixtureFrame`). This is
+the existing fixture arrangement engine, not the new production backend.
+
+### Separately authorized one-client smoke (not yet run)
+
+After the code review, headless rerun and synthetic reset, Jeff must explicitly
+authorize movement of his one eligible EVE client. With only that client open,
+launch `./avalonia/src/EveWindowArranger.Desktop/bin/Debug/net10.0/EveWindowArranger.Desktop.exe`
+without fixture arguments. Select and explicitly assign a display, review the
+full-work-area preview, and confirm the current client dimensions fit. Keep the
+mouse off the client while clicking Arrange All. Check that its dimensions,
+focus and stacking are unchanged and that its visible frame moved to the work
+area origin. After the command ends, drag it manually and click Arrange New;
+confirm the manual position remains. Stop if the app reports stale or failed
+evidence. Do not save or load settings during this check.
+
 Arrange New preserved the moved synthetic fixture in two supervised checks.
 The final Arrange All reset remains unverified because the fixture app exited
 while replacing its evidence file.
@@ -53,11 +122,8 @@ while replacing its evidence file.
    establish manual adjustment, then invoke Arrange All and confirm both
    fixtures return to their assigned rectangles. Check the run directory for
    `workflow-evidence-warning.txt` and record any missed snapshots.
-2. Wire the existing workflow and arrangement engine into a Windows production
-   composition with a reviewed real-client backend and an explicit internal
-   settings location. Those pieces are still missing. Reuse the monitor
-   selector, preview, settings store and engine. Keep placement idle until the
-   user invokes an arrange command.
+2. Complete headless verification and review of the in-progress private
+   composition and real-client backend, including the move-only limitations.
 3. Build the internal Windows x64 package. With explicit consent for real-client
    effects, run one smoke check that assigns a monitor, reviews the preview,
    invokes Arrange All, then checks that Arrange New preserves a manually moved

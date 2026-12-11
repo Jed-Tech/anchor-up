@@ -11,6 +11,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     private readonly IWindowBackend _windows;
     private readonly ILayoutResolver _layouts;
     private readonly TimeProvider _clock;
+    private readonly bool _moveOnly;
     private readonly IDisposable _windowEvents;
     private readonly Dictionary<WindowIdentity, Reservation> _session = [];
     private ActiveBatch? _active;
@@ -20,9 +21,10 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     private event Action<BatchOutcome>? Outcome;
 
     public ArrangementEngine(IDisplaySource displays, IWindowBackend windows, ILayoutResolver layouts,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null, bool moveOnly = false)
     {
         (_displays, _windows, _layouts, _clock) = (displays, windows, layouts, clock ?? TimeProvider.System);
+        _moveOnly = moveOnly;
         _windowEvents = windows.Subscribe(OnWindowEvent);
     }
 
@@ -55,7 +57,8 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
             {
                 foreach (var job in batch.Jobs)
                 {
-                    var placement = await PlaceAsync(batch, job).ConfigureAwait(false);
+                    var placement = _moveOnly ? await PlaceMoveOnlyAsync(batch, job).ConfigureAwait(false)
+                        : await PlaceAsync(batch, job).ConfigureAwait(false);
                     RecordResult(batch, placement);
                 }
             }
@@ -173,7 +176,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
 
     private ResolvedTarget? ReserveNext(LayoutDefinition definition, ImmutableArray<ResolvedTarget> targets)
     {
-        if (_nextPosition >= targets.Length && definition.Overflow == OverflowPolicy.ReportCapacity)
+        if (_nextPosition >= targets.Length && (_moveOnly || definition.Overflow == OverflowPolicy.ReportCapacity))
             return null;
         return targets[(int)(_nextPosition++ % targets.Length)];
     }

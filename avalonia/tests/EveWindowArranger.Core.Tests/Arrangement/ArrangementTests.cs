@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using EveWindowArranger.Core.Arrangement;
 using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Core.Layouts;
 using EveWindowArranger.TestSupport;
 using Xunit;
 using static EveWindowArranger.TestSupport.Scenarios;
@@ -9,6 +10,48 @@ namespace EveWindowArranger.Core.Tests.Arrangement;
 
 public sealed class ArrangementTests
 {
+    [Fact]
+    public async Task MoveOnlyPreservesSizeAndNeverRestoresOrActivates()
+    {
+        var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,
+            [new("whole", "m1", new(0, 0, 1, 1))], OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
+        var request = new LayoutRequest(definition, S01, [new("m1", MonitorMatchStatus.Resolved, [Left])], []);
+        var displays = new ScriptedDisplays(S01, []);
+        var windows = new TestWindows(new ManualPlacementTime());
+        windows.Add(1);
+        using var engine = new ArrangementEngine(displays, windows, new MoveOnlyLayoutResolver(), moveOnly: true);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        Assert.Equal(BatchStatus.Completed, result.Status);
+        Assert.Equal(new DesktopRect(0, 0, 1100, 760, Pixels), Assert.Single(result.Windows).Observed);
+        Assert.Equal(new[] { "1:move" }, windows.Effects.Select(effect => effect.Label));
+        windows.SetBounds(1, new(70, 80, 1100, 760, Pixels));
+        Assert.Empty((await engine.StartAsync(new(ArrangeMode.New, request), CancellationToken.None)).Windows);
+        var reset = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        Assert.Equal(new DesktopRect(0, 0, 1100, 760, Pixels), Assert.Single(reset.Windows).Observed);
+        windows.SetState(1, WindowState.Minimized);
+        var skipped = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        Assert.Equal(OperationStatus.Unavailable, Assert.Single(skipped.Windows).Status);
+        Assert.Equal(2, windows.Effects.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MoveOnlyReportsChangedSourceOrRejectedMove(bool changeSource)
+    {
+        var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,
+            [new("whole", "m1", new(0, 0, 1, 1))], OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
+        var request = new LayoutRequest(definition, S01, [new("m1", MonitorMatchStatus.Resolved, [Left])], []);
+        var windows = new TestWindows(new ManualPlacementTime()) { ChangeBeforeMove = changeSource, RejectMove = !changeSource };
+        windows.Add(1);
+        using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows, new MoveOnlyLayoutResolver(), moveOnly: true);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        var window = Assert.Single(result.Windows);
+        Assert.Equal(changeSource ? OperationStatus.Released : OperationStatus.Failed, window.Status);
+        Assert.NotNull(window.Reason);
+        Assert.Empty(windows.Effects);
+    }
+
     private static readonly ResolvedTarget[] Targets =
     [
         new("m1-left", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true),
@@ -205,7 +248,7 @@ public sealed class ArrangementTests
         public void Dispose() => Engine.Dispose();
     }
 
-    private sealed class TestWindows(ManualPlacementTime clock) : IWindowBackend
+    private sealed class TestWindows(ManualPlacementTime clock) : IMoveOnlyWindowBackend
     {
         private readonly Dictionary<WindowIdentity, WindowDescriptor> _windows = [];
         private event Action<WindowEvent>? Changed;
@@ -214,6 +257,20 @@ public sealed class ArrangementTests
         public WindowIdentity? IgnoreMovesFor { get; set; }
         public bool IgnoreActivation { get; set; }
         public int RightEdgeOffset { get; set; }
+        public bool ChangeBeforeMove { get; set; }
+        public bool RejectMove { get; set; }
+
+        public Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
+            DesktopRect expectedSource, CancellationToken token)
+        {
+            if (ChangeBeforeMove || _windows[identity].VisibleBounds != expectedSource)
+                return Task.FromResult(new OperationResult<WindowObservation>(OperationStatus.Released, EvidenceKind.Simulated,
+                    null, "The source frame changed."));
+            if (RejectMove)
+                return Task.FromResult(new OperationResult<WindowObservation>(OperationStatus.Failed, EvidenceKind.Simulated,
+                    null, "The move was rejected."));
+            return MoveAsync(identity, target, token);
+        }
 
         public void Add(int serial)
         {
@@ -225,6 +282,12 @@ public sealed class ArrangementTests
         {
             var key = new WindowIdentity(serial.ToString());
             _windows[key] = _windows[key] with { State = state };
+        }
+
+        public void SetBounds(int serial, DesktopRect bounds)
+        {
+            var key = new WindowIdentity(serial.ToString());
+            _windows[key] = _windows[key] with { VisibleBounds = bounds };
         }
 
         public void Notify(int serial, WindowEventKind kind)
