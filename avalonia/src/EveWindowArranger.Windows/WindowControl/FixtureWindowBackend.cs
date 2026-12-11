@@ -14,6 +14,7 @@ public sealed record FixtureWindowSnapshot(FixtureWindowKey Key, string Executab
 // Stack entries are independent observations ordered from top to bottom.
 public interface IFixtureWindowApi
 {
+    EvidenceKind Evidence => EvidenceKind.Simulated;
     FixtureWindowSnapshot? Read(FixtureWindowKey key);
     ImmutableArray<FixtureWindowKey> ReadStack();
     bool RestoreWithoutActivation(FixtureWindowKey key);
@@ -190,7 +191,7 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
         ReadEligible(key) is { } window ? Observe(window, context)
             : Result<WindowObservation>(OperationStatus.Unavailable, null, "Window changed while applying the request.");
 
-    private static OperationResult<WindowObservation> Observe(FixtureWindowSnapshot window, WindowOperationContext context) =>
+    private OperationResult<WindowObservation> Observe(FixtureWindowSnapshot window, WindowOperationContext context) =>
         Result(OperationStatus.Succeeded, new WindowObservation(Describe(window), context.SnapshotRevision));
 
     private static WindowDescriptor Describe(FixtureWindowSnapshot window) =>
@@ -215,8 +216,8 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
         return new(x, y, width, height, Pixels);
     }
 
-    private static OperationResult<T> Result<T>(OperationStatus status, T? value, string? reason = null) =>
-        new(status, EvidenceKind.Simulated, value, reason);
+    private OperationResult<T> Result<T>(OperationStatus status, T? value, string? reason = null) =>
+        new(status, _api.Evidence, value, reason);
 
     private sealed class Subscription(Action remove) : IDisposable
     {
