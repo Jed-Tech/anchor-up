@@ -110,6 +110,7 @@ run ID and any unmet prerequisites.
 
 | Order | Check | Evidence required |
 | --- | --- | --- |
+| 0 | Fixture handshake | Run `./avalonia/tools/TestFixtureHandshake.ps1` with the workspace AutoHotkey v2 executable, or pass `-AutoHotkeyPath`. The controller launches the existing synthetic fixture, verifies its window owner and records the visible rectangle and foreground state independently. The run summary confirms cleanup. |
 | 1 | Display baseline (A) | Read-only native snapshot, physical bounds and work areas, scale, revision, and available identity evidence. Record each hardware configuration actually observed. |
 | 2 | Compatibility placement (A+B) | B's separate-process fixture verifies visible frame, focus transitions, stacking, final focus, and cancel/release behavior against explicit targets. Use fixture identities bound to the run. Exercise destruction and stale topology without acting on unrelated windows. |
 | 3 | Adaptive placement (A+B+C) | Resolve against A's real snapshots and B's constraint evidence. Independently measure work-area fit, a permitted overlap case, and blocked movement for unknown constraints or missing displays. |
@@ -121,3 +122,10 @@ Their assertions apply to the sample controls. Phase 5 needs workflow-specific
 assertions. Use the reservation contention check when its plumbing changes.
 Keep actual EVE validation pending explicit consent and an authorized desktop
 slot. Release packaging and compiled release validation remain Phase 6 work.
+
+The fixture handshake uses the same desktop mutex and isolated output convention
+as the other Avalonia tools. Visible geometry comes from the DWM extended frame
+rectangle in physical pixels. The handshake covers fixture startup, identity,
+observation, and cleanup. The native placement checkpoint still needs a
+run-scoped `IFixtureWindowApi` adapter for effects and a separate measurement of
+movement, stacking, activation order, cancellation, and destruction.
