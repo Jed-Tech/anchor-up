@@ -14,6 +14,7 @@ client readiness and machine load.
 
 Project documentation:
 
+- [Anchor Up branding plan](docs/branding.md) records the chosen name and proposed rollout.
 - [EVE and Windows learnings](docs/learnings/README.md): observed external behavior
   and the findings that informed the design.
 - [Technical brief](TECHNICAL_BRIEF.md): implementation details and engineering handoff.
