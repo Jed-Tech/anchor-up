@@ -190,3 +190,29 @@ errors and Headless passed all 20 tests.
 Remaining workflow acceptance includes native effects using owned separate
 processes, accessibility across the remaining workflows, and approved
 production shell, storage, import and game-filter ownership decisions.
+
+### Owned native workflow candidate
+
+The Debug-only native fixture mode uses the read-only display source and
+the same adaptive resolver and arrangement engine as the simulated workflow.
+It launches and owns two synthetic processes, registers their verified
+identities with the guarded backend, and records independent fixture
+measurements. Monitor choice is explicit, fixture sizing is tied to the
+observed 100% surface and snapshot revision, and native shell effects are
+disabled in this mode.
+
+Run `./avalonia/tools/CheckWorkflowUi.ps1 -NativeFixtures` on an idle,
+unlocked local console. Pass `-AutoHotkeyPath` when the interpreter is outside
+the checkout. The reserved runner requires the owned workflow to be foreground
+before invoking Arrange. It checks live accessibility, independent work-area
+fit, overlap, final focus, stacking, settings save and reload, and fixture
+cleanup. Settings and evidence live in the isolated run directory.
+
+Run `native-workflow-uia-2224ca29245947609e5a850214219099` opened the native
+workflow with two registered fixtures and zero assignments. The two detected
+displays were 1920 × 1080 at 100%. The idle guard stopped before UI Automation
+after recent console input, and both owned fixtures exited. The retry
+`native-workflow-uia-0e3d2c80bc4f42ee85760eae4a7e69c9` was blocked before
+startup for the same reason. Keep the end-to-end gate open until a reserved
+idle-console run verifies native arrangement and settings together. Mixed-DPI
+mapping passed fixture tests. Mixed-DPI hardware coverage is open.

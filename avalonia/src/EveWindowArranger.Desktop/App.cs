@@ -14,7 +14,11 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var args = desktop.Args ?? [];
-            desktop.MainWindow = args.Contains(WorkflowFixtureComposition.Switch, StringComparer.Ordinal)
+            var fixture = args.Contains(WorkflowFixtureComposition.Switch, StringComparer.Ordinal);
+#if DEBUG
+            fixture |= args.Contains(WorkflowFixtureComposition.NativeSwitch, StringComparer.Ordinal);
+#endif
+            desktop.MainWindow = fixture
                 ? WorkflowFixtureComposition.Create(args)
                 : FoundationComposition.Create(args);
         }
