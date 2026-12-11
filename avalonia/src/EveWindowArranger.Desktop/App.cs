@@ -12,7 +12,12 @@ public sealed class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = FoundationComposition.Create(desktop.Args ?? []);
+        {
+            var args = desktop.Args ?? [];
+            desktop.MainWindow = args.Contains(WorkflowFixtureComposition.Switch, StringComparer.Ordinal)
+                ? WorkflowFixtureComposition.Create(args)
+                : FoundationComposition.Create(args);
+        }
 
         base.OnFrameworkInitializationCompleted();
     }

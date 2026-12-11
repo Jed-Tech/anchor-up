@@ -168,3 +168,25 @@ The locked build passed with zero warnings or errors. The ordinary Windows
 suite passed 47 tests with 2 opt-in checks skipped. Hardware coverage for
 this checkpoint is one work area at 100% scale. Keep mixed-scale and EVE
 checks at their separate acceptance gates.
+
+### Live fixture workflow checkpoint
+
+Run `./avalonia/tools/CheckWorkflowUi.ps1` after a Debug solution build.
+This opens an opt-in WorkflowWindow under the desktop reservation after an
+idle-console check. The mode uses fixture display observations, the
+conservative monitor resolver, the adaptive resolver and the arrangement
+engine with an in-memory fixture backend. The fixture shell declines native
+tray, hotkey and identify effects. The runner supplies a fresh data root
+for schema-1 settings and UI evidence.
+
+Run `workflow-uia-cc65a7415c6c4d51af081d14fcb0c8f8` passed. UI Automation
+read the Display name and PreviewSummary, verified Arrange all was disabled
+at startup, explicitly assigned the display, and dispatched one simulated
+placement. Save and Load exercised the isolated settings file. Loading
+cleared session confirmation and returned the preview to NeedsInformation
+without a second arrange request. The locked build had zero warnings or
+errors and Headless passed all 20 tests.
+
+Remaining workflow acceptance includes native effects using owned separate
+processes, accessibility across the remaining workflows, and approved
+production shell, storage, import and game-filter ownership decisions.
