@@ -18,11 +18,16 @@ public sealed class NativeFixturePlacementTests
     {
         var interpreter = Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_INTERPRETER");
         var script = Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_SCRIPT");
-        Assert.SkipUnless(OperatingSystem.IsWindows() && interpreter is not null && script is not null,
+        var controllerScript = Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_CONTROLLER");
+        Assert.SkipUnless(OperatingSystem.IsWindows() && interpreter is not null && script is not null &&
+            controllerScript is not null,
             "Use Test.ps1 -Suite NativeFixtures to reserve the desktop and start the synthetic fixtures.");
         var root = Environment.GetEnvironmentVariable("EVE_FOUNDATION_TEST_ROOT")!;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(35));
+        var seconds = int.Parse(Environment.GetEnvironmentVariable("EVE_NATIVE_FIXTURE_FOREGROUND_WAIT")!,
+            CultureInfo.InvariantCulture);
+        var foregroundWait = TimeSpan.FromSeconds(seconds);
+        timeout.CancelAfter(TimeSpan.FromSeconds(35) + foregroundWait);
         var token = timeout.Token;
         var runId = Guid.NewGuid();
         var children = new List<Process>();
@@ -93,6 +98,12 @@ public sealed class NativeFixturePlacementTests
                 Assert.Equal(beforeCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds,
                     afterCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds);
 
+                var response = await RequestForegroundAsync(interpreter!, controllerScript!, root, children,
+                    foregroundWait, token);
+                evidence["ForegroundController"] = new { response.ProcessId, response.Status };
+                Assert.SkipUnless(response.Status == "Granted",
+                    $"Owned foreground controller did not grant activation ({response.Status}). See fixture evidence.");
+
                 var context = new WindowOperationContext(display.Id, work.Space, snapshot.Revision);
                 for (var i = 0; i < keys.Length; i++)
                 {
@@ -150,6 +161,32 @@ public sealed class NativeFixturePlacementTests
             File.WriteAllText(Path.Combine(root, "native-fixture.json"), JsonSerializer.Serialize(evidence, options));
             Assert.Empty(cleanupErrors);
         }
+    }
+
+    private static async Task<(int ProcessId, string Status)> RequestForegroundAsync(string interpreter, string script,
+        string root, List<Process> children, TimeSpan wait, CancellationToken token)
+    {
+        var responseFile = Path.Combine(root, "foreground-grant.txt");
+        var start = new ProcessStartInfo(interpreter) { UseShellExecute = false };
+        foreach (var argument in new[] { "/ErrorStdOut", script, Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
+                     responseFile })
+            start.ArgumentList.Add(argument);
+        var controller = Process.Start(start) ?? throw new InvalidOperationException("Foreground controller did not start.");
+        children.Add(controller);
+        var watch = Stopwatch.StartNew();
+        while (watch.Elapsed < wait)
+        {
+            if (File.Exists(responseFile))
+            {
+                var response = await File.ReadAllTextAsync(responseFile, token);
+                if (response is "Granted" or "Denied")
+                    return (controller.Id, response);
+            }
+            if (controller.HasExited)
+                return (controller.Id, "Controller closed before granting activation");
+            await Task.Delay(50, token);
+        }
+        return (controller.Id, "No operator confirmation before the timeout");
     }
 
     private static async Task<FixtureLaunch> StartFixtureAsync(string interpreter, string script, string root, int number,

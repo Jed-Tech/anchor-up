@@ -3,7 +3,8 @@ param(
     [string]$Suite = 'Contracts',
     [ValidateRange(5, 300)]
     [int]$TimeoutSeconds = 120,
-    [string]$AutoHotkeyPath = "$PSScriptRoot/../../.tools/AutoHotkey/AutoHotkey64.exe"
+    [string]$AutoHotkeyPath = "$PSScriptRoot/../../.tools/AutoHotkey/AutoHotkey64.exe",
+    [ValidateRange(3, 120)][int]$ForegroundWaitSeconds = 60
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/RunSupport.ps1"
@@ -46,10 +47,15 @@ try {
     if ($Suite -eq 'NativeFixtures') {
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_INTERPRETER'] = (Resolve-Path -LiteralPath $AutoHotkeyPath).Path
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_SCRIPT'] = Join-Path $RepoRoot 'tests/Fixture.ahk'
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_CONTROLLER'] = Join-Path $PSScriptRoot 'FixtureForegroundController.ahk'
+        $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_FOREGROUND_WAIT'] = [string]$ForegroundWaitSeconds
+        Write-Host 'When the Anchor Up fixture controller appears, click Run focus check.'
         $summary.FixtureEvidence = Join-Path $run.Data 'native-fixture.json'
     } else {
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_INTERPRETER')
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_SCRIPT')
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_CONTROLLER')
+        $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_FOREGROUND_WAIT')
     }
     $remaining = if ($Suite -eq 'NativeFixtures') { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
     $result = Invoke-FoundationProcess $invocation $remaining $log
@@ -77,6 +83,8 @@ try {
         $summary.FailureReasons += 'VSTest did not produce a TRX.'
     } elseif ($Suite -eq 'NativeFixtures' -and ($summary.Passed + $summary.Skipped -ne 1)) {
         $summary.FailureReasons += 'The native fixture filter did not yield exactly one test result.'
+    } elseif ($Suite -eq 'NativeFixtures' -and $summary.Skipped -gt 0) {
+        $summary.Outcome = 'Blocked'
     } elseif ($summary.Passed -eq 0) {
         $summary.Outcome = 'Skipped'
         if ($summary.Skipped -eq 0) { $summary.SkipReasons += 'No runnable tests executed.' }

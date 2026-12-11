@@ -126,10 +126,13 @@ slot. Release packaging and compiled release validation remain Phase 6 work.
 The fixture handshake uses the desktop mutex and isolated output convention.
 Run the separate-process compatibility check through
 `./avalonia/tools/Test.ps1 -Suite NativeFixtures`. Pass `-AutoHotkeyPath` if
-the interpreter lives outside the checkout. The runner keeps one desktop
-reservation through process cleanup and records display geometry, fixture
-frames, activation attempts, event order and cancellation in
-`data/native-fixture.json`.
+the interpreter lives outside the checkout. When the **Anchor Up fixture
+controller** opens, select it normally and choose **Run focus check**. The
+controller verifies that it owns the foreground before granting the exact
+test-host process permission to activate the fixtures. An unconfirmed or
+denied grant reports Blocked. The runner keeps one desktop reservation
+through process cleanup and records display geometry, fixture frames,
+activation attempts, event order and cancellation in `data/native-fixture.json`.
 
 The run composes native display discovery with two windows created by the
 existing synthetic fixture. It selects an explicit observed surface with a
