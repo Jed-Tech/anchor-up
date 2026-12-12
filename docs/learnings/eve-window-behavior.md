@@ -68,8 +68,10 @@ Thus, matching the user's Windows Snap result means allowing an overlap between
 left and right stacks. Forcing a 960-pixel visible width would not reproduce the
 observed arrangement. The minimum tracking width and snapped visible width were
 numerically equal in this EVE setup; this is an empirical finding, not a universal
-rule for other applications or DPI settings. Minimum-height behavior was queried
-but was not tested by dragging the client down to its minimum height.
+rule for other applications or DPI settings. The original Snap test did not
+measure the smallest visible frame. In the [December resize experiments](eve-minimum-size.md),
+the 96-DPI client at 100% reached **1040 x 739 outer** but **1026 x 732 visible**.
+The snapped visible width was therefore 14 pixels wider than the measured minimum.
 
 ## Observed interaction behavior
 

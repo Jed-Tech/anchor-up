@@ -60,8 +60,10 @@ provides the application's tracking size limits. Querying this system message is
 window management; it does not require opening or reading the game's memory.
 Use a timeout when asking another process to respond.
 
-Only the 96-DPI EVE case was measured live. Mixed-DPI correctness remains a hardware
-validation task. See Microsoft's
+The [December minimum-size experiments](eve-minimum-size.md) measured live EVE
+windows reporting 96 and 144 DPI, including a move from 150% to 100% scaling.
+These were individual resize measurements, not a mixed-DPI arrangement test.
+See Microsoft's
 [MINMAXINFO reference](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-minmaxinfo)
 and [DPI guidance](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows).
 

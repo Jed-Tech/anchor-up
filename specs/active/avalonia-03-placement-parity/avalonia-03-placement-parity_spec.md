@@ -3,9 +3,9 @@
 ## Summary
 
 Phase 3 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane B after
-phase 1, alongside monitor discovery, pure layout development, and the UI. Start
-against supplied display snapshots and explicit fixture targets; complete native
-parity only after integration with phase 2. The independent Lane B scope is approved.
+phase 1, alongside monitor discovery, pure layout development, and the UI. Reduce
+placement time without sacrificing verified final geometry, stacking or focus.
+Engine parity requires phase 2 integration; application parity follows in phase 5.
 
 ## Problem
 
@@ -23,7 +23,7 @@ clients incorrectly.
 - Reproduce the current two-monitor/four-position example through a model that
   does not require fixed four-slot arithmetic in the new engine.
 - Preserve explicit Arrange all/new, oldest-process-first ordering, reserved
-  assignments, retries, sequential movement/activation, later-above-earlier stacking,
+  assignments, retries, later-above-earlier stacking within each topmost band,
   final-client focus, and preservation of intentional topmost state.
 - Preserve retry assignment after failure, no gap-filling on closure, session
   history semantics, cancellation/release, and manual move/resize/minimize/maximize
@@ -39,10 +39,8 @@ clients incorrectly.
   evidence, and the shared arrangement/session state machine plus their tests.
   Consume display snapshots and resolved targets; do not implement phase 2 identity
   matching or phase 4 preset geometry inside this lane.
-- Expose sizing constraints and their coordinate context, with unknown/unsupported
-  results explicit, so phase 4 can test against supplied constraints before actual
-  EVE sizing behavior is established. Do not force a guessed universal minimum
-  merely to unblock other agents.
+- Distinguish the visible-frame request floor from measured constraints. Consume
+  phase 4 anchor and overlap rules and report observed fit failures to the UI.
 - Use the coordinator-owned fixture protocol and common scenario definitions.
   Real movement/focus checks require the shared desktop reservation. Integrate
   real monitor discovery at the native parity checkpoint; substitute-only results
@@ -57,7 +55,7 @@ clients incorrectly.
 
 ## Constraints
 
-- Use supplied revision-1 snapshots and explicitly resolved targets. Keep shared
+- Start from revision-1 snapshots and explicitly resolved targets. Keep shared
   contracts, composition, project files, scenarios, and legacy sources coordinator-owned.
 - Unit tests may exercise native decision logic through a scripted fixture adapter.
   Moving, activating, or stacking real windows requires a coordinator-reserved slot.
@@ -65,32 +63,75 @@ clients incorrectly.
 ## Success Criteria
 
 - Simulated batches stay idle until All/New is requested. Tests establish oldest-first
-  sequencing, repeated ordered targets, retries retaining assignments, no gap filling
+  assignment, repeated ordered targets, retries retaining assignments, no gap filling
   after closure, release protection, cancellation, and a single active batch.
-- Stale targets and reused window identities are rejected before subsequent effects.
+- Reject targets inconsistent with the starting snapshot before dispatch. Reject
+  reused window identities before each effect. Each explicit arrangement takes
+  one fresh display snapshot, regardless of client count or corrections.
   Fixture units cover visible-to-outer frame conversion, eligibility, restore, work-area
   bounds, observed foreground and stacking, and topmost preservation.
+- Valid resizable requests respect the independent physical floors at every DPI.
+  Unknown game minima do not block placement. Confirmed enlargement preserves
+  size and anchor; ignored requests, overflow and forbidden overlap cannot pass.
+- Out-of-order completion does not change reservations or final focus. Success
+  requires all final frames, stack bands, order and foreground to pass together.
+  Partial failure remains visible even when some clients have already moved.
 - Isolated Contracts and Windows suites run with SDK 10.0.405. Native parity also
   requires independent desktop measurements, real Lane A snapshots, and separate EVE evidence.
+- Benchmark verified completion against the legacy 4,359 ms seven-client run:
+  target at least 50% less elapsed time (2,179.5 ms or less) across comparable
+  repeated runs starting off target. Sub-second completion is a stretch goal.
+  Record time to visible placement separately; dispatch alone is not completion.
+- Phase 5 records six separate application results (All/New by button, tray and
+  global hotkey), including final focus and whether the app appeared unexpectedly.
 
 ## Decisions
 
-- Apply the legacy six-second active deadline, four move attempts, two physical
-  pixels of tolerance, and 100 ms of stable geometry as the provisional test baseline.
-- Keep the observed 1040 × 739 minimum as installation-specific evidence.
-  Supply explicit fixture constraints and return Unknown where no evidence is available.
+- 3.1: Judge success by the observed final state, not intermediate focus events.
+  All requested clients must be at their assigned visible bounds, later clients
+  above earlier ones within each topmost band, and the last client in assignment
+  order in the foreground. Neither sequential moves nor activating each client
+  is required. Completion order must not determine the focus target.
+- 3.1: Prefer all-at-once placement with concurrent geometry verification,
+  direct stacking and explicit activation of only the final client. Keep the
+  sequential implementation as a reference, not a required execution order.
+- Retain the initial safeguards: six active seconds per client, at most four
+  move attempts, two physical pixels per visible edge and 100 ms of stability.
+- 3.2: Support EVE players across resolutions and Windows scaling settings.
+  Preview shows intended relative placement, not exact final dimensions or
+  overlap. It does not require minimum-size measurements or guarantee fit.
+  Do not assume 1040 × 739 outside the measured setup or extrapolate by DPI.
+- Reject invalid targets before applying the request floor. For valid sizes,
+  enforce at least 640 px wide and 480 px high independently in visible-frame
+  physical pixels, before outer-frame conversion. Do not scale the floor by DPI.
+  Advanced settings may raise either minimum, never lower it below its floor.
+  Restore defaults resets both to 640 x 480. This is a request policy, not a
+  prediction of EVE's minimum. An unknown EVE minimum alone does not block a
+  valid request. Keep explicit fixture constraints separate.
+- 3.3: Separate engine acceptance from application acceptance. Phase 3 can use
+  the fixture controller without the final UI; independent native measurements
+  and separate live EVE evidence remain required. Phase 5 must verify Arrange all
+  and Arrange new through actual buttons, tray actions and global hotkeys before
+  claiming full parity. For each command, require equivalent placement, stacking
+  and final focus across paths, without unnecessarily showing the app. Denied
+  focus must not be reported as success.
+- 3.4: Request the intended layout subject to the floor. Do not poll, predict,
+  calibrate or cache EVE minima. Observe each client's settled visible frame.
+  When EVE enforces a larger size, preserve that size and correct position only
+  to maintain the assigned anchor. Verify the adjusted target, work area and
+  overlap policy. Report incompatible results even if discovered after dispatch.
+  An accepted request or unchanged frame alone does not prove clamping. Preserve
+  manual release, cancellation and final stack/focus checks.
+
+- 3.5: Resolve and verify the batch against one fresh display snapshot taken at
+  the start of each All/New command. If acquisition fails or required surfaces
+  cannot resolve, report failure before moving any window. Do not reread or
+  watch displays for placement during the batch. A change alone does not abort,
+  replan or roll back the batch. Retain live identity, manual release and
+  cancellation guards and verify actual geometry, stacking and focus. Report
+  failures and leave retry to the user; the next command takes a new snapshot.
 
 ## Open Questions
 
-- Confirm the provisional timing baseline before claiming native parity.
-- How should target minimum size be established beyond the observed 100% setup?
-  Runtime-reported limits, observed behavior, and an explicit fallback need evidence;
-  neither a fixed constant nor proportional DPI multiplication is universally proven.
-- Which invocation paths need separate foreground testing before parity is claimed?
-  Button, tray, and global-hotkey activation have different input contexts.
-- Revisit the batch design, including whether windows must be placed one at a time
-  and how to make placement faster while retaining the intended outcomes. Decide
-  how topology changes or failed display reads affect an in-progress batch as part
-  of that review. Sequential movement and stop-on-change are current baselines,
-  not settled requirements for the revised design.
+- None remaining for decisions 3.1 through 3.5.
 
