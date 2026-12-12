@@ -5,7 +5,7 @@
 Phase 1 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Establish a C# and
 Avalonia foundation for a Windows-first application whose core arrangement logic
 can later be used with a Mac backend. Establish the minimum shared-contract handoff
-that lets phases 2-5 start in parallel. Status: Phase 1 implemented and verified. See the [handoff](handoff.md).
+that lets phases 2-5 start in parallel. Status: Phase 1 implemented, verified, and archived. The scope and constraints below describe the foundation at its handoff; later phases extend the application. See the [handoff](handoff.md).
 See [implementation plan](plan.md), [contract baseline](contracts.md), and
 [research and environment evidence](research.md).
 
@@ -120,7 +120,7 @@ repeatable checks rather than screenshot-only verification.
 - **D1 - Stack:** .NET 10 LTS, Avalonia 12.2.1, Fluent theme, and
   CommunityToolkit.Mvvm 8.4.2. SDK baseline 10.0.405, with prereleases disabled
   and roll-forward disabled for reproducibility; update the pin deliberately when
-  needed. Package availability was researched; actual restore/build is task T2.
+  needed. The pinned baseline was restored and built in T2.
 - **D2 - Tests:** xUnit.net v3 3.2.2, Avalonia.Headless.XUnit 12.2.1,
   xunit.runner.visualstudio 4.0.2, and Microsoft.NET.Test.Sdk 18.13.0 using the
   VSTest route. Keep the xUnit core aligned with the headless package's declared

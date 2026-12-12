@@ -1,13 +1,14 @@
 # Avalonia wave 1 coordination
 
-[Roadmap](AVALONIA-ROADMAP.md) · [Phase 1 handoff](active/avalonia-01-foundation/handoff.md) · [Contract revision 1](active/avalonia-01-foundation/contracts.md)
+[Roadmap](AVALONIA-ROADMAP.md) · [Phase 1 handoff](completed/avalonia-01-foundation/handoff.md) · [Contract revision 1](completed/avalonia-01-foundation/contracts.md)
 
 ## Lane readiness
 
 The independent implementations from A–D are integrated. The locked solution
 build succeeded with zero warnings and errors. Contracts passed 43, Headless
 passed 17, and Windows passed 35 with the native desktop coverage check
-skipped. The app entry point still uses the Phase 1 sample composition.
+skipped. At that checkpoint the app entry point used the Phase 1 sample composition;
+PR #2 (`459143d`) later made `PrivateWindow` the no-argument Windows shell.
 
 Each handoff defines a bounded independent start and the acceptance work
 that depends on another lane. Follow the associated SPAR plans for the approved
@@ -59,21 +60,16 @@ single coordinator edit for shared changes and rerun affected consumer checks.
 
 ## Phase 1 closeout
 
-The Phase 1 plan tasks are checked and the active handoff has the exact contract
+The Phase 1 plan tasks are checked and the archived handoff has the exact contract
 and evidence record. Its cited summary files show Contracts 8 passed,
 Headless 4 passed, and Windows boundary 1 passed with 1 native implementation
 skip. The UIA, preview and reservation summaries each report Passed. The
 Windows skip is expected for the foundation. Phase 1 has no additional
 non-destructive closeout prerequisite for lane planning.
 
-Schedule `spar-retain` separately when Jeff approves archive and reference
-updates. It moves the entire Phase 1 folder, including the handoff, contracts,
-plan, research and spec, to `specs/completed/avalonia-01-foundation/`.
-Update inbound links together in the roadmap, specs README, Avalonia README,
-this coordination file and any later references. The specs README also has a
-stale sentence about application implementation that belongs in that closeout
-review. Keep the active path available to the lane chats until the move and
-reference update are coordinated.
+Phase 1 is archived at `specs/completed/avalonia-01-foundation/`, including
+the handoff, contracts, plan, research and spec. Inbound links now point to
+the completed folder.
 
 ## Integration checks
 

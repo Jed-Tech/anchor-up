@@ -4,7 +4,7 @@
 
 Implement the smallest executable C#/Avalonia foundation that gives agents A-D a
 shared contract and safe substitutes. Follow the [spec](avalonia-01-foundation_spec.md)
-and [contract baseline](contracts.md). Status: implemented and verified. See the
+and [contract baseline](contracts.md). Status: implemented, verified, and archived. This plan records the Phase 1 execution context; later phases extend the application. See the
 [handoff](handoff.md) for acceptance evidence. Phase 1 owns the contract handoff.
 Phases 2–5 follow their own plans.
 
