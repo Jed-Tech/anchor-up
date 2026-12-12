@@ -2,8 +2,11 @@
 
 ## Summary
 
-Deliver Lane C's independent layout resolver and simulated Core evidence.
-Keep product defaults and the adaptive native checkpoint open.
+The checked tasks and approach below document the completed Revision 1
+simulation slice only. See the [current spec](avalonia-04-adaptive-layouts_spec.md)
+for settled product decisions and the [integration request](integration-request.md)
+for cross-phase checks. Finalize the next plan after Phase 5 decisions and the
+coordinator's contract checkpoint. This plan does not approve Revision 2 work.
 
 ## Approach
 
@@ -50,12 +53,22 @@ findings from independent facts. Check the scoped diff before committing.
 
 ## Risks / Follow-ups
 
-- At integration, confirm preset defaults, overlap opt-in, failed batch
-  preflight presentation and saved-layout session behavior. The resolver
-  evaluates explicit intent and reports blocked states for either caller policy.
-- B and the coordinator need to settle how to supply sizing evidence for
-  heterogeneous clients and handle mirrored display identities with A.
+- Follow decisions 4.1-4.8 in the spec, not the historical containment and
+  overlap tests above. Coordinate anchor visibility and session transitions
+  with Phase 3 before implementing the new presets. Check fixed positions at
+  zero, partial and overflow occupancy, 10 px spacing, partial off-screen frames
+  and ordered reassignment after saved placement edits. Saving never moves a
+  window. Arrivals preserve existing placements, manual adjustments and gaps.
+- Verify preset order and saved-edit scope: switching between halves resets
+  one monitor, switching from four diagonal slots to four per column resets
+  all, and a tray edit resets none. Check both commands remain available.
+- Check counts 1, 4 and 16 through diagonal, split, Full and back. Preserve
+  the stored count, double capacity only for split tiling and verify left-first order.
+- Use A's resolved placement surfaces and B's single command snapshot. B observes
+  each client independently; C must share anchor and fit rules for both the
+  request floor and observed enlargement. Do not aggregate game minima.
 - D can present candidates and findings from the same result. Coordinate any
   contract change for per-monitor preset metadata with D and the coordinator.
-- A+B+C native acceptance requires real display snapshots, backend sizing,
-  revision revalidation and independent observations in a reserved slot.
+- A+B+C native acceptance requires real discovery, resizable placement and
+  independent observations in a reserved slot. Validate against the starting
+  snapshot without rereading displays. Keep fixture and live EVE evidence distinct.

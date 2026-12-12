@@ -18,6 +18,7 @@ specs for implementation details and release criteria.
 
 ## Later
 
+- Add percentage-based Window Size alongside per-monitor pixel sizing.
 - Develop and release the macOS backend after the Windows release and access to
   Mac and EVE validation.
 - Revisit deferred ideas such as capturing an arrangement, a freeform editor,
