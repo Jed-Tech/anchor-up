@@ -35,6 +35,9 @@ physical identity for cloned surfaces.
 - [x] Add native observations and validate topology, physical geometry, and evidence joins.
 - [x] Publish topology revisions while subscribed and invalidate targets on a failed poll.
 - [x] Run the Windows suite with read-only hardware evidence and record the results.
+- [ ] Integrate the approved bounds-based restoration and mirrored-surface
+  policy after the coordinator's Contract Revision 2 checkpoint; verify affected
+  consumers and collect real mirrored-hardware evidence.
 
 ## Validation Strategy
 
@@ -63,12 +66,13 @@ the native evidence. See the [handoff](handoff.md) for the hardware observations
 ## Risks / Follow-ups
 
 - The current contract cannot report a single candidate awaiting review. Lane A
-  exposes it through `WindowsMonitorBindingResolver.InspectEvidence`. B and D
-  need an agreed restoration policy before relying on automatic binding results.
+  exposes it through `WindowsMonitorBindingResolver.InspectEvidence`. The approved
+  layout-based restoration policy still needs implementation and coordination with
+  B and D; the existing resolver does not yet perform automatic restoration.
 - B and D can compose `WindowsDisplaySource.CreateNative()` through the Phase 1
-  interface once the coordinator approves shared wiring. B should stop and
-  revalidate on revision events. D should handle an empty invalidation snapshot
-  or failed direct read and marshal subscription callbacks to the UI thread.
-- Mirror topology requires a placement-surface decision and may require a
-  shared capability representation. Coordinate any contract change and collect
-  hardware evidence before Phase 2 acceptance.
+  interface once the coordinator approves shared wiring. Phase 3 will decide how
+  a batch responds to revision events. D should handle an empty invalidation
+  snapshot or failed direct read and marshal callbacks to the UI thread.
+- The selected mirrored-surface policy may require a shared capability
+  representation for an unavailable surface. Coordinate any contract change and
+  collect real mirrored-hardware evidence before Phase 2 acceptance.

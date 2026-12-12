@@ -31,7 +31,7 @@ remaining experiments from settled choices.
 | 2 | [Windows monitor discovery and identity](active/avalonia-02-monitor-discovery/avalonia-02-monitor-discovery_spec.md) | Phase 1 | Native display/identity evidence and compatibility with the shared contracts. |
 | 3 | [Windows placement parity](active/avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md) | Phase 1; use supplied display snapshots and explicit fixture targets | Real phase 2 discovery integrated with native placement; independently measured parity. |
 | 4 | [Adaptive preset layouts](active/avalonia-04-adaptive-layouts/avalonia-04-adaptive-layouts_spec.md) | Phase 1; use simulated displays and sizing constraints | Layout calculations integrated with phases 2 and 3 and checked on representative native windows. |
-| 5 | [Avalonia workflows and settings](active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md) | Phase 1; use simulated monitor, layout, and arrangement responses | Real phases 2-4 wired into accessible workflows, migration, tray, and shortcuts. |
+| 5 | [Avalonia workflows and settings](active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md) | Phase 1; use simulated monitor, layout, and arrangement responses | Real phases 2-4 wired into accessible workflows, settings, tray, and shortcuts. Legacy monitor-assignment migration is deferred. |
 | 6 | [First Windows release](active/avalonia-06-windows-release/avalonia-06-windows-release_spec.md) | Packaging/test-matrix preparation after phase 1, as capacity allows | Phases 2-5 integrated and final compiled-build, desktop, hardware, and EVE checks complete. |
 | 7 | [macOS backend and release](active/avalonia-07-macos-support/avalonia-07-macos-support_spec.md) | After the Windows release and access to Mac/EVE validation | Separate Mac implementation and evidence, plus Windows regression checks. |
 
@@ -152,8 +152,8 @@ tests can execute concurrently. Preserve explicit skipped-prerequisite results.
   example, not a permanent architectural restriction.
 - Respect desktop work areas and EVE sizing limits. Do not silently change the
   number of positions or substitute a different monitor to make a layout fit.
-- Monitor identity is a best-effort match using multiple signals. Identical models,
-  changed ports, docks, and missing identifiers require explicit recovery behavior.
+- Restore monitor assignments independently by exact saved desktop position and
+  resolution; missing or ambiguous matches require explicit reassignment.
 - No gameplay input broadcasting, game-memory access, or modification of EVE
   settings. Preserve the existing window-management-only scope.
 - Keep the current AutoHotkey app available during migration. Port the placement
