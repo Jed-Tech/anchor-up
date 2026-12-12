@@ -25,7 +25,8 @@ contract handoff, phases 2-5 can run in parallel with disjoint agent ownership;
 phase 6 preparation can overlap, while native integration and desktop validation
 remain explicit checkpoints. The roadmap defines start/completion dependencies,
 ownership, and the shared desktop reservation.
-Phase 1 now has a completed [implementation plan](active/avalonia-01-foundation/plan.md),
-[contract baseline](active/avalonia-01-foundation/contracts.md), and
-[research notes](active/avalonia-01-foundation/research.md). Phases 2-7 remain Specify
-drafts. No application implementation has started.
+Archived Phase 1 has a completed [implementation plan](completed/avalonia-01-foundation/plan.md),
+[contract baseline](completed/avalonia-01-foundation/contracts.md), and
+[research notes](completed/avalonia-01-foundation/research.md). Phases 2-5 have independent implementations and integration evidence; phases 6-7
+remain drafts. The private Windows shell has since been implemented; see the roadmap
+for its current status and release gates.

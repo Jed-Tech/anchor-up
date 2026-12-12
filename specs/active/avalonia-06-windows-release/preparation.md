@@ -43,6 +43,18 @@ identifies 18 as MIT and `Avalonia.Angle.Windows.Natives`
 dependency notices for the chosen payload and select the application
 license before distribution.
 
+## Merged private Windows shell
+
+PR #2 (`459143d`) merged the warm-industrial Clients screen and left navigation
+(Clients / Windows / Settings) into the no-argument Avalonia Windows shell
+(`PrivateWindow`). The ordinary automated suites passed 139 tests with 0 failures
+and 2 opt-in Windows checks skipped: Contracts 57, Headless 35, Windows 47. A
+fresh private x64 package was built and its zero-argument launch verified.
+Windows and Settings screen design remains open; native dark caption appearance
+can vary on Windows 10. Phase 1 is archived in the
+[completed foundation folder](../../completed/avalonia-01-foundation/handoff.md).
+This private package evidence does not close the public release gates below.
+
 ## Windows-first internal build
 
 ### Supervised two-client check

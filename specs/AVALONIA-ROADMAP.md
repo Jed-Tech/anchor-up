@@ -1,7 +1,16 @@
 # Avalonia C# migration roadmap
 
-Status: Phase 1 is implemented and verified. Phases 2–5 have verified independent implementations. Native and end-to-end integration remains open. Phases 6–7 remain drafts. See the [Phase 1 handoff](active/avalonia-01-foundation/handoff.md).
+Status: Phase 1 is implemented, verified, and archived. Phases 2-5 have verified independent implementations and subsequent integration evidence; full production workflows and release validation remain open. Phases 6-7 remain drafts. See the [Phase 1 handoff](completed/avalonia-01-foundation/handoff.md).
 Phase numbers identify workstreams, not a required serial execution order.
+
+PR #2 (`459143d`) merged the warm-industrial Clients screen and left navigation
+(Clients / Windows / Settings) into the no-argument Avalonia Windows shell
+(`PrivateWindow`). Ordinary automated tests passed 139, failed 0, and skipped 2
+opt-in Windows checks: Contracts 57, Headless 35, Windows 47. A fresh private
+x64 package was built and its zero-argument launch verified. Windows and Settings
+screen design remains open; native dark caption appearance varies on Windows 10.
+The earlier supervised two-client EVE run did not independently measure focus or
+stacking. Public release gates remain open; see [release preparation](active/avalonia-06-windows-release/preparation.md).
 
 Build Eve Window Arranger as a C# desktop application with Avalonia. Release on
 Windows first, with a shared arrangement model and a separate native backend that
@@ -9,8 +18,8 @@ allow macOS support later. Prioritize correct window discovery, position, size,
 stacking, monitor geometry, pixel dimensions, scaling, and monitor identification.
 
 Each phase has its own SPAR spec. Phase 1 now includes constraints, testable success
-criteria, decisions, a [plan](active/avalonia-01-foundation/plan.md), and a
-[contract baseline](active/avalonia-01-foundation/contracts.md). Phases 6–7 retain
+criteria, decisions, a [plan](completed/avalonia-01-foundation/plan.md), and a
+[contract baseline](completed/avalonia-01-foundation/contracts.md). Phases 6–7 retain
 their initial Specify structure until their own planning. Open questions distinguish
 remaining experiments from settled choices.
 
@@ -18,7 +27,7 @@ remaining experiments from settled choices.
 
 | Phase | Specification | Ready to start | Required to complete |
 | --- | --- | --- | --- |
-| 1 | [Foundation and testability](active/avalonia-01-foundation/avalonia-01-foundation_spec.md) | None | Buildable shared contracts, test substitutes, and disjoint ownership agreed. |
+| 1 | [Foundation and testability](completed/avalonia-01-foundation/avalonia-01-foundation_spec.md) | None | Buildable shared contracts, test substitutes, and disjoint ownership agreed. |
 | 2 | [Windows monitor discovery and identity](active/avalonia-02-monitor-discovery/avalonia-02-monitor-discovery_spec.md) | Phase 1 | Native display/identity evidence and compatibility with the shared contracts. |
 | 3 | [Windows placement parity](active/avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md) | Phase 1; use supplied display snapshots and explicit fixture targets | Real phase 2 discovery integrated with native placement; independently measured parity. |
 | 4 | [Adaptive preset layouts](active/avalonia-04-adaptive-layouts/avalonia-04-adaptive-layouts_spec.md) | Phase 1; use simulated displays and sizing constraints | Layout calculations integrated with phases 2 and 3 and checked on representative native windows. |
@@ -50,8 +59,8 @@ worker. Avoid delegating tightly coupled small edits merely to increase concurre
 ## Foundation handoff for parallel work
 
 Phase 1 implemented the following shared concepts. See the
-[contract baseline](active/avalonia-01-foundation/contracts.md) and
-[handoff](active/avalonia-01-foundation/handoff.md) for signatures and evidence.
+[contract baseline](completed/avalonia-01-foundation/contracts.md) and
+[handoff](completed/avalonia-01-foundation/handoff.md) for signatures and evidence.
 
 | Shared agreement | Why independent work needs it |
 | --- | --- |
@@ -162,7 +171,7 @@ tests can execute concurrently. Preserve explicit skipped-prerequisite results.
 Phase 1 selects .NET 10 LTS (SDK 10.0.405) and Avalonia 12.2.1, with exact project,
 dependency, and ownership details in its plan. The workspace-local SDK, locked
 dependencies, and compiled shell passed the Windows 10 compatibility gate. See
-the [handoff](active/avalonia-01-foundation/handoff.md) for tested coverage.
+the [handoff](completed/avalonia-01-foundation/handoff.md) for tested coverage.
 Avoid speculative abstractions beyond the concrete Windows/Mac boundary.
 
 Shared layout intent must not assume that every OS uses Windows physical pixels
