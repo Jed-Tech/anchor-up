@@ -57,7 +57,7 @@ public sealed partial class PrivateWindow : Window
             _palette[key] = Resources[key];
         UpdateContrast();
         _timer.Tick += (_, _) => RefreshCount();
-        Opened += (_, _) => RefreshCount();
+        Opened += (_, _) => { RequestDarkCaption(); RefreshCount(); };
         Activated += (_, _) => { UpdateContrast(); if (_page == 0) { RefreshCount(); _timer.Start(); } };
         Deactivated += (_, _) => _timer.Stop();
         Closed += (_, _) => { _timer.Stop(); model.Dispose(); };
@@ -65,6 +65,15 @@ public sealed partial class PrivateWindow : Window
         Cancel.IsVisible = model.CancelCommand.CanExecute(null);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Bubble);
     }
+    private void RequestDarkCaption()
+    {
+        if (!OperatingSystem.IsWindows() || TryGetPlatformHandle() is not { Handle: var handle } || handle == IntPtr.Zero) return;
+        var enabled = 1;
+        if (DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int)) < 0)
+            DwmSetWindowAttribute(handle, 19, ref enabled, sizeof(int));
+    }
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
     private void UpdateContrast()
     {
         if (!OperatingSystem.IsWindows()) return;
