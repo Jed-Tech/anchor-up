@@ -53,6 +53,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private int _selectedPosition = -1;
     [ObservableProperty] private WorkflowPreset? _selectedPreset;
     [ObservableProperty] private string _status = "Ready.";
+    [ObservableProperty] private string _privateFeedback = "Ready.";
+    public bool PrivateFeedbackIsError => PrivateFeedback == "Could not arrange clients.";
+    partial void OnPrivateFeedbackChanged(string value) => OnPropertyChanged(nameof(PrivateFeedbackIsError));
     [ObservableProperty] private string _settingsFeedback = "";
     [ObservableProperty] private string _shellStatus = "";
     [ObservableProperty] private string _legacyIni = "";
@@ -364,6 +367,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         if (!CanArrange())
             return;
         _starting = true;
+        PrivateFeedback = "Arranging clients…";
         UpdateActions();
         try
         {
@@ -385,17 +389,30 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
             var operation = _engine.StartAsync(new(mode, _request), _lifetime.Token);
             UpdateActions();
-            Report(await operation);
+            var outcome = await operation;
+            Report(outcome);
+            PrivateFeedback = outcome.Status switch
+            {
+                BatchStatus.Cancelled => "Arrangement cancelled.",
+                BatchStatus.Completed when outcome.Counts.Completed == 0 && outcome.Counts.Failed == 0 && outcome.Counts.Released == 0 && outcome.Counts.Cancelled == 0 => "No clients to arrange.",
+                BatchStatus.Completed when outcome.Counts.Failed == 0 && outcome.Counts.Released == 0 && outcome.Counts.Cancelled == 0 => "Arrangement complete.",
+                _ => "Could not arrange clients."
+            };
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Win32Exception error)
         {
             if (!_disposed)
+            {
                 Status = $"Arrangement could not continue. {error.Message}";
+                PrivateFeedback = "Could not arrange clients.";
+            }
         }
         finally
         {
             _starting = false;
+            if (PrivateFeedback == "Arranging clients…")
+                PrivateFeedback = "Could not arrange clients.";
             if (!_disposed)
                 UpdateActions();
         }

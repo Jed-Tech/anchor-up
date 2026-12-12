@@ -13,7 +13,7 @@ namespace EveWindowArranger.Desktop.Composition;
 
 internal static class WindowsPrivateComposition
 {
-    internal static WorkflowWindow Create()
+    internal static PrivateWindow Create()
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("This private build requires Windows.");
         var displays = WindowsDisplaySource.CreateNative();
@@ -34,7 +34,7 @@ internal static class WindowsPrivateComposition
         var model = new WorkflowViewModel(settings, snapshot, [new("Move only", layout)], displays, bindings,
             resolver, (_, _) => [], engine, new JsonSettingsStore(), new LegacyIniImporter(bindings), root,
             new WorkflowShellAdapter(new DisabledShell()), match => match == game, requireExplicitAssignment: true);
-        var view = new WorkflowWindow(model);
+        var view = new PrivateWindow(model, new WindowsClientCounter());
         view.Closed += (_, _) => { engine.Dispose(); backend.Dispose(); };
         return view;
     }
