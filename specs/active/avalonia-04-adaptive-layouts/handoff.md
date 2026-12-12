@@ -10,7 +10,7 @@ Implement `ILayoutResolver` as a pure calculation over `LayoutRequest`.
 A supplies geometry, B supplies sizing evidence and owns allocation, and D
 presents scenario results and edits intent.
 
-## Independent work after approval
+## Revision 1 independent scope (completed simulation work)
 
 1. Resolve ordered normalized positions against each selected display's usable
    work area. Test one monitor, mixed shapes encoded as positions on separate
@@ -32,7 +32,55 @@ presents scenario results and edits intent.
    representative adaptive targets against actual native observations in a
    serialized desktop slot. Include unresolved or unknown-size behavior.
 
-## Acceptance and decisions
+## Current integration boundary
+
+The [spec](avalonia-04-adaptive-layouts_spec.md) records settled product decisions.
+Use the [Phase 4 integration request](integration-request.md) for shared changes.
+The [Phase 2 request](../avalonia-02-monitor-discovery/integration-request.md)
+defines surface matching. Join the [Phase 3 request](../avalonia-03-placement-parity/handoff.md)
+at the coordinator's Revision 2 checkpoint, not through a private model.
+
+- A supplies resolved surfaces; B takes one command snapshot. C projects intent
+  into work areas and supplies per-axis anchors and fit checks shared with B.
+- Phase 4 now always permits overlap and allows partial off-screen frames
+  with visible anchors. Coordinate this change to Phase 3's containment checks
+  before implementation. C generates all fixed positions without discovery.
+  D retains one count per monitor (1-16, default 4) across all preset changes.
+  For split tiling, label it `# of clients per column` and show twice the count
+  as total capacity. C emits the entire left column before the right, with
+  identical spacing. B fills monitors sequentially
+  and reuses positions on wraparound. Arrivals never trigger reflow.
+  Saving a placement edit marks all affected clients new without moving them;
+  preserve order from slot one and leave both commands available.
+- D saves monitor priority; C emits the built-in slot order from 4.8e. B
+  resets only edited monitors for size or same-capacity preset changes, all
+  assignments for capacity, priority or enabled-monitor changes, and none
+  for unrelated preferences. Verify the next Arrange new respects that scope.
+- For 4.7, B corrects each enlarged frame against C's preset anchor without
+  moving neighbors. With seven positions and five clients, manually adjust
+  client 2 and close client 3. Arrange new places the next arrival in slot 6,
+  leaves slot 3 vacant and preserves client 2's adjustment. Test separately
+  that saved placement edits include client 2 again and that manual release
+  still works during an active batch.
+- Decision 4.6a supersedes Phase 3.2's configurable minimums. At Revision 2,
+  B enforces the fixed 640 x 480 physical visible-frame floor per axis; D
+  exposes per-monitor Window Size instead of advanced minimum controls.
+- Test unknown minima with and without explicit resizable policy, independent
+  axis clamping, known impossible requests, mixed observed sizes, repeated
+  stacks, overlapping tiles and anchor correction against the start snapshot.
+- D previews intent without measurement and presents B's intended, adjusted and
+  observed outcomes. D round-trips selected bounds, preset, order and one
+  pixel width/height pair per monitor across preset switches. Preserve hidden
+  axes; no automatic sizing mode or per-preset history. C recomputes spacing,
+  not size, as configured count changes. Keep derived geometry and session data out
+  of settings (4.6b-d).
+  Legacy binding migration is deferred beyond the first Windows release.
+
+## Historical Revision 1 proposals and evidence
+
+The following records the independent slice, not approved product defaults.
+Its known-sizing requirement and fixture measurements do not govern the new
+resizable EVE path. Native acceptance is still outstanding.
 
 - Proposed first presets are full work area and side-by-side halves. Use the
   ordered positions as geometry, keep repeat-and-stack as the compatibility

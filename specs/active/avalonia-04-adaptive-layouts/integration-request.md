@@ -1,0 +1,101 @@
+# Phase 4 fixed preset layouts: Contract Revision 2 request
+
+**Status:** Product decisions [4.1-4.8](avalonia-04-adaptive-layouts_spec.md) are
+settled. This is a request for the [coordinator checkpoint](../../AVALONIA-WAVE-1.md)
+after Phase 5 decisions, not a contract change, implementation plan or native
+acceptance record. Reconcile it with the [Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
+and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
+
+## Changes to earlier assumptions
+
+- Replace Phase 3.2's adjustable minimums with per-monitor Window Size. The
+  internal request floor remains 640 x 480 visible physical pixels, independent
+  per axis and never DPI-scaled. Do not add a second pair of minimum controls.
+- On the Windows resizable preset path, overlap is intentional. Check that the
+  assigned anchor stays visible on its selected work area, not that every edge
+  is contained. Apply this to both preflight and observed verification. No
+  overlap toggle, warning or failure solely for an intersection or overhang.
+- Tiling uses fixed positions. Neither preview nor layout resolution depends on
+  discovering clients. Arrivals do not reflow existing windows.
+
+## Shared data and ownership
+
+**Phase 2 - surface resolution.** No new restoration rule. Bind each selection
+by exact saved desktop bounds and coordinate space, then use its current work
+area for geometry. Treat a reliably mapped mirror group as one surface. Fail
+before effects on failed acquisition, missing, ambiguous or unavailable required
+surfaces or stale input. Do not guess legacy assignments without bounds.
+
+**Phase 5 - settings and preview.** Revision 1's layout-wide preset ID cannot
+round-trip mixed presets. Version the settings representation with ordered
+surface selections, each carrying its binding, selected preset, shared pixel
+width and height and one integer count (1-16, initial 4). Retain unused values
+across preset switches and reloads. Never persist calculated rectangles,
+occupancy, session assignments, measured minima or per-preset sizing history.
+Only monitor priority is editable; derive position order from the preset.
+
+| Preset | Editable size | Positions in assignment order |
+| --- | --- | --- |
+| Full | Neither | One whole work area |
+| Halves up/down | Height | Top, bottom |
+| Halves left/right | Width | Left, right |
+| Corners | Both | Top left, top right, bottom left, bottom right |
+| Horizontal tiles | Width | N left to right |
+| Vertical tiles | Height | N top to bottom |
+| Diagonal tiles | Both | N top left to bottom right |
+| Halves tiled left then right | Both | N down the left, then N down the right |
+
+Use the whole work-area extent for noneditable axes. Show `# of clients` only
+for tiling; for split tiling show `# of clients per column` and total capacity
+2N. Preview every intended position, even when empty. Do not promise final
+dimensions. Keep intended, adjusted and observed outcomes distinguishable.
+
+**Phase 4 - geometry.** Supply ordered slots with stable binding-relative IDs,
+the resolved surface and snapshot revision, visible-frame bounds and per-axis
+anchors (4.7a). Revision 1 `NormalizedRect` rejects overhang; represent preset
+intent separately from projected frames rather than clipping or weakening
+legacy validation. Share one calculation between preview, placement and
+position-only correction. Keep allocation out of the resolver.
+
+Reject invalid dimensions before applying the floor. Cap adjustable dimensions
+at the usable extent minus 10 px where compatible with the floor. For multiple
+tiles distribute the remaining extent over N-1 intervals, independently per
+distributed axis, with at least 10 px between origins. A single tile starts at
+its assigned anchor without division. Preserve size when spacing causes an
+overhang. Return actionable findings for invalid or invisible anchors.
+
+**Phase 3 - engine and native placement.** Use one fresh snapshot per explicit
+command, without mid-batch rereads. A valid resizable request needs no known
+EVE minimum. Keep unsupported or conflicting evidence blocked and preserve
+separate fixture and MoveOnly semantics. Preserve confirmed enlargement per
+client; correct position only against the original anchor. Retain identity,
+cancellation, manual release, retry, stack-band and final focus checks. Report
+observed failures even after partial movement.
+
+Allocate oldest first through all slots in monitor priority order, then repeat
+and stack. Preserve reservations and gaps on Arrange new. Compare old and new
+saved intent to determine which clients are new again. Saving never moves
+windows or disables either command.
+
+| Saved change | Next Arrange new |
+| --- | --- |
+| Window Size or same-capacity preset | Restart only affected monitors from their first slots in preserved order |
+| Effective capacity, priority or enabled surfaces | Restart all assignments as Arrange all |
+| Unrelated preferences | Retain the session |
+
+## Coordinator acceptance checks
+
+- **Contracts:** Cover all eight orders and anchors, counts 1, 4 and 16,
+  negative origins, odd extents, mixed scales and reserved areas. Verify the
+  spec's 1600 px overhang and seven-slot examples, unknown sizing with and
+  without resizable policy, stale inputs and blocked surfaces before effects.
+- **Headless:** Round-trip mixed selections and hidden dimensions. Switch from
+  four diagonal positions to eight split positions and back through Full with
+  the same stored count. Verify empty preview, each reset scope, no movement
+  on save and equivalent command behavior through Phase 5 entry points.
+- **Windows:** Check distinct enforced sizes, anchor correction, allowed
+  overhang, rejected invisible anchors, repeated slots, manual adjustments and
+  closure gaps. Verify actual frames, stacking and focus independently in a
+  reserved desktop slot. Keep simulated, native fixture and live EVE results
+  separate. Coordinator owns shared definitions, composition and test fixtures;
+  finalize the Phase 4 implementation plan against the agreed revision.
