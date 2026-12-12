@@ -11,6 +11,28 @@ namespace EveWindowArranger.Core.Tests.Arrangement;
 public sealed class ArrangementTests
 {
     [Fact]
+    public async Task MoveOnlyPlacesNewClientWithoutMovingThePreviouslyPlacedClient()
+    {
+        var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,
+            [new("first", "m1", new(0, 0, 1, 1)), new("second", "m2", new(0, 0, 1, 1))],
+            OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
+        var request = new LayoutRequest(definition, S01,
+            [new("m1", MonitorMatchStatus.Resolved, [Left]), new("m2", MonitorMatchStatus.Resolved, [Right])], []);
+        var windows = new TestWindows(new ManualPlacementTime());
+        windows.Add(1);
+        using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows, new MoveOnlyLayoutResolver(), moveOnly: true);
+        Assert.Equal(BatchStatus.Completed, (await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None)).Status);
+        windows.SetBounds(1, new(70, 80, 1100, 760, Pixels));
+        windows.Add(2);
+        var next = await engine.StartAsync(new(ArrangeMode.New, request), CancellationToken.None);
+        Assert.Equal(new DesktopRect(1920, 0, 1100, 760, Pixels), Assert.Single(next.Windows).Observed);
+        Assert.Equal(new[] { "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
+        var all = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        Assert.Equal(2, all.Counts.Completed);
+        Assert.Equal(new[] { "1:move", "2:move", "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
+    }
+
+    [Fact]
     public async Task MoveOnlyPreservesSizeAndNeverRestoresOrActivates()
     {
         var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,

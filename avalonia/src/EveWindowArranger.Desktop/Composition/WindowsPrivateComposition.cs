@@ -19,10 +19,11 @@ internal static class WindowsPrivateComposition
         var displays = WindowsDisplaySource.CreateNative();
         var snapshot = displays.GetSnapshotAsync(CancellationToken.None).GetAwaiter().GetResult();
         var layout = new LayoutDefinition("move-only", ImmutableDictionary<string, double>.Empty,
-            [new("whole", "display", new(0, 0, 1, 1))],
+            [new("first", "first display", new(0, 0, 1, 1)),
+             new("second", "second display", new(0, 0, 1, 1))],
             OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
         var game = new GameMatch("exefile.exe", "trinityWindow", null);
-        var settings = new AppSettingsV1(1, layout, [new("display", new())], game, [],
+        var settings = new AppSettingsV1(1, layout, [new("first display", new()), new("second display", new())], game, [],
             TrayAction.OpenPanel, DiagnosticPreference.Normal);
         var backend = new EveMoveOnlyBackend(displays);
         var resolver = new MoveOnlyLayoutResolver();

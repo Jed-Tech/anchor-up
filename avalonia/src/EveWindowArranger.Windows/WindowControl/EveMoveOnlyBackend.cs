@@ -41,9 +41,9 @@ public sealed class EveMoveOnlyBackend(IDisplaySource displays) : IMoveOnlyWindo
                 if (pin is not null && Read(pin) is { } window)
                     found.Add(window);
             }
-            if (found.Count != 1)
+            if (found.Count is < 1 or > 2)
                 return Task.FromResult(Result<ImmutableArray<WindowDescriptor>>(OperationStatus.Unavailable, default,
-                    "This private build currently requires exactly one eligible EVE window."));
+                    "This private build requires one or two eligible EVE windows."));
             return Task.FromResult(Result(OperationStatus.Succeeded, found.ToImmutable()));
             }
             finally { SetThreadDpiAwarenessContext(dpi); }

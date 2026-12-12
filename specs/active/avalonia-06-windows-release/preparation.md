@@ -45,17 +45,26 @@ license before distribution.
 
 ## Windows-first internal build
 
+### Supervised two-client check
+
+With Jeff present, the private two-slot build was tested with two restored EVE
+clients and two 1920 × 1080 work areas. The first client moved from (480, 75)
+to (0, 0), retaining its 1040 × 1080 frame. After Jeff manually moved it to
+(35, 629) and opened a second client, Arrange New left the first at (35, 629)
+and moved the second from (807, 221) to (1920, 0). Arrange All then placed the
+first at (0, 0) and left the second at (1920, 0); both remained 1040 × 1080.
+Jeff triggered each arrange operation. Focus and stacking were not independently
+measured during this run. Each window is preflighted separately, so a batch can
+partially succeed if a later window cannot be moved.
+
 The private-build direction is move-only: preserve the current visible window
 size, reject a window that does not fit its assigned slot, and require a new
 review if the display snapshot changes. Do not restore, resize, activate, or
-move clients automatically. The in-progress production composition and native
-backend have not yet been built or verified and must not be used for real EVE
-until headless checks, code review, and a separately authorized supervised
-client check are complete. Settings for this composition are isolated under
+move clients automatically. Settings for this composition are isolated under
 `LocalAppData/AnchorUp/PrivateWindows` and are only saved on request.
 
-The current private backend permits at most one eligible client per batch;
-the default destination is the full assigned work area. The preview rejects
+The current private backend permits one or two eligible clients per batch;
+each destination is a full explicitly assigned work area. The preview rejects
 overlapping slots and the move-only engine does not repeat slots at capacity.
 This does not detect overlap with unrelated desktop windows. It compares the
 observed source frame again immediately before the move, but Windows does not
