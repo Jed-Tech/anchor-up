@@ -76,16 +76,19 @@ identity can place EVE windows on the wrong screen.
 - Join supplied geometry and identity by an explicit source key. Use opaque
   runtime IDs scoped to each display source instance and each continuous attachment.
 - Treat identity evidence changes as placement-affecting during fixture execution.
-- Expose evidence for review while the automatic restoration policy is pending.
+- Restore saved assignments independently using an exact match on the display's
+  saved desktop position and resolution, regardless of physical monitor identity.
+  Leave missing or ambiguous matches unresolved for explicit reassignment.
+  A change in the desktop coordinate origin can therefore require reassignment.
+- Present mirrored outputs as one selectable desktop placement surface. Windows
+  displays windows placed there on each mirrored output. Verify reliable surface
+  mapping on real mirrored hardware; leave an affected surface unavailable with
+  an explanation when its mapping cannot be established reliably.
 
 ## Open Questions
 
-- Which identity signals support automatic restoration, and which require explicit
-  reassignment? Recommend refusing ambiguous matches rather than guessing.
-- Should mirrored outputs be presented as one logical placement surface, or should
-  arrangement be unavailable for that topology in the first release?
-- Which topology changes can safely refresh metadata while idle, and which must
-  invalidate a running batch? Preserve the current stop-on-change behavior as the
-  initial baseline for placement-affecting changes.
+- Phase 3 owns the decision on how topology changes affect a running batch, as
+  part of its review of batch sequencing and placement speed. Phase 2 continues
+  to report placement-affecting revisions and failed reads for that decision.
 - Which physical configurations can be checked locally, and which require testers?
 

@@ -28,6 +28,13 @@ integration evidence. If a lane needs a shared change, record the requested
 semantics, impacted consumers and checks before changing the baseline. Use a
 single coordinator edit for shared changes and rerun affected consumer checks.
 
+The [Phase 2 display-surface integration request](active/avalonia-02-monitor-discovery/integration-request.md)
+records the approved layout-based restoration and mirrored-surface semantics,
+the proposed contract changes, affected consumers and acceptance checks. The
+coordinator will bundle it with requests from phases 3–5 into one Contract
+Revision 2 checkpoint after Jeff finishes those phases. The existing seven
+phases remain in place; no additional phase is planned.
+
 ## Checkout and validation isolation
 
 - This workspace folder contains the Phase 1 source, pinned local SDK and

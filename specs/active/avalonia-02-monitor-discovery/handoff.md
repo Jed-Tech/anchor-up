@@ -34,17 +34,30 @@ stored by the consumer as binding intent.
 
 ## Acceptance and decisions
 
+The concrete shared-contract proposal and consumer acceptance checks are in the
+[integration request](integration-request.md). The coordinator will combine it
+with requests from phases 3–5 into Contract Revision 2 after Jeff finishes those
+phases; the existing seven phases remain unchanged.
+
 - Run the Windows suite for deterministic and read-only native checks. Report
   attached monitors, OS, scale and geometry cases observed. Phase 1 recorded two
   1920 × 1080 displays. Mixed DPI, docks, identical panels and mirrors require
   separate evidence when available. Hand actual snapshots and binding results
   to B and D for integration.
-- Jeff needs to approve which evidence authorizes automatic restoration and
-  how mirrored configurations appear. Proposed policy is to require
-  corroborated identity for saved bindings, treat legacy names as import
-  evidence for explicit review, and defer arrangement on mirrored topologies
-  until a reliable placement-surface mapping is demonstrated. Keep these paths
-  behind fixture cases until the policy is settled.
+- Saved assignments should restore independently when a display's desktop
+  position and resolution exactly match the saved values, regardless of physical
+  identity. Missing or ambiguous matches require explicit reassignment. A changed
+  desktop coordinate origin can prevent a match. The current resolver still has
+  automatic restoration disabled; implementation and any contract changes need
+  coordination with B and D. Legacy assignment migration is deferred until after
+  the first Windows release; see the [roadmap's Next item](../../roadmap.md).
+- Present mirrored outputs as one selectable placement surface, subject to
+  reliable mapping. Verify on real mirrored hardware; an affected surface whose
+  mapping cannot be established reliably is unavailable with an explanation.
+- Phase 3 will decide how a running batch responds to topology changes while
+  revisiting batch sequencing and placement speed. Phase 2 supplies revisions
+  and read failures; the current stop-on-change behavior is a baseline, not a
+  newly approved product decision.
 - Revision 1 has no explicit topology capability status on a snapshot. If
   mirror policy requires a surfaced unavailable reason for a readable snapshot
   or a grouped physical-target representation, bring A, B and D to the
@@ -58,8 +71,8 @@ stored by the consumer as binding intent.
 a populated snapshot to an empty revision and retires its old IDs. Recovery
 publishes a new revision and IDs. An observed panel replacement on an existing
 route also retires the previous ID. Direct read errors propagate to the caller.
-Callbacks may run on the polling thread. B should stop and revalidate on a
-revision change, and D should marshal UI updates to its dispatcher.
+Callbacks may run on the polling thread. Phase 3 will decide the batch response
+to a revision change, and D should marshal UI updates to its dispatcher.
 
 Display Configuration supplies active source/target routes, monitor paths,
 friendly names, connector hints, and raw hexadecimal EDID model IDs when
@@ -74,7 +87,7 @@ Clone routing with a valid geometry join yields desktop surface descriptors with
 physical identity omitted. Distinct source names on coincident surfaces also
 suppress identity. Inconsistent geometry and route observations fail the read.
 Automatic restoration stays disabled. The coordinator still owns application
-composition and the decision on whether a clone topology permits placement.
+composition and coordination of the selected mirrored-surface policy.
 
 On Windows 10 build 19045, the opt-in suite read two BenQ GL2480 panels at
 1920 × 1080 and 100% scale. The primary was at `(0, 0)` and the secondary at

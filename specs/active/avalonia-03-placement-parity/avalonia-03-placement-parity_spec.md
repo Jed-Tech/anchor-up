@@ -88,4 +88,9 @@ clients incorrectly.
   neither a fixed constant nor proportional DPI multiplication is universally proven.
 - Which invocation paths need separate foreground testing before parity is claimed?
   Button, tray, and global-hotkey activation have different input contexts.
+- Revisit the batch design, including whether windows must be placed one at a time
+  and how to make placement faster while retaining the intended outcomes. Decide
+  how topology changes or failed display reads affect an in-progress batch as part
+  of that review. Sequential movement and stop-on-change are current baselines,
+  not settled requirements for the revised design.
 
