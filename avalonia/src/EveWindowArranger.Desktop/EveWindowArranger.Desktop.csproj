@@ -4,6 +4,7 @@
     <DebugType Condition="'$(AnchorUpWindowsX64Package)' == 'true'">embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <AvaloniaResource Include="../../../assets/eve-window-arranger.ico" Link="Assets/eve-window-arranger.ico" />
     <ProjectReference Include="../../src/EveWindowArranger.Core/EveWindowArranger.Core.csproj" />
     <ProjectReference Include="../../src/EveWindowArranger.Windows/EveWindowArranger.Windows.csproj" />
     <PackageReference Include="Avalonia" />

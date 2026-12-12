@@ -1,0 +1,161 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:EveWindowArranger.Desktop.ViewModels" xmlns:views="using:EveWindowArranger.Desktop.Views"
+ x:Class="EveWindowArranger.Desktop.Views.PrivateWindow" x:DataType="vm:WorkflowViewModel" x:CompileBindings="True"
+ Title="Eve Window Arranger" Icon="avares://EveWindowArranger.Desktop/Assets/eve-window-arranger.ico" Width="584" Height="166" MinWidth="584" MinHeight="166" FontFamily="Segoe UI" Foreground="{DynamicResource ShellText}">
+ <Window.Resources>
+  <SolidColorBrush x:Key="ShellText" Color="#F2EFEB"/>
+  <SolidColorBrush x:Key="ShellSecondaryText" Color="#D6D0C9"/>
+  <SolidColorBrush x:Key="ShellDisabledText" Color="#A99E94"/>
+  <SolidColorBrush x:Key="ShellAccent" Color="#A1913D"/>
+  <SolidColorBrush x:Key="ShellBorder" Color="#8D6746"/>
+  <SolidColorBrush x:Key="ShellBrightBorder" Color="#D4A15E"/>
+  <SolidColorBrush x:Key="ShellDivider" Color="#4A3328"/>
+  <SolidColorBrush x:Key="ShellFocus" Color="#BDA78B"/>
+  <LinearGradientBrush x:Key="Surface" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#2D2825" Offset="0"/><GradientStop Color="#2B2723" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Sidebar" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#342E2A" Offset="0"/><GradientStop Color="#2F2A26" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Nav" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#38322E" Offset="0"/><GradientStop Color="#39332F" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="NavActive" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#433B37" Offset="0"/><GradientStop Color="#423B36" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Primary" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#732119" Offset="0"/><GradientStop Color="#651A14" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="PrimaryHover" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#842A20" Offset="0"/><GradientStop Color="#742119" Offset="1"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Secondary" StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#342F2A" Offset="0"/><GradientStop Color="#2F2926" Offset="1"/></LinearGradientBrush>
+ </Window.Resources>
+ <Window.Styles>
+  <Style Selector="ToggleButton.nav, Button.action, Button.footer"><Setter Property="FocusAdorner"><Template><Rectangle Margin="4" Stroke="{DynamicResource ShellFocus}" StrokeThickness="1" StrokeDashArray="1,1" IsHitTestVisible="False"/></Template></Setter></Style>
+  <Style Selector="ToggleButton.nav"><Setter Property="Height" Value="39"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="14,0,0,0"/><Setter Property="FontSize" Value="14.6667"/><Setter Property="CornerRadius" Value="0"/><Setter Property="Background" Value="{DynamicResource Nav}"/><Setter Property="Foreground" Value="{DynamicResource ShellText}"/></Style>
+  <Style Selector="ToggleButton.nav.selected"><Setter Property="Background" Value="{DynamicResource NavActive}"/><Setter Property="BorderBrush" Value="{DynamicResource ShellAccent}"/><Setter Property="BorderThickness" Value="5,0,0,0"/><Setter Property="Padding" Value="9,0,0,0"/></Style>
+  <Style Selector="Button.action"><Setter Property="Height" Value="38"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="14.6667"/><Setter Property="CornerRadius" Value="4"/><Setter Property="Foreground" Value="{DynamicResource ShellText}"/><Setter Property="BorderBrush" Value="{DynamicResource ShellBorder}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="{DynamicResource Secondary}"/></Style>
+  <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource Primary}"/><Setter Property="BorderBrush" Value="{DynamicResource ShellBrightBorder}"/><Setter Property="BorderThickness" Value="2"/></Style>
+  <Style Selector="Button.footer"><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="CornerRadius" Value="4"/><Setter Property="Foreground" Value="{DynamicResource ShellText}"/><Setter Property="BorderBrush" Value="{DynamicResource ShellBorder}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="{DynamicResource Secondary}"/></Style>
+  <Style Selector="ToggleButton.nav:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#443B34"/></Style>
+  <Style Selector="ToggleButton.nav.selected:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource NavActive}"/></Style>
+  <Style Selector="Button.action:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#40362D"/></Style>
+  <Style Selector="Button.action:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#28221E"/></Style>
+  <Style Selector="Button.footer:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#40362D"/></Style>
+  <Style Selector="Button.footer:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#28221E"/></Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryHover}"/></Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#57150F"/></Style>
+  <Style Selector="Button.action:disabled /template/ ContentPresenter"><Setter Property="Background" Value="#302B27"/><Setter Property="BorderBrush" Value="#625347"/><Setter Property="TextElement.Foreground" Value="#A99E94"/></Style>
+  <Style Selector="Window.high-contrast ToggleButton.nav:pointerover /template/ ContentPresenter, Window.high-contrast Button.action:pointerover /template/ ContentPresenter, Window.high-contrast Button.action:pressed /template/ ContentPresenter, Window.high-contrast Button.footer:pointerover /template/ ContentPresenter, Window.high-contrast Button.footer:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource NavActive}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource ShellText}"/></Style>
+  <Style Selector="Window.high-contrast Button.action:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource ShellDisabledText}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource ShellDisabledText}"/></Style>
+  <Style Selector="TextBlock.feedback"><Setter Property="Foreground" Value="{DynamicResource ShellSecondaryText}"/></Style>
+  <Style Selector="TextBlock.feedback.error"><Setter Property="Foreground" Value="#F0B6A8"/></Style>
+  <Style Selector="Window.high-contrast TextBlock.feedback.error"><Setter Property="Foreground" Value="{DynamicResource ShellText}"/></Style>
+ </Window.Styles>
+ <Grid ColumnDefinitions="100,*">
+  <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource ShellDivider}" BorderThickness="0,0,1,0"><StackPanel Margin="0,6,0,0">
+   <ToggleButton x:Name="ClientsTab" IsChecked="True" Classes="nav selected" Content="Clients" Click="SelectClients" AutomationProperties.AutomationId="ClientsTab"/>
+   <ToggleButton x:Name="WindowsTab" Classes="nav" Content="Windows" Click="SelectWindows" AutomationProperties.AutomationId="WindowsTab"/>
+   <ToggleButton x:Name="SettingsTab" Classes="nav" Content="Settings" Click="SelectSettings" AutomationProperties.AutomationId="SettingsTab"/>
+  </StackPanel></Border>
+  <Grid Grid.Column="1" Background="{DynamicResource Surface}">
+   <Grid x:Name="ClientsPane" Margin="16,0" RowDefinitions="24,22,11,38,*,1,10,28,13">
+    <TextBlock x:Name="CountText" Grid.Row="1" FontSize="16" AutomationProperties.AutomationId="ClientCount"/>
+    <Grid Grid.Row="3" ColumnDefinitions="*,10,*">
+     <Button x:Name="ArrangeAll" Classes="action primary" Content="Arrange all clients" Command="{Binding ArrangeAllCommand}" AutomationProperties.AutomationId="ArrangeAll" AutomationProperties.HelpText="Review assignments and fit in Windows if arrangement is unavailable." ToolTip.ShowOnDisabled="True" ToolTip.Tip="Review assignments and fit in Windows if arrangement is unavailable."/>
+     <Button Grid.Column="2" Classes="action" Content="Arrange new clients" Command="{Binding ArrangeNewCommand}" AutomationProperties.AutomationId="ArrangeNew" AutomationProperties.HelpText="Review assignments and fit in Windows if arrangement is unavailable." ToolTip.ShowOnDisabled="True" ToolTip.Tip="Review assignments and fit in Windows if arrangement is unavailable."/>
+    </Grid>
+    <Border Grid.Row="5" Background="{DynamicResource ShellDivider}"/>
+    <Grid Grid.Row="7" ColumnDefinitions="*,10,*"><TextBlock Classes="feedback" Classes.error="{Binding PrivateFeedbackIsError}" Text="{Binding PrivateFeedback}" FontSize="13.3333" VerticalAlignment="Center" AutomationProperties.AutomationId="ArrangeStatus"/>
+     <Button Grid.Column="2" x:Name="Cancel" Classes="footer" HorizontalAlignment="Left" Width="70" Height="28" FontSize="13.3333" Content="Cancel" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="CancelArrangement"/>
+    </Grid>
+   </Grid>
+   <Border x:Name="WindowsPane" IsVisible="False" Margin="16,0" >
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="0,12,8,12">
+            <WrapPanel ItemSpacing="12">
+              <StackPanel Spacing="4" MinWidth="150">
+                <TextBlock Text="Display" />
+                <ComboBox ItemsSource="{Binding DisplayChoices}" SelectedItem="{Binding SelectedDisplay}"
+                          AutomationProperties.AutomationId="DisplaySelection" AutomationProperties.Name="Display">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DisplayChoice">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="4" MinWidth="120">
+                <TextBlock Text="Assignment" />
+                <ComboBox ItemsSource="{Binding BindingChoices}" SelectedItem="{Binding SelectedBinding}"
+                          AutomationProperties.AutomationId="BindingSelection" AutomationProperties.Name="Monitor assignment" />
+              </StackPanel>
+              <StackPanel Spacing="4" MinWidth="150">
+                <TextBlock Text="Preset" />
+                <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                          AutomationProperties.AutomationId="PresetSelection" AutomationProperties.Name="Layout preset">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WorkflowPreset">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </WrapPanel>
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Assign display" Command="{Binding AssignDisplayCommand}"
+                      AutomationProperties.AutomationId="AssignDisplay" />
+              <Button Content="Refresh displays" Command="{Binding RefreshCommand}"
+                      AutomationProperties.AutomationId="RefreshDisplays" />
+            </WrapPanel>
+
+            <TextBlock Text="Fill order" FontWeight="SemiBold" />
+            <WrapPanel ItemSpacing="8">
+              <ComboBox ItemsSource="{Binding PositionChoices}" SelectedIndex="{Binding SelectedPosition}"
+                        MinWidth="150" AutomationProperties.AutomationId="PositionSelection"
+                        AutomationProperties.Name="Fill position" />
+              <Button Content="Move earlier" Command="{Binding EarlierCommand}"
+                      AutomationProperties.AutomationId="MoveEarlier" />
+              <Button Content="Move later" Command="{Binding LaterCommand}"
+                      AutomationProperties.AutomationId="MoveLater" />
+            </WrapPanel>
+            <TextBlock Text="Layout preview" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+            <views:TopologyPreview Height="144" Snapshot="{Binding Snapshot}" Resolution="{Binding Preview}"
+                                   Outline="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <SelectableTextBlock Text="{Binding PreviewSummary}" TextWrapping="Wrap" Focusable="True" IsTabStop="True"
+                                 AutomationProperties.AutomationId="PreviewSummary"
+                                 AutomationProperties.Name="Display assignments, fit, overlap and fill order" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+   <Border x:Name="SettingsPane" IsVisible="False" Margin="16,0">
+        <ScrollViewer>
+          <StackPanel Spacing="8" Margin="0,12,8,12">
+            <TextBlock Text="Diagnostics" />
+            <ComboBox ItemsSource="{Binding DiagnosticPreferences}" SelectedItem="{Binding Diagnostics}"
+                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Diagnostics" />
+            <TextBlock Text="Game matching" FontWeight="SemiBold" />
+            <TextBlock Text="Executable" />
+            <TextBox Text="{Binding GameExecutable}" AutomationProperties.AutomationId="GameExecutable"
+                     AutomationProperties.Name="Game executable" />
+            <TextBlock Text="Window class" />
+            <TextBox Text="{Binding GameClass}" AutomationProperties.AutomationId="GameClass"
+                     AutomationProperties.Name="Game window class" />
+            <TextBlock Text="Exact executable path" />
+            <TextBox Text="{Binding GamePath}" AutomationProperties.AutomationId="GamePath"
+                     AutomationProperties.Name="Exact executable path" />
+            <TextBlock Text="Legacy settings" FontWeight="SemiBold" />
+            <TextBox Text="{Binding LegacyIni}" AcceptsReturn="True" MinHeight="72" MaxHeight="160"
+                     PlaceholderText="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
+                     AutomationProperties.Name="Legacy INI text" />
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Review import" Command="{Binding ReviewImportCommand}"
+                      AutomationProperties.AutomationId="ReviewImport" />
+              <Button Content="Use reviewed settings" Command="{Binding UseImportCommand}"
+                      AutomationProperties.AutomationId="UseImport" />
+            </WrapPanel>
+            <SelectableTextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap"
+                                 AutomationProperties.AutomationId="ImportSummary" />
+            <WrapPanel ItemSpacing="8">
+              <Button Content="Load settings" Command="{Binding LoadSettingsCommand}"
+                      AutomationProperties.AutomationId="LoadSettings" />
+              <Button Content="Save settings" Command="{Binding SaveSettingsCommand}"
+                      AutomationProperties.AutomationId="SaveSettings" />
+            </WrapPanel>
+            <TextBlock Text="{Binding SettingsFeedback}" TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsStatus"
+                       AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+  </Grid>
+ </Grid>
+</Window>
