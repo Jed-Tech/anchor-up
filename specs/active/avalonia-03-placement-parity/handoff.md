@@ -1,6 +1,6 @@
-# Lane B handoff for SPAR planning
+# Lane B implementation handoff
 
-[Draft spec](avalonia-03-placement-parity_spec.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
+[Spec](avalonia-03-placement-parity_spec.md) | [Plan](plan.md) | [Wave coordination](../../AVALONIA-WAVE-1.md)
 
 ## Ownership and inputs
 
@@ -12,51 +12,70 @@ Implement `IWindowBackend` and `IArrangementEngine` using supplied display
 snapshots, explicit targets and scripted results. B owns allocation and session
 state. C supplies geometry and D sends explicit requests.
 
-## Independent work after approval
+## Next checkpoint
 
-1. Capture legacy parity expectations from `lib/Distributor.ahk`,
-   `lib/Windows.ahk` and the legacy validation record. Use scripted
-   providers and explicit S01/S06/S08 targets and outcomes to test the engine.
-   Cover idle startup, oldest-first order, explicit All reset and New
-   preservation, failure retries keeping their slots, no gap filling after
-   closure, manual release, single active batch, cancellation and stale revision
-   checks. Keep allocation independent of the four-position example.
-2. Build the guarded native path for discovery, observation, eligible restore,
-   frame conversion, movement, activation and lifecycle events. Revalidate
-   opaque identity and current topology before effects. Verify eligibility
-   filters, handle reuse, observed visible bounds, focus, later-above-earlier
-   stacking, final-client focus and preservation of intentional topmost state.
-   Test scheduling with controlled time and avoid permanent fast idle polling.
-3. Design the separate-process fixture controller and observer against
-   `FixtureProtocol.cs`. Require an allowlisted run ID, PID, process start and
-   window token for every fixture effect. Measure rectangle, foreground, stack
-   and sequence independently from the backend result. Prove cancellation,
-   destruction and cleanup against only run-owned processes.
-4. Use supplied snapshots for the first fixture pass. Then repeat with A's
-   real snapshot provider and independently measured compatibility targets
-   for native parity. Hand C sourced sizing evidence and D batch outcomes.
-   Schedule actual EVE/manual adjustment and each foreground invocation path
-   as separately authorized integration checks.
+The sequential reference and controller runs are historical evidence. B1 is
+underway. Coordinate request policy,
+anchor and adjusted fit with C, settings and outcomes with D, and backend
+capabilities and wiring with the coordinator. Keep private builds move-only.
+Use A's real snapshots for native parity. Reserve the desktop separately from
+live EVE authorization; neither is implied by approval to implement.
+
+
+## B1 shared change request (Contract Revision 2)
+
+Jeff authorized Phase 3 to coordinate this request. Bundle it with the
+[Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
+and Phase 4–5 requests at the [wave checkpoint](../../AVALONIA-WAVE-1.md).
+No separate Phase 3 revision or settings migration. Consumer agreement pending.
+
+The current resolver requires a minimum before discovery and `LayoutResolution`
+rejects Ready targets with Unknown constraints. `IWindowBackend` cannot request
+direct stack order or read it back. Request one coordinated revision as follows:
+
+| Consumers | Proposed contract | Consumer check |
+| --- | --- | --- |
+| Discovery, layout, engine | Resolve available surfaces once against the fresh command snapshot. Saved desktop bounds are restoration intent, not the work area or a persistent runtime ID. Treat reliably mapped mirrors as one surface. | Contracts and Windows: reject unavailable, ambiguous, missing and stale targets at startup; exercise negative origins and mirror groups. Verify a single acquisition across all layers. |
+| Settings, workflow, layout, engine | Carry an optional resizable request policy from settings to `LayoutRequest`. Default missing settings to 640 x 480 physical visible pixels on this path. Reject lower values per axis. Absence of the policy on legacy requests retains existing semantics. | Headless: old settings load, raised width and height round-trip independently, reset works, preview needs no probe. |
+| Layout resolver, `LayoutResolution`, engine | Allow Ready with unknown minimum only for an explicit valid resizable policy and current display context. Keep unsupported, stale and conflicting evidence blocked. Return the anchor per axis with the target; use the same anchor math for floor expansion and measured enlargement. | Contracts: distinguish unknown with/without policy, known fixtures and MoveOnly. Check right/bottom anchoring, overflow, disallowed overlap between distinct slots and intentional RepeatAndStack. |
+| Engine, fixture and EVE backends | Add an opt-in batch capability separate from `IMoveOnlyWindowBackend`. Support nonactivating resize/move without Z changes, position-only correction guarded by expected source frame, band-preserving restack by ordered identities and fresh observation of order, bands and foreground. Bind operations to current identity and display revision. | Windows: reject stale or released members before effects, detect accepted but ineffective operations, verify stack again after activation. Private move-only runs never call this capability. |
+| Engine, progress and result UI | Keep `WindowResult.Intended` and `Observed` distinct; expose the adjusted verification target separately when changed. Preserve per-client status, attempts and reason, with no batch success on failed fit, stack or focus. | Contracts and Headless: show a corrected success and a mixed failure without losing reservations or hiding successful moves. |
+
+Coordinator to confirm the shared revision and run affected consumer checks;
+C to confirm anchor representation and fit handling; D to confirm settings
+compatibility and outcome display. No change to overlap defaults is requested.
 
 ## Acceptance and decisions
 
+- 3.5: Pass the same immutable snapshot from command start through resolution,
+  dispatch and verification. Display revision means that snapshot's revision;
+  window identity remains live. No mid-batch display reads, subscriptions or
+  automatic recovery. Report startup and verification failures for explicit
+  retry. Independent Phase 2 display monitoring for other consumers is unchanged.
+
+- 3.1: Verify final geometry, stacking within topmost bands and foreground on
+  the last assigned client together. Intermediate activation events are diagnostic,
+  not mandatory. The sequential implementation remains the comparison baseline.
 - Run the Core test project via the Contracts suite and the Windows project
   via the Windows suite for their respective new tests. Desktop fixture checks
   run separately under the mutex. Preserve distinct fixture, hardware and live
   EVE results, with skipped prerequisites explicit.
-- Proposed parity timing is six seconds active per job, four attempts, two
-  physical pixels of tolerance and 100 ms of stable geometry. Carry the
-  1040 × 739 observation as installation-specific evidence. Use explicit
-  Unknown/Unsupported on unproven displays. Jeff should confirm timing and
-  which button, tray and hotkey entry paths are mandatory for the parity claim.
-- The fixture protocol currently consists of records. Windows.Tests also lacks a
-  TestSupport reference. Coordinator approval and shared build-file edits are
-  needed to use that reference and register a fixture executable if the
-  controller design requires a new project. B can proceed with Core tests and
-  lane-local native unit tests while that setup is resolved.
-- Revision 1 constraints carry display, coordinate space and revision, with no
-  client key. B and C need to agree how to assemble correct per-display inputs
-  for the resolver when candidate clients differ. If safe aggregation or
-  per-client requests cannot express the evidence, raise the consumer decision
-  before adding a shared field. Keep unknown-size production policy separate
-  from known-size fixture targets.
+- Prefer moving ready clients together, checking geometry concurrently, setting
+  stacking directly and activating only the last client. Benchmark verified
+  completion against the approved 50% reduction target in the spec.
+- Confirmed initial timing is six seconds active per job, four move attempts, two
+  physical pixels of tolerance per edge and 100 ms of stable geometry. Carry the
+  1040 × 739 legacy visible target separately from Jeff's measured clamp
+  (1040 × 739 outer, 1026 × 732 visible, 1024 × 700 client). Use explicit
+  Unknown/Unsupported where appropriate.
+- 3.2: C and D can preview intended relative positions without measured minima.
+  Preview is not proof of fit. Keep actual placement verification independent.
+- 3.3: The controller covers the engine checkpoint, not application parity.
+  Coordinate with D to verify both All and New separately through real buttons,
+  tray actions and global hotkeys in Phase 5. Record results per path.
+- Keep fixture effects restricted to the allowlisted run ID, PID, process start
+  and window token. Measure final state independently of backend returns.
+- 3.4: No minimum detection or caching. Coordinate the 640 x 480 visible physical
+  pixel floor and anchor handling with C. D exposes independent increases only,
+  reset to defaults and fit failures. B measures each
+  result and corrects position without resizing after confirmed enlargement.
