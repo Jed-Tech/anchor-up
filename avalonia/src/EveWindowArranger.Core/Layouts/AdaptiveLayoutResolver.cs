@@ -71,7 +71,7 @@ public sealed class AdaptiveLayoutResolver : ILayoutResolver
                 overlapReasons[position.Id] = "Meeting the minimum window size extends beyond the requested slot.";
 
             var bounds = new DesktopRect(workArea.X + x, workArea.Y + y, width, height, workArea.Space);
-            targets.Add(new(position.Id, displayId, bounds, constraint, permitsOverlap));
+            targets.Add(new(position.Id, displayId, bounds, constraint, permitsOverlap, request.SlotFor(position)));
         }
 
         for (var index = 0; index < targets.Count; index++)

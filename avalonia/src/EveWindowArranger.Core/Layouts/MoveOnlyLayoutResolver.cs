@@ -37,7 +37,7 @@ public sealed class MoveOnlyLayoutResolver : ILayoutResolver
                 request.Displays.Revision, ConstraintEvidenceSource.Unavailable,
                 "Window size is checked when arranging; windows are not resized.");
             targets.Add(new(position.Id, id, new(work.X + x, work.Y + y, right - x, bottom - y, work.Space),
-                evidence, request.Definition.Overlap == OverlapPolicy.Allow));
+                evidence, request.Definition.Overlap == OverlapPolicy.Allow, request.SlotFor(position), SizingPolicy.MoveOnly));
         }
         for (var i = 0; i < targets.Count; i++)
         for (var j = i + 1; j < targets.Count; j++)

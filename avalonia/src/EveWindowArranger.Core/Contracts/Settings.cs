@@ -27,7 +27,16 @@ public enum MonitorPreset
 }
 
 public sealed record MonitorSettings(MonitorBinding Binding, bool Enabled, MonitorPreset Preset,
-    int WidthPx, int HeightPx, int Count = 4, DateOnly? MissingSinceUtc = null);
+    int WidthPx, int HeightPx, int Count = 4, DateOnly? MissingSinceUtc = null)
+{
+    internal static void ValidateCollection(ImmutableArray<MonitorSettings> monitors)
+    {
+        if (monitors.IsDefault || monitors.Any(item => item is null || !Enum.IsDefined(item.Preset) ||
+            item.WidthPx <= 0 || item.HeightPx <= 0 || item.Count is < 1 or > 16))
+            throw new ArgumentException("Invalid monitor settings.");
+        MonitorBinding.ValidateCollection(monitors.Select(item => item.Binding));
+    }
+}
 
 public sealed record ShortcutChord
 {

@@ -147,6 +147,18 @@ schema or partial consumer cutover. Check off only with evidence.
   space, anchor visibility and policy-specific constraints. Keep normalized
   fixture containment and private MoveOnly checks. Encode R2-04/06/07/08 as
   explicit expected inputs/outputs, not a second preset solver.
+  - Lead checkpoint: `MonitorSelection` validates supplied facts, distinguishes
+    defaults, disabled and disconnected intent, and preserves reserved positions
+    on visible reorder. Added stable slots, anchor coordinates, policy checks,
+    `LayoutResolution.ValidateProjection` and strict fixture/MoveOnly dispatch
+    checks. Resizable frames are validation-only, not a live placement path.
+  - First build exposed a MoveOnly target copy missing slot metadata; corrected.
+    TRX: Contracts 105 (`contracts-34cf4e5642d348f0b204b30016ec4b3b`),
+    Headless 40 (`headless-e8fadecb4aaa475f8d65e69eee8680d4`), Windows 48
+    (`windows-5024b17ec4314bb98901c8a00c512cd7`) passed; zero failures,
+    same two opt-in skips. Independent R2-06/07 vectors assigned to the
+    Windows T3 worker on `t3/r4-geometry-vectors` at `397c980`; integration,
+    preset-order checks and final R4 verification pending.
 - [ ] **R5 — Define command, session and result contracts.** Replace caller-owned
   layout snapshots in `ArrangeRequest` with committed intent. Represent local,
   global and no-reset notifications, stable reservations and separate adjusted

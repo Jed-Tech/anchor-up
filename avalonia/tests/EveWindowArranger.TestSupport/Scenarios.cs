@@ -28,7 +28,7 @@ public static class Scenarios
     public static readonly LayoutRequest S02 = new(Definition(new LayoutPosition("m1-left", "m1", new(0, 0, .5, 1))),
         S01, [new("m1", MonitorMatchStatus.Resolved, [Left])], [InstallationMinimum]);
     public static readonly LayoutResolution S02Expected = new(LayoutStatus.Ready, 1,
-        [new("m1-left", Left, new(0, 0, 1040, 739, Pixels), InstallationMinimum, true)],
+        [new("m1-left", Left, new(0, 0, 1040, 739, Pixels), InstallationMinimum, true, new("m1", 0))],
         [new(FitFindingKind.Overlap, "m1-left", "Explicitly permitted by the fixture.")]);
 
     public static readonly DisplaySnapshot S03 = new(1,

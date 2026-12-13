@@ -128,8 +128,9 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
         var resolution = _layouts.Resolve(request.Layout);
         if (resolution.Status != LayoutStatus.Ready)
             return resolution.Findings.FirstOrDefault()?.Reason ?? "The layout has no ready targets.";
-        if (resolution.Targets.Any(target => !IsCurrent(target, snapshot)))
-            return "A resolved target is stale or outside its display work area.";
+        var policy = _moveOnly ? SizingPolicy.MoveOnly : SizingPolicy.StrictFixture;
+        if (!request.Layout.Accepts(resolution, policy) || resolution.Targets.Any(target => !IsCurrent(target, snapshot)))
+            return "A resolved target is stale, outside its display work area or inconsistent with the requested slots.";
 
         var discovered = await _windows.DiscoverAsync(token).ConfigureAwait(false);
         BatchProgress progress;
@@ -182,7 +183,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     }
 
     private static bool IsCurrent(ResolvedTarget target, DisplaySnapshot snapshot) =>
-        target.IsCurrent(snapshot) && snapshot.RequireDisplay(target.Display).WorkArea.Contains(target.Bounds);
+        target.Fits(snapshot);
 
     private void RecordResult(ActiveBatch batch, WindowResult result)
     {

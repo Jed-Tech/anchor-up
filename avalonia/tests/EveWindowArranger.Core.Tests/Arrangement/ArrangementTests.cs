@@ -76,10 +76,10 @@ public sealed class ArrangementTests
 
     private static readonly ResolvedTarget[] Targets =
     [
-        new("m1-left", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true),
-        new("m1-right", Left, new(880, 0, 1040, 1040, Pixels), InstallationMinimum, true),
-        new("m2-left", Right, new(1920, 0, 1040, 1040, Pixels), Minimum(Right), true),
-        new("m2-right", Right, new(2800, 0, 1040, 1040, Pixels), Minimum(Right), true)
+        new("m1-left", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true, new("m1", 0)),
+        new("m1-right", Left, new(880, 0, 1040, 1040, Pixels), InstallationMinimum, true, new("m1", 1)),
+        new("m2-left", Right, new(1920, 0, 1040, 1040, Pixels), Minimum(Right), true, new("m2", 0)),
+        new("m2-right", Right, new(2800, 0, 1040, 1040, Pixels), Minimum(Right), true, new("m2", 1))
     ];
 
     [Fact]

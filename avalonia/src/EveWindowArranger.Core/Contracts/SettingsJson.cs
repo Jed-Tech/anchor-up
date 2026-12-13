@@ -184,10 +184,7 @@ public static class SettingsJson
         var root = new JsonObject { ["schemaVersion"] = 2 };
         if (settings.Monitors is { } monitors)
         {
-            if (monitors.IsDefault || monitors.Any(item => item is null || !Enum.IsDefined(item.Preset) ||
-                item.WidthPx <= 0 || item.HeightPx <= 0 || item.Count is < 1 or > 16))
-                throw new ArgumentException("Invalid monitor settings.");
-            MonitorBinding.ValidateCollection(monitors.Select(item => item.Binding));
+            MonitorSettings.ValidateCollection(monitors);
             var array = new JsonArray();
             foreach (var item in monitors)
             {

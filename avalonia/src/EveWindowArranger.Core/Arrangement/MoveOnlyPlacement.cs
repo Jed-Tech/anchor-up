@@ -39,7 +39,8 @@ public sealed partial class ArrangementEngine
             if (batch.Adjusted.Contains(job.Identity)) return Result(OperationStatus.Released, "Window manually adjusted.");
         }
         var movement = await guarded.MoveUnchangedAsync(job.Identity,
-            new(target.PositionId, target.Display, destination, target.Constraints, target.PermitsOverlap),
+            new(target.PositionId, target.Display, destination, target.Constraints, target.PermitsOverlap,
+                target.Slot, target.Policy, target.Horizontal, target.Vertical),
             current.Window.VisibleBounds!.Value, token).ConfigureAwait(false);
         var after = movement.Value?.Window.VisibleBounds;
         if (movement.Status != OperationStatus.Succeeded || movement.Value?.Window.Identity != job.Identity ||

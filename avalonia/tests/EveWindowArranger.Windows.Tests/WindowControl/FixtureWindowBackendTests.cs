@@ -14,7 +14,7 @@ public sealed class FixtureWindowBackendTests
     private static readonly WindowOperationContext Context = new(Display, CoordinateSpace.WindowsPhysicalPixels, 1);
     private static readonly WindowConstraints Minimum = new(ConstraintState.Known,
         new(160, 90, Context.Space), Display, Context.Space, 1, ConstraintEvidenceSource.Simulated, "Fixture only.");
-    private static readonly ResolvedTarget Target = new("fixture-position", Display, Rect(-1500, 0, 800, 880), Minimum, true);
+    private static readonly ResolvedTarget Target = new("fixture-position", Display, Rect(-1500, 0, 800, 880), Minimum, true, new("fixture", 0));
     private static readonly CancellationToken Token = CancellationToken.None;
 
     [Theory]
@@ -89,9 +89,9 @@ public sealed class FixtureWindowBackendTests
         var api = new FixtureApi(First);
         var displays = new FixtureDisplays();
         using var backend = Open(api, displays, First);
-        var outside = new ResolvedTarget("outside", Display, Rect(-1500, 0, 800, 901), Minimum, true);
+        var outside = new ResolvedTarget("outside", Display, Rect(-1500, 0, 800, 901), Minimum, true, Target.Slot);
         Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, outside, Token)).Status);
-        var smaller = new ResolvedTarget("undersize", Display, Rect(-1500, 0, 159, 90), Minimum, true);
+        var smaller = new ResolvedTarget("undersize", Display, Rect(-1500, 0, 159, 90), Minimum, true, Target.Slot);
         Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, smaller, Token)).Status);
         displays.Revision = 2;
         Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Target, Token)).Status);

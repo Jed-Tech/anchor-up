@@ -105,7 +105,8 @@ public sealed class NativeFixturePlacementTests
                 var minimum = new WindowConstraints(ConstraintState.Known, new(1200, 850, work.Space), display.Id,
                     work.Space, snapshot.Revision, ConstraintEvidenceSource.Simulated, "Explicit synthetic fixture extent.");
                 var targets = keys.Select((_, i) => new ResolvedTarget($"fixture-{i + 1}", display.Id,
-                    new(work.X + 10 + i * 20, work.Y + 10 + i * 10, 1200, 850, work.Space), minimum, true)).ToArray();
+                    new(work.X + 10 + i * 20, work.Y + 10 + i * 10, 1200, 850, work.Space), minimum, true,
+                    new("fixture-display", i))).ToArray();
                 evidence["Targets"] = targets.Select((target, index) => new { Target = keys[index], target.Bounds }).ToArray();
                 evidence["Before"] = observer.Capture();
                 for (var i = 0; i < keys.Length; i++)
@@ -408,6 +409,8 @@ public sealed class NativeFixturePlacementTests
 
     private sealed class FixedTargets(ImmutableArray<ResolvedTarget> targets) : ILayoutResolver
     {
-        public LayoutResolution Resolve(LayoutRequest request) => new(LayoutStatus.Ready, request.Displays.Revision, targets, []);
+        public LayoutResolution Resolve(LayoutRequest request) => new(LayoutStatus.Ready, request.Displays.Revision,
+            [.. targets.Select((target, index) => new ResolvedTarget(target.PositionId, target.Display, target.Bounds,
+                target.Constraints, target.PermitsOverlap, request.SlotFor(request.Definition.Positions[index])))], []);
     }
 }
