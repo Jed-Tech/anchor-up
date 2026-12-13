@@ -20,8 +20,9 @@ Not a new phase or a claim of implementation. Read with the [decisions](avalonia
 ## Resolution and execution order
 
 1. Phase 5 loads validated settings. Missing configuration is not a read error.
-   Protect unsupported or unreadable files; use 5.2b recovery only for confirmed
-   corruption. Publish changes only after save succeeds. Keep storage paths,
+   Protect unsupported schemas and read failures. Distinguish isolated monitor
+   repairs (Q56) from whole-document corruption under 5.2b. Publish changes
+   only after save succeeds. Keep storage paths,
    backup rotation and staged OS registration in Phase 5, not the layout engine.
 2. For each explicit All/New, Phase 3 obtains one fresh snapshot for the whole
    command. Use the same selection policy for preview, never cached preview

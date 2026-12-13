@@ -5,8 +5,8 @@
 Contract Revision 2 is the shared checkpoint before Phase 2 resumes, not an
 eighth phase. The [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
 owns sequencing. This folder owns the checkpoint (Q50): this spec defines its
-scope and acceptance, `contracts.md` will define shared semantics and examples,
-and `plan.md` will govern implementation once the scope is settled.
+scope and acceptance, the [contract reference](contracts.md) defines shared
+semantics and examples, and the [implementation plan](plan.md) governs execution.
 
 ## Problem
 
@@ -60,6 +60,15 @@ is not a command snapshot and cannot cause placement.
 - With an 800 px request, both 1500 to 1026 and unchanged 1026 px widths can
   pass at the correct anchor. The latter must not assert clamping. Verify that
   unresolved position errors still fail and multiple failures yield one summary.
+- Shared sizing examples: natural adjustable widths for usable widths 630,
+  640, 650 and 651 are 640, 640, 640 and 641 px respectively for Left/Right
+  halves. A 2020 px split gives 1061 px (1060.5 rounded up). At 480 px usable
+  height, Up/Down halves request 480 px. Reject nonpositive inputs before
+  applying floors. Validate anchor visibility separately even on tiny surfaces.
+- Cross-phase examples preserve saved A/B/C order when B is Missing, restore B
+  on exact return and retain existing Arrange New reservations. Required
+  ambiguous, unavailable or stale targets block effects. Include the Q56 and
+  Q57 cases below as distinct validation outcomes.
 
 ## Decisions
 
@@ -85,9 +94,25 @@ is not a command snapshot and cannot cause placement.
   anchor without proof of clamping. Keep actual dimensions and evidence separate
   from success. Preserve all other verification. Report only actionable failures,
   once per command, never successful accommodations or recovered retries.
+- Q56 (Option C): For a supported, otherwise valid document, return valid
+  monitor entries in relative order, unchanged preferences and a repair finding
+  for each invalid entry (including absent bounds). Never classify these as
+  Missing. Test mixed valid/invalid and last-entry removal: explicit empty stays
+  explicit. Phase 5 owns preservation, repair and notification under 5.2b.
+- Q57 (Option A): Schema 2 is the first supported production format. Check the
+  version before validating monitor entries. Schema 1 and unknown versions return
+  UnsupportedSchema, not corruption or missing settings. No migration, fallback
+  reader, automatic overwrite or backup restoration. Phase 5 keeps development
+  storage isolated and offers an explicit reset that preserves the original.
+- Q58 (Option A): The physical request floor (640 width, 480 height) wins
+  independently per axis. For valid adjustable dimensions use an effective
+  maximum of `max(axis floor, usable extent - 10)`. The 1040 x 739 preference
+  applies only to natural sizing. Do not relax tile spacing or Q54 visibility.
+- Pixel convention: use exact ratios, round nonnegative sizes and local offsets
+  to nearest pixel with half ties up, then translate to desktop coordinates.
+  Round each tile's cumulative offset independently, not a repeated step.
+  Derive far-edge origins by subtraction. Preview and placement share results.
 
 ## Open Questions
 
-- What rounding and sizing rules apply when the size floor conflicts with a cap?
-- How should invalid saved bounds and unsupported schema 1 be presented without
-  treating either as a disconnected monitor or silently overwriting data?
+None remaining for checkpoint scope. Implementation requires separate approval.

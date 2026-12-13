@@ -182,14 +182,27 @@ failed writes and restarts without silently changing the arrangement.
   per user and per machine at `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`.
   The folder identifies both product and purpose to reduce name collisions.
   Keep private builds and verification paths separate from production.
+  Q57 (Option A): Production reads and writes schema 2 only. Do not migrate
+  Avalonia development schema 1. For any unsupported version, explain the
+  incompatibility and offer a confirmed reset to defaults. Leave the file
+  untouched on cancellation; preserve it separately before replacing it.
+  Do not apply corruption recovery or individual entry repair to such files.
 - 5.2b (Q38, Option C; Q38.1, Option B): On the first successful save, write
   identical validated settings to `settings.json` and `settings.json.bak`.
   On subsequent saves, keep the outgoing valid version as the sole backup.
-  Never rotate corrupt data into the backup. On confirmed corruption,
+  Never rotate corrupt data into the backup. On confirmed document-wide
+  corruption (such as malformed JSON),
   automatically restore a valid, supported backup and inform the user. If no
   usable backup exists, offer Reset to defaults only with confirmation and
   preserve the damaged file separately before resetting. Never treat an
   unsupported schema or a read error as corruption or overwrite it automatically.
+  Q56 (Option C): If only individual monitor entries are invalid in an otherwise
+  valid supported document, preserve the original separately before repair.
+  Remove only invalid entries; do not restore the whole backup. Retain preferences,
+  valid entries and relative priority. Keep an explicit empty list if none survive;
+  unmatched connected monitors remain Disabled. Never remove a valid disconnected
+  entry. If preservation fails, do not overwrite the original. Inform the user
+  once to review Windows settings. Recovery never initiates arrangement.
 - 5.2c (Q40, Option C): Offer two independent reset actions, each requiring
   confirmation. `Reset monitor layouts` clears all saved monitor configurations,
   including disabled and unavailable monitors, and restores adaptive defaults

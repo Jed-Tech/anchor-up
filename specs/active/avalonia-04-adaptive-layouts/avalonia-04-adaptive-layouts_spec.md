@@ -116,8 +116,12 @@ regions can also request sizes EVE cannot accept.
   work area. Left/right halves and horizontal tiles adjust width at full
   height; up/down halves and vertical tiles adjust height at full width.
   Corners, diagonal and split tiling adjust width and height independently.
-  Cap adjustable dimensions at the usable extent minus 10 px when compatible
-  with minimums. At 1600 px usable width and 1200 px left/right width, the
+  Q58: The adjustable maximum is the greater of the axis floor and usable
+  extent minus 10 px. The floor wins, even if the frame overhangs. Preserve
+  anchor visibility. Round exact nonnegative sizes and cumulative local offsets
+  to nearest pixel, half ties up, before adding the desktop origin. Derive
+  far-edge origins by subtraction; never accumulate rounded steps.
+  At 1600 px usable width and 1200 px left/right width, the
   two local X origins are 0 and 400.
 - 4.1b-c: Distribute horizontal tiles left to right and vertical tiles top to
   bottom. For multiple positions, divide remaining space on the axis by the

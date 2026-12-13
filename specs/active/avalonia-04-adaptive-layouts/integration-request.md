@@ -64,7 +64,7 @@ count edits or arrangement. Use 52.5% for split width/height and 80% for tiled
 axes (split tiling 52.5% x 80%), preferring 1040 x 739 before limits.
 
 Reject invalid dimensions before applying the floor. Cap adjustable dimensions
-at the usable extent minus 10 px where compatible with the floor. For multiple
+at `max(axis floor, usable extent - 10 px)` per Q58. Use 4.1a rounding. For multiple
 tiles distribute the remaining extent over N-1 intervals, independently per
 distributed axis, with at least 10 px between origins. A single tile starts at
 its assigned anchor without division. Preserve size when spacing causes an

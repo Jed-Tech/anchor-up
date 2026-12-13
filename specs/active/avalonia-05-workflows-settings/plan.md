@@ -31,6 +31,8 @@ Use injected Windows services so headless checks can drive faults deterministica
   and automatic sizing limits in the spec.
 - [ ] 5B. Implement versioned storage and recovery (5.2). Test isolated round trips,
   backup rotation, interrupted replacement, read protection and both reset scopes.
+  Verify isolated invalid-entry repair (Q56) and schema 1 and future-version
+  rejection (Q57), including cancellation, preservation failure and confirmed reset.
 - [ ] 5C. Compose saved/default state with discovery. Implement the overview,
   immediate order transactions, unavailable review/forget and three-second Identify.
   Verify mirrored numbering, reserved priorities, disabled editing and reconnect.

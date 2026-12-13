@@ -1,8 +1,8 @@
 # Anchor Up: Avalonia roadmap
 
 Phase 1 is archived. Phases 2–5 have Revision 1 evidence, not production
-acceptance. Phase 5 product decisions are recorded. **Next: review and approve
-Contract Revision 2.** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
+acceptance. Phase 5 product decisions are recorded. **Next: review the
+Contract Revision 2 implementation plan.** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
 for execution. The [foundation handoff](completed/avalonia-01-foundation/handoff.md)
 and [original contracts](completed/avalonia-01-foundation/contracts.md) remain evidence.
 
@@ -33,27 +33,19 @@ or substitute simulated results for required native evidence.
 ## Contract Revision 2
 
 One shared checkpoint, not an eighth phase. The [Revision 2 spec](active/avalonia-contract-revision-2/avalonia-contract-revision-2_spec.md)
-anchors the authoritative checkpoint documents. The four phase requests below
-are inputs, not separate authorities. No production feature implementation
-in this checkpoint. Resolve discrepancies against the numbered product decisions.
+defines scope. Use the [contract reference](active/avalonia-contract-revision-2/contracts.md)
+for shared semantics and the [implementation plan](active/avalonia-contract-revision-2/plan.md)
+as the only execution checklist. No production features ship in this checkpoint.
+The four requests are supporting inputs:
 
-- [ ] Inventory Revision 1 consumers, fixture-only paths and serialization. Agree
-  one published contract and deterministic examples from the four requests below.
-- [ ] Define [Phase 2 surface facts](active/avalonia-02-monitor-discovery/integration-request.md)
+- [Phase 2 surface facts](active/avalonia-02-monitor-discovery/integration-request.md)
   and [Phase 5 saved intent](active/avalonia-05-workflows-settings/integration-request.md):
   versioning, exact bindings, mirror availability, absent vs all-disabled and
   Missing filtered before target validation. Keep shell services platform-local.
-- [ ] Define [Phase 4 geometry](active/avalonia-04-adaptive-layouts/integration-request.md)
+- [Phase 4 geometry](active/avalonia-04-adaptive-layouts/integration-request.md)
   and [Phase 3 effects](active/avalonia-03-placement-parity/handoff.md#b1-shared-change-request-contract-revision-2):
   stable ordered slots, natural-size inputs, anchors, resizable policy, batch
   capabilities, committed-change scope and distinct intended/adjusted/observed results.
-- [ ] Implement shared validation and serialization, wire the single-snapshot
-  command boundary and adapt consumers. Remove obsolete Avalonia game-filter
-  and AHK-import dependencies. Verify with deterministic cross-phase fixtures.
-  Preserve explicit fixture and private MoveOnly safeguards.
-  Record expected rounding, reconnect/session behavior and invalid-input cases.
-- [ ] Build and run affected Contracts, Windows and Headless checks in isolation.
-  Record versions, failures, skips and remaining integration gates before merge.
 
 ## Phase gates
 
