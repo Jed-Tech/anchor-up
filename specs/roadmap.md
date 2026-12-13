@@ -12,9 +12,7 @@ specs for implementation details and release criteria.
 
 ## Next
 
-- Define and implement migration for legacy monitor assignments that lack the
-  saved desktop position and resolution required for layout-based restoration.
-  This is outside the first Windows release.
+-
 
 ## Later
 
