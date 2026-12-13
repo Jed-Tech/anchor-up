@@ -214,9 +214,9 @@ public sealed class ScriptedEngine(BatchOutcome completion, bool waitForCancel =
     }
 }
 
-public sealed class ScriptedSettings(string root, string json) : ISettingsStore
+public sealed class ScriptedSettings(string root, string? json = null) : ISettingsStore
 {
-    private string _json = json;
+    private string? _json = json;
     public int Loads { get; private set; }
     public int Saves { get; private set; }
 
@@ -224,15 +224,31 @@ public sealed class ScriptedSettings(string root, string json) : ISettingsStore
     {
         ValidateRoot(storageRoot, cancellationToken);
         Loads++;
-        return Task.FromResult(SettingsJson.Read(_json));
+        return Task.FromResult(ReadCurrent());
     }
+
+    private SettingsResult ReadCurrent() => _json is null
+        ? new(SettingsStatus.Absent, null, []) : SettingsJson.Read(_json);
 
     public Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV2 settings, CancellationToken cancellationToken)
     {
         ValidateRoot(storageRoot, cancellationToken);
+        ArgumentNullException.ThrowIfNull(settings);
         Saves++;
-        _json = SettingsJson.Write(settings);
-        return Task.FromResult(SettingsJson.Read(_json));
+        string proposed;
+        try
+        {
+            proposed = SettingsJson.Write(settings);
+        }
+        catch (ArgumentException error)
+        {
+            return Task.FromResult(new SettingsResult(SettingsStatus.Invalid, null, [error.Message]));
+        }
+        var current = ReadCurrent();
+        if (current.Status is not (SettingsStatus.Valid or SettingsStatus.Absent))
+            return Task.FromResult(current);
+        _json = proposed;
+        return Task.FromResult(new SettingsResult(SettingsStatus.Valid, settings, []));
     }
 
     private void ValidateRoot(string storageRoot, CancellationToken cancellationToken)

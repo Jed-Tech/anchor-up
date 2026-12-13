@@ -110,7 +110,7 @@ schema or partial consumer cutover. Check off only with evidence.
     two opt-in skips), Headless 35 passed, zero failures. Default dispatch,
     explicit disabled filtering and ordering remain R4. Phase 2 supplies native
     numbers and mapping; no topology confirmation inferred from coincidence.
-- [ ] **R3 — Implement schema 2.** Introduce the closed preset vocabulary and
+- [x] **R3 — Implement schema 2.** Introduce the closed preset vocabulary and
   immutable settings records. Implement envelope-first parsing, strict writes,
   field-level entry errors and typed load results in `SettingsJson` and the
   store boundary. Separate missing files from inaccessible files. Test R2-01/02
@@ -126,10 +126,19 @@ schema or partial consumer cutover. Check off only with evidence.
     (`windows-060d9d815f8f4167a3dbc2beff0bf643`) passed, zero failures.
     Native fixture movement and active desktop discovery skipped (opt-in).
     Initial sandbox run stopped before tests; rerun with package access passed.
-  - Await independent higher-reasoning review before R4. Challenge ambiguous
-    collections, unsupported envelopes, selective repair, explicit disabled
-    intent, shortcut equality and protected-file writes. Phase 5 owns atomic
-    recovery and coordination of competing writes.
+  - Gemini 4 Neon medium, Grok Build Cloud, read-only review of `1f8c683`
+    against `08044a7` (agent `bc-ff20f5d3-9f58-5da0-9dde-425eea0cc927`):
+    PASS WITH FINDINGS, static only (no SDK). Lead confirmed and fixed the
+    medium finding: ScriptedSettings now models absence, protects non-valid
+    payloads and reports invalid drafts without throwing or replacing data.
+    Added workflow preservation/refusal, preset, shortcut, geometry, date,
+    empty-file and UTF-8 regression cases. Made function-key parsing invariant.
+    R7 owns shell cutover; Phase 5 owns concurrent publication and recovery.
+  - Lead reran the same suites after fixes: Contracts 93
+    (`contracts-c464b0439bf74426b1abb269a6901edf`), Headless 40
+    (`headless-1f17d494a6cf4674b96d3385d9ca41a5`), Windows 48
+    (`windows-95b0a6bd52be43a08aaea1f3b7242149`) passed. Zero failures;
+    same two opt-in Windows skips verified in TRX. R4 cleared to proceed.
 - [ ] **R4 — Establish layout validation.** Separate effective selections from
   saved intent. Consume supplied match results; exclude Missing before target
   checks, reject required conflicts or empty selection. Add ordered slot keys,

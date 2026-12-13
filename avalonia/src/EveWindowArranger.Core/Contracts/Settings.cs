@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 
 namespace EveWindowArranger.Core.Contracts;
 
@@ -38,8 +39,8 @@ public sealed record ShortcutChord
             throw new ArgumentException("Unsupported shortcut modifiers.", nameof(modifiers));
         Key = key.ToUpperInvariant();
         Modifiers = modifiers;
-        var function = Key.StartsWith('F') && int.TryParse(Key.AsSpan(1), out var number) &&
-            number is >= 1 and <= 24 && Key == $"F{number}";
+        var function = Key.StartsWith('F') && int.TryParse(Key.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) &&
+            number is >= 1 and <= 24 && Key == "F" + number.ToString(CultureInfo.InvariantCulture);
         var navigation = Key is "LEFT" or "RIGHT" or "UP" or "DOWN" or "HOME" or "END" or
             "PAGEUP" or "PAGEDOWN" or "INSERT" or "DELETE" or "BACKSPACE" or "TAB" or "ENTER";
         var typing = Key == "SPACE" || Key.Length == 1 && Key[0] is >= '!' and <= '~';

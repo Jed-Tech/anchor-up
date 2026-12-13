@@ -25,6 +25,58 @@ namespace EveWindowArranger.Desktop.Tests.Workflows;
 public sealed class WorkflowTests
 {
     [AvaloniaFact]
+    public async Task PanelSavePreservesMonitorIntentAndUneditedPreferences()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var store = new JsonSettingsStore();
+        var monitor = new MonitorSettings(new("saved", S01.Displays[0].Bounds), false, MonitorPreset.Corners, 1040, 739);
+        var preferences = AppPreferences.Default with { ArrangeNew = null, StartWithWindows = true };
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([monitor], preferences), token)).Status);
+        fixture.Model.DefaultTrayAction = TrayAction.ArrangeNew;
+        fixture.Model.Diagnostics = DiagnosticPreference.Verbose;
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("Settings saved.", fixture.Model.SettingsFeedback);
+        var saved = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(saved.Monitors!.Value));
+        Assert.Equal(preferences with { TrayAction = TrayAction.ArrangeNew, DetailedLogging = true }, saved.Preferences);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(SettingsStatus.RepairRequired)]
+    [InlineData(SettingsStatus.Invalid)]
+    [InlineData(SettingsStatus.UnsupportedSchema)]
+    [InlineData(SettingsStatus.Unavailable)]
+    public async Task ProtectedSettingsLeaveFileAndDraftUntouched(SettingsStatus expected)
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var path = Path.Combine(fixture.Root, JsonSettingsStore.FileName);
+        Directory.CreateDirectory(fixture.Root);
+        var json = expected switch
+        {
+            SettingsStatus.RepairRequired => """{"monitors":[null],""" + SettingsJson.Write(AppSettingsV2.Default)[1..],
+            SettingsStatus.UnsupportedSchema => """{"schemaVersion":1}""",
+            SettingsStatus.Invalid => "{",
+            _ => null
+        };
+        if (json is null) Directory.CreateDirectory(path);
+        else await File.WriteAllTextAsync(path, json, token);
+        fixture.Model.DefaultTrayAction = TrayAction.ArrangeNew;
+        var draft = fixture.Model.Draft;
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.StartsWith(expected.ToString(), fixture.Model.SettingsFeedback);
+        Assert.Same(draft, fixture.Model.Draft);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.StartsWith(expected.ToString(), fixture.Model.SettingsFeedback);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.Equal(0, fixture.Engine.Starts);
+        if (json is null) Assert.True(Directory.Exists(path));
+        else Assert.Equal(json, await File.ReadAllTextAsync(path, token));
+    }
+
+    [AvaloniaFact]
     public void SelectionOrderingKeyboardIdentifyAndSettingsEditsLeaveArrangementIdle()
     {
         using var fixture = new Fixture(S08Completed);

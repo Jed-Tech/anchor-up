@@ -69,6 +69,33 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task ScriptedStoreRejectsInvalidDraftsWithoutPublishing()
+    {
+        var store = new ScriptedSettings(_root);
+        var token = TestContext.Current.CancellationToken;
+        Assert.Equal(SettingsStatus.Absent, (await store.LoadAsync(_root, token)).Status);
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(_root, AppSettingsV2.Default, token)).Status);
+        var conflict = AppPreferences.Default with { ArrangeNew = AppPreferences.Default.ArrangeAll };
+        Assert.Equal(SettingsStatus.Invalid, (await store.SaveAsync(_root, new([], conflict), token)).Status);
+        Assert.Equal(AppSettingsV2.Default, (await store.LoadAsync(_root, token)).Settings);
+    }
+
+    [Theory]
+    [InlineData("{", SettingsStatus.Invalid)]
+    [InlineData("""{"schemaVersion":1}""", SettingsStatus.UnsupportedSchema)]
+    [InlineData(Example, SettingsStatus.RepairRequired)]
+    public async Task ScriptedStoreProtectsNoncommittablePayloads(string json, SettingsStatus status)
+    {
+        var store = new ScriptedSettings(_root, json.Replace("1040", "0"));
+        var token = TestContext.Current.CancellationToken;
+        Assert.Equal(status, (await store.SaveAsync(_root, AppSettingsV2.Default, token)).Status);
+        var result = await store.LoadAsync(_root, token);
+        Assert.Equal(status, result.Status);
+        if (status == SettingsStatus.RepairRequired)
+            Assert.Equal("C", Assert.Single(result.Settings!.Monitors!.Value).Binding.Id);
+    }
+
+    [Fact]
     public async Task DamagedLastEntryStaysExplicitAndCannotBeAutoSaved()
     {
         var document = JsonNode.Parse(Example)!;
@@ -128,6 +155,74 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void RoundTripsEveryPresetWithBothShortcutsCleared()
+    {
+        var monitor = SettingsJson.Read(Example).Settings!.Monitors!.Value[0];
+        var preferences = AppPreferences.Default with { ArrangeAll = null, ArrangeNew = null };
+        foreach (var preset in Enum.GetValues<MonitorPreset>())
+        {
+            var expected = monitor with { Preset = preset };
+            var result = SettingsJson.Read(SettingsJson.Write(new([expected], preferences)));
+            Assert.Equal(SettingsStatus.Valid, result.Status);
+            Assert.Equal(expected, Assert.Single(result.Settings!.Monitors!.Value));
+            Assert.Equal(preferences, result.Settings.Preferences);
+        }
+        Assert.Throws<ArgumentException>(() => SettingsJson.Write(new(default(System.Collections.Immutable.ImmutableArray<MonitorSettings>), preferences)));
+    }
+
+    [Theory]
+    [InlineData("widthPx", "0")]
+    [InlineData("heightPx", "-1")]
+    [InlineData("count", "0")]
+    [InlineData("missingSinceUtc", "null")]
+    [InlineData("missingSinceUtc", "\"2026-02-30\"")]
+    [InlineData("unexpected", "true")]
+    public void InvalidEntryDoesNotRemoveItsNeighbor(string field, string value)
+    {
+        var document = JsonNode.Parse(Example)!;
+        document["monitors"]![0]![field] = JsonNode.Parse(value);
+        var result = SettingsJson.Read(document.ToJsonString());
+        Assert.Equal(SettingsStatus.RepairRequired, result.Status);
+        Assert.Contains(field, Assert.Single(result.Issues));
+        Assert.Equal("C", Assert.Single(result.Settings!.Monitors!.Value).Binding.Id);
+    }
+
+    [Fact]
+    public void BoundsKeepFractionalMacPointsButRejectFractionalPixelsAndEmptyExtents()
+    {
+        var document = JsonNode.Parse(Example)!;
+        var entries = document["monitors"]!.AsArray();
+        var bounds = entries[0]!["bounds"]!;
+        bounds["x"] = -0.5;
+        Assert.Equal(SettingsStatus.RepairRequired, SettingsJson.Read(document.ToJsonString()).Status);
+        bounds["space"] = "MacDesktopPoints";
+        var settings = SettingsJson.Read(document.ToJsonString()).Settings!;
+        Assert.Equal(-0.5, SettingsJson.Read(SettingsJson.Write(settings)).Settings!.Monitors!.Value[0].Binding.Bounds.X);
+        bounds["width"] = 0;
+        Assert.Equal(SettingsStatus.RepairRequired, SettingsJson.Read(document.ToJsonString()).Status);
+        entries.Clear();
+        entries.Add((JsonNode?)null);
+        var result = SettingsJson.Read(document.ToJsonString());
+        Assert.Equal(SettingsStatus.RepairRequired, result.Status);
+        Assert.Empty(result.Settings!.Monitors!.Value);
+    }
+
+    [Fact]
+    public void ModifiersAreStrictAndWrittenInCanonicalOrder()
+    {
+        var document = JsonNode.Parse(Example)!;
+        var chord = document["preferences"]!["arrangeAll"]!;
+        foreach (var invalid in new[] { "Control", "Meta", "control" })
+        {
+            chord["modifiers"] = new JsonArray("Control", invalid);
+            Assert.Equal(SettingsStatus.Invalid, SettingsJson.Read(document.ToJsonString()).Status);
+        }
+        chord["modifiers"] = new JsonArray("Alt", "Control");
+        var json = SettingsJson.Write(SettingsJson.Read(document.ToJsonString()).Settings!);
+        Assert.Contains("""["Control","Alt"]""", json);
+    }
+
+    [Fact]
     public void ValidatesShortcutRulesBeforeRegistration()
     {
         var document = JsonNode.Parse(Example)!;
@@ -137,6 +232,10 @@ public sealed class SettingsTests : IDisposable
         preferences.AsObject().Remove("arrangeNew");
         Assert.Equal(SettingsStatus.Invalid, SettingsJson.Read(document.ToJsonString()).Status);
         Assert.Equal("F13", new ShortcutChord(ShortcutModifiers.None, "f13").Key);
+        Assert.Equal("LEFT", new ShortcutChord(ShortcutModifiers.Shift, "Left").Key);
+        Assert.Equal("SPACE", new ShortcutChord(ShortcutModifiers.Control, "Space").Key);
+        Assert.Throws<ArgumentException>(() => new ShortcutChord(ShortcutModifiers.None, "Left"));
+        Assert.Throws<ArgumentException>(() => new ShortcutChord(ShortcutModifiers.Shift, "Space"));
         Assert.Equal("A", new ShortcutChord(ShortcutModifiers.Control | ShortcutModifiers.Shift, "a").Key);
         Assert.Throws<ArgumentException>(() => new ShortcutChord(ShortcutModifiers.None, "F25"));
         Assert.Throws<ArgumentException>(() => new ShortcutChord(ShortcutModifiers.None, "A"));
@@ -156,7 +255,20 @@ public sealed class SettingsTests : IDisposable
         Assert.Single(Directory.GetFiles(_root));
     }
 
+    [Fact]
+    public async Task InvalidUtf8CannotBeOverwritten()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, JsonSettingsStore.FileName);
+        byte[] bytes = [0xc3, 0x28];
+        await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
+        Assert.Equal(SettingsStatus.Invalid, (await Load()).Status);
+        Assert.Equal(SettingsStatus.Invalid, (await Save(AppSettingsV2.Default)).Status);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+    }
+
     [Theory]
+    [InlineData("", SettingsStatus.Invalid)]
     [InlineData("{malformed", SettingsStatus.Invalid)]
     [InlineData("""{"schemaVersion":1,"monitors":false}""", SettingsStatus.UnsupportedSchema)]
     [InlineData("""{"schemaVersion":3,"monitors":null}""", SettingsStatus.UnsupportedSchema)]
