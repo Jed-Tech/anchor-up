@@ -16,6 +16,19 @@ public sealed record EffectiveMonitor(MonitorBinding Binding, DisplayId Display,
         MonitorPreset.HalvesTiledLeftRight => 2 * Count,
         _ => Count
     };
+
+    internal (HorizontalAnchor, VerticalAnchor) AnchorFor(int index)
+    {
+        var right = Preset switch
+        {
+            MonitorPreset.HalvesLeftRight => index == 1,
+            MonitorPreset.Corners => index is 1 or 3,
+            MonitorPreset.HalvesTiledLeftRight => index >= Count,
+            _ => false
+        };
+        var bottom = Preset == MonitorPreset.HalvesUpDown && index == 1 || Preset == MonitorPreset.Corners && index >= 2;
+        return (right ? HorizontalAnchor.Right : HorizontalAnchor.Left, bottom ? VerticalAnchor.Bottom : VerticalAnchor.Top);
+    }
 }
 
 public sealed class MonitorSelection

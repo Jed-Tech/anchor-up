@@ -55,6 +55,8 @@ public sealed class ProjectionTests
         var left = Frame(0, 0);
         var right = Frame(880, 0, 1, horizontal: HorizontalAnchor.Right);
         Assert.Equal(LayoutStatus.Ready, LayoutResolution.ValidateProjection(pair, [left, right]).Status);
+        Assert.Equal(LayoutStatus.Invalid, LayoutResolution.ValidateProjection(pair, [left, Frame(880, 0, 1)]).Status);
+        Assert.Equal(LayoutStatus.Invalid, LayoutResolution.ValidateProjection(Select(MonitorPreset.HalvesUpDown), [left, right]).Status);
         Assert.Equal(LayoutStatus.Invalid, LayoutResolution.ValidateProjection(pair, [left]).Status);
         Assert.Equal(LayoutStatus.Invalid, LayoutResolution.ValidateProjection(pair, [right, left]).Status);
         Assert.Equal(LayoutStatus.Invalid, LayoutResolution.ValidateProjection(pair, [left, left]).Status);

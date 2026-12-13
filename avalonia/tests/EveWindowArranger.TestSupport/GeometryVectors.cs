@@ -1,46 +1,9 @@
 using System.Collections.Immutable;
 using EveWindowArranger.Core.Contracts;
+using GeometryAnchorHorizontal = EveWindowArranger.Core.Contracts.HorizontalAnchor;
+using GeometryAnchorVertical = EveWindowArranger.Core.Contracts.VerticalAnchor;
 
 namespace EveWindowArranger.TestSupport;
-
-// Deterministic R2-06/R2-07 geometry fixtures for Contract Revision 2 (Q54 and Q58).
-// Every expected size, frame, anchor point and visibility result below is an explicit
-// literal calculated by hand from contracts.md ("Slots and geometry") and the spec's
-// pixel convention. This file contains no solver and no production API: the enums and
-// records here are fixture-only types local to TestSupport, reusing only the existing
-// contract types MonitorPreset, CoordinateSpace and DesktopRect where they fit.
-//
-// Conventions used to hand-calculate the vectors:
-// - Axes: F is the per-axis request floor (640 width / 480 height), P the preferred
-//   natural target (1040 / 739), E the usable (work-area) extent on that axis.
-// - Adjustable (split/tile) axes clamp a positive request to [F, max(F, E-10)].
-//   Natural request = round-half-up(max(P, E*ratio)), ratio 21/40 split, 4/5 tile,
-//   then the same clamp. The 1040x739 preference applies only to natural sizing.
-// - Fixed (unsplit) axes use E subject to the request floor: effective = max(E, F).
-//   ASSUMPTION (flagged for the lead): contracts.md says "Fixed uses E subject to the
-//   request floor"; read with Q58 ("the floor wins independently per axis") this is
-//   taken as max(E, F). Vectors R2-07-full-tiny-fixed-floor and the fixed-axis sizing
-//   vectors isolate this reading so it can be confirmed or corrected in one place.
-// - Split axes place slot origins at 0 and E-size (far edge by subtraction, possibly
-//   negative when size > E). Tile axes with count N>1 place slot i at the cumulative
-//   offset round-half-up(i * max(E-size, 10*(N-1)) / (N-1)); N=1 always offsets 0.
-//   Tile offsets are rounded per tile from the cumulative product, never by repeating
-//   a rounded step. Offsets are local, then the signed work-area origin is added.
-// - Anchor point of a slot is its frame corner named by the axis anchor sides:
-//   Left = frame.X, Right = frame.X + frame.Width, Top = frame.Y,
-//   Bottom = frame.Y + frame.Height. Q54: the anchor point passes iff it lies inside
-//   the work-area rectangle including all four boundaries. Frame containment is a
-//   separate explicit expectation; overlap and non-anchored overhang never fail Q54.
-// - GeometrySlotVector.RequestedWidthPx/HeightPx semantics by SizingMode:
-//   ExplicitRequest = the saved request fed to projection (before floor/max clamp);
-//   NaturalRequest = the raw natural request (before clamp) on adjustable axes and the
-//   retained saved value on fixed axes; FixedUsesUsableExtent = retained saved values,
-//   ignored on both axes. Saved values are never rewritten by projection limits.
-// - Non-tiled presets (Full/Halves/Corners) keep the stored count but ignore it for
-//   capacity; tile presets use it (HalvesTiledLeftRight: 2 slots per count unit).
-
-public enum GeometryAnchorHorizontal { Left, Right }
-public enum GeometryAnchorVertical { Top, Bottom }
 public enum GeometryAxis { Width, Height }
 public enum GeometryAxisKind { Fixed, Split, Tile }
 public enum GeometrySizingMode { ExplicitRequest, NaturalRequest, FixedUsesUsableExtent }
@@ -139,9 +102,9 @@ public static class GeometryVectors
         new("R2-07-natural-tile-height-470-below-floor", MonitorPreset.VerticalTiles, GeometryAxis.Height, GeometryAxisKind.Tile, GeometrySizingMode.NaturalRequest, 470, 480, 739, 4, 5, null, 739, 480, 480, GeometryClampEffect.ReducedToEffectiveMaximum, "round(max(739,470*4/5=376))=739; clamp [480,max(480,460)=480] -> 480; floor wins."),
         new("R2-07-fixed-width-1920-uses-usable", MonitorPreset.HalvesUpDown, GeometryAxis.Width, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 1920, 640, null, 1, 1, 1040, null, 1920, null, GeometryClampEffect.FixedUsesUsableExtent, "Fixed axis: max(E=1920,F=640)=1920; retained request 1040 is ignored on this axis."),
         new("R2-07-fixed-width-640-equals-floor", MonitorPreset.Full, GeometryAxis.Width, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 640, 640, null, 1, 1, 1040, null, 640, null, GeometryClampEffect.FixedUsesUsableExtent, "Fixed axis: max(E=640,F=640)=640."),
-        new("R2-07-fixed-width-630-raised-to-floor", MonitorPreset.HalvesUpDown, GeometryAxis.Width, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 630, 640, null, 1, 1, 1040, null, 640, null, GeometryClampEffect.FixedRaisedToFloor, "Fixed axis: max(E=630,F=640)=640; floor wins, frame overhangs by 10px. See header assumption."),
+        new("R2-07-fixed-width-630-raised-to-floor", MonitorPreset.HalvesUpDown, GeometryAxis.Width, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 630, 640, null, 1, 1, 1040, null, 640, null, GeometryClampEffect.FixedRaisedToFloor, "Fixed axis: max(E=630,F=640)=640; floor wins, frame overhangs by 10px."),
         new("R2-07-fixed-height-1080-uses-usable", MonitorPreset.HalvesLeftRight, GeometryAxis.Height, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 1080, 480, null, 1, 1, 739, null, 1080, null, GeometryClampEffect.FixedUsesUsableExtent, "Fixed axis: max(E=1080,F=480)=1080; retained request 739 is ignored on this axis."),
-        new("R2-07-fixed-height-400-raised-to-floor", MonitorPreset.HalvesLeftRight, GeometryAxis.Height, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 400, 480, null, 1, 1, 739, null, 480, null, GeometryClampEffect.FixedRaisedToFloor, "Fixed axis: max(E=400,F=480)=480; floor wins. See header assumption."),
+        new("R2-07-fixed-height-400-raised-to-floor", MonitorPreset.HalvesLeftRight, GeometryAxis.Height, GeometryAxisKind.Fixed, GeometrySizingMode.FixedUsesUsableExtent, 400, 480, null, 1, 1, 739, null, 480, null, GeometryClampEffect.FixedRaisedToFloor, "Fixed axis: max(E=400,F=480)=480; floor wins."),
         new("R2-07-explicit-split-width-800-unchanged", MonitorPreset.HalvesLeftRight, GeometryAxis.Width, GeometryAxisKind.Split, GeometrySizingMode.ExplicitRequest, 1920, 640, null, null, null, 800, null, 800, 1910, GeometryClampEffect.Unchanged, "Clamp explicit 800 to [640,max(640,1910)=1910] -> 800; preferred 1040 does not constrain manual input."),
         new("R2-07-explicit-split-width-100-raised-to-floor", MonitorPreset.HalvesLeftRight, GeometryAxis.Width, GeometryAxisKind.Split, GeometrySizingMode.ExplicitRequest, 1920, 640, null, null, null, 100, null, 640, 1910, GeometryClampEffect.RaisedToFloor, "Clamp explicit 100 to [640,1910] -> 640. Positive but below floor; contrast zero/negative rejection in InvalidInputVectors."),
         new("R2-07-explicit-split-width-1910-at-maximum", MonitorPreset.HalvesLeftRight, GeometryAxis.Width, GeometryAxisKind.Split, GeometrySizingMode.ExplicitRequest, 1920, 640, null, null, null, 1910, null, 1910, 1910, GeometryClampEffect.Unchanged, "Clamp explicit 1910 (=E-10) to [640,1910] -> 1910 unchanged at the effective maximum."),
@@ -423,7 +386,7 @@ public static class GeometryVectors
             true, "Both floors win on a 630x470 work area: effective 640x480. All four corner anchors sit exactly on the inclusive boundaries and pass; every frame overhangs. Contrast with tile spacing, which can push a top-left anchor off-surface (R2-06-horizontal-tiles-n16-tiny-anchor-outside)."),
         new("R2-07-full-tiny-fixed-floor-630x470", MonitorPreset.Full, Rect(0, 0, 630, 470), 4, GeometrySizingMode.FixedUsesUsableExtent, 1040, 739, 640, 480,
             [Slot(0, GeometryAnchorHorizontal.Left, GeometryAnchorVertical.Top, 0, 0, 640, 480, 0, 0, true, false)],
-            true, "Fixed axes subject to the floor: effective max(630,640) x max(470,480) = 640x480, overhanging the 630x470 work area while the top-left anchor passes. See header assumption."),
+            true, "Fixed axes subject to the floor: effective max(630,640) left max(470,480) = 640x480, overhanging the 630x470 work area while the top-left anchor passes."),
         new("R2-07-horizontal-tiles-n1-floor-630", MonitorPreset.HorizontalTiles, Rect(0, 0, 630, 1080), 1, GeometrySizingMode.NaturalRequest, 1040, 739, 640, 1080,
             [Slot(0, GeometryAnchorHorizontal.Left, GeometryAnchorVertical.Top, 0, 0, 640, 1080, 0, 0, true, false)],
             true, "Tile floor conflict at N=1: natural tile width round(max(1040,504))=1040 clamps to 640 at E=630. Single tile offset is 0 (no travel formula) and its top-left anchor passes; the frame overhangs right by 10."),
@@ -491,12 +454,12 @@ public static class GeometryVectors
         new("R2-06-invalid-count-17", "Split-tile count of 17 with otherwise valid dimensions.", MonitorPreset.HalvesTiledLeftRight, GeometrySizingMode.ExplicitRequest, 1920, 1080, 1040, 739, 17, GeometryInvalidReason.CountAboveSixteen, false, "Count must be 1-16 (capacity 32 max for split tiling); 17 is rejected before projection.")
     ];
 
-    private static DesktopRect Rect(int x, int y, int width, int height) =>
-        new(x, y, width, height, CoordinateSpace.WindowsPhysicalPixels);
+    private static DesktopRect Rect(int left, int top, int width, int height) =>
+        new(left, top, width, height, CoordinateSpace.WindowsPhysicalPixels);
 
     private static ExpectedGeometrySlot Slot(int slotIndex, GeometryAnchorHorizontal horizontalAnchor,
-        GeometryAnchorVertical verticalAnchor, int x, int y, int width, int height, int anchorX, int anchorY,
+        GeometryAnchorVertical verticalAnchor, int left, int top, int width, int height, int anchorX, int anchorY,
         bool anchorVisibleInclusive, bool frameFullyInsideWorkArea) =>
-        new(slotIndex, horizontalAnchor, verticalAnchor, Rect(x, y, width, height), anchorX, anchorY,
+        new(slotIndex, horizontalAnchor, verticalAnchor, Rect(left, top, width, height), anchorX, anchorY,
             anchorVisibleInclusive, frameFullyInsideWorkArea);
 }

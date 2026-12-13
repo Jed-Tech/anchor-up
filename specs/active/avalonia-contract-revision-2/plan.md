@@ -139,7 +139,7 @@ schema or partial consumer cutover. Check off only with evidence.
     (`headless-1f17d494a6cf4674b96d3385d9ca41a5`), Windows 48
     (`windows-95b0a6bd52be43a08aaea1f3b7242149`) passed. Zero failures;
     same two opt-in Windows skips verified in TRX. R4 cleared to proceed.
-- [ ] **R4 — Establish layout validation.** Separate effective selections from
+- [x] **R4 — Establish layout validation.** Separate effective selections from
   saved intent. Consume supplied match results; exclude Missing before target
   checks, reject required conflicts or empty selection. Add ordered slot keys,
   axis anchors, policy and revision to projected frames. Update `LayoutResolution`
@@ -156,9 +156,17 @@ schema or partial consumer cutover. Check off only with evidence.
     TRX: Contracts 105 (`contracts-34cf4e5642d348f0b204b30016ec4b3b`),
     Headless 40 (`headless-e8fadecb4aaa475f8d65e69eee8680d4`), Windows 48
     (`windows-5024b17ec4314bb98901c8a00c512cd7`) passed; zero failures,
-    same two opt-in skips. Independent R2-06/07 vectors assigned to the
-    Windows T3 worker on `t3/r4-geometry-vectors` at `397c980`; integration,
-    preset-order checks and final R4 verification pending.
+    same two opt-in skips.
+  - Integrated Windows T3 worker `68da27d` from `t3/r4-geometry-vectors`
+    (base `397c980`). Q58 confirms fixed axes use max(extent, floor).
+    Lead verified preset anchor sides by slot, all 181 scripted slots,
+    inclusive boundaries, size floors and invalid inputs. Natural requests
+    are pre-clamp on adjustable axes; fixed axes retain saved preferences.
+    Phase 4 still owns replay against the actual solver, including rounding.
+  - Final TRX: Contracts 109 (`contracts-966687a6a36046a8b816aa4578b9a6c5`),
+    Headless 40 (`headless-dce798f2a114429786b5a956e62fd34d`), Windows 48
+    (`windows-8c42e5f6144c45c894162ffd8946efd0`) passed; zero failures.
+    Active desktop discovery and native fixture movement skipped (opt-in).
 - [ ] **R5 — Define command, session and result contracts.** Replace caller-owned
   layout snapshots in `ArrangeRequest` with committed intent. Represent local,
   global and no-reset notifications, stable reservations and separate adjusted

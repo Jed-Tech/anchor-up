@@ -245,8 +245,9 @@ public sealed record LayoutResolution
             {
                 var slot = new SlotKey(monitor.Binding.Id, index);
                 var target = targets[offset++];
-                if (target.Slot != slot || target.Policy != SizingPolicy.Resizable)
-                    return Reject(FitFindingKind.CannotFit, "Incorrect slot order or sizing policy.", slot);
+                if (target.Slot != slot || target.Policy != SizingPolicy.Resizable ||
+                    (target.Horizontal, target.Vertical) != monitor.AnchorFor(index))
+                    return Reject(FitFindingKind.CannotFit, "Incorrect slot order, anchor sides or sizing policy.", slot);
                 if (target.Display != monitor.Display || !target.IsCurrent(snapshot))
                     return Reject(FitFindingKind.StaleRevision, "Frame does not belong to the selected surface and revision.", slot);
                 if (target.Constraints != constraints)
