@@ -64,11 +64,12 @@ Keep the private-build move-only path isolated from resize, restack and focus.
 - [ ] B4. Split `ArrangementEngine` and `Placement` into batch phases. Validate
   targets, reserve oldest-first, restore eligible windows, apply floors before
   frame conversion and dispatch ready jobs without waiting for prior settling.
-  Observe concurrently within per-job budgets. Accept enlargement only with
-  evidence of a settled response to the resize (e.g. shrink from a larger
-  baseline stopping above the request), no manual intervention and no undershoot
-  outside tolerance. Retry ambiguous results within budget, then report failure.
-  Preserve enforced size, re-anchor by position only if needed and recheck fit.
+  Observe concurrently within per-job budgets. Test both partial shrink and
+  unchanged larger frames. Preserve stable larger sizes without assuming a
+  clamp or probing. Correct position only and verify the assigned visible anchor,
+  no manual intervention and no undershoot beyond tolerance on either axis.
+  Retry unresolved geometry within budget, then report failure. Do not retry
+  solely to prove why an otherwise valid larger size persisted.
   Order later above earlier within bands, activate only the last assigned client
   and reobserve all final outcomes before publishing success in assignment order.
 - [ ] B5. Add a guarded resizable EVE adapter using the tested operations and

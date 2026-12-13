@@ -70,8 +70,8 @@ clients incorrectly.
   Fixture units cover visible-to-outer frame conversion, eligibility, restore, work-area
   bounds, observed foreground and stacking, and topmost preservation.
 - Valid resizable requests respect the independent physical floors at every DPI.
-  Unknown game minima do not block placement. Confirmed enlargement preserves
-  size and anchor. Ignored requests or invisible anchors fail; overlap and
+  Unknown game minima do not block placement. Preserve stable larger frames
+  at the assigned anchor. Incorrect or invisible anchors fail; overlap and
   non-anchored overhang alone do not fail the resizable preset path.
 - Verify saved-edit scope per Phase 4.8g: reset affected monitors for a size or
   same-capacity preset edit, all for capacity, priority or enabled-set changes,
@@ -120,10 +120,12 @@ clients incorrectly.
   focus must not be reported as success.
 - 3.4: Request the intended layout subject to the floor. Do not poll, predict,
   calibrate or cache EVE minima. Observe each client's settled visible frame.
-  When EVE enforces a larger size, preserve that size and correct position only
+  For a stable larger frame, preserve that size and correct position only
   to maintain the assigned anchor. Verify adjusted geometry and anchor visibility
   per Phase 4.7a. Report incompatible results even if discovered after dispatch.
-  An accepted request or unchanged frame alone does not prove clamping. Preserve
+  Q55: An unchanged larger size can pass without proof of clamping. Record
+  actual dimensions without inferring a minimum. Require the correct visible
+  anchor and no undershoot beyond tolerance on either axis. Preserve
   manual release, cancellation and final stack/focus checks.
 
 - 3.5: Resolve and verify the batch against one fresh display snapshot taken at

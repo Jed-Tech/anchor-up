@@ -43,6 +43,15 @@ physical identity for cloned surfaces.
 
 ## Validation Strategy
 
+Q53 requires a supervised hardware check before Phase 2 acceptance. Record
+the two extended surfaces and their exact bounds and units on Jeff's computer.
+Jeff switches Windows to Duplicate; verify one selectable surface with native
+mirror confirmation. Jeff restores Extend; verify two independent surfaces and
+resolve the original bindings again where bounds and units match exactly.
+Record all three snapshots and outcomes. Do not automate mode changes or move
+clients. If skipped, keep acceptance open. Use fixtures for conflicting and
+incomplete mappings; Phase 5 verifies persisted configuration restoration.
+
 Run `./avalonia/tools/Test.ps1 -Suite Windows` using SDK `10.0.405`. Check the
 run summary and TRX for Lane A fixture results and the foundation native skip.
 Review the diff against the lane ownership boundaries.

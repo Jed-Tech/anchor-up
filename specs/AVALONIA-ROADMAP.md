@@ -32,7 +32,9 @@ or substitute simulated results for required native evidence.
 
 ## Contract Revision 2
 
-One shared checkpoint, not an eighth phase. No production feature implementation
+One shared checkpoint, not an eighth phase. The [Revision 2 spec](active/avalonia-contract-revision-2/avalonia-contract-revision-2_spec.md)
+anchors the authoritative checkpoint documents. The four phase requests below
+are inputs, not separate authorities. No production feature implementation
 in this checkpoint. Resolve discrepancies against the numbered product decisions.
 
 - [ ] Inventory Revision 1 consumers, fixture-only paths and serialization. Agree
@@ -45,8 +47,10 @@ in this checkpoint. Resolve discrepancies against the numbered product decisions
   and [Phase 3 effects](active/avalonia-03-placement-parity/handoff.md#b1-shared-change-request-contract-revision-2):
   stable ordered slots, natural-size inputs, anchors, resizable policy, batch
   capabilities, committed-change scope and distinct intended/adjusted/observed results.
-- [ ] Adapt consumers, composition and shared scenarios just enough to compile and
-  verify the boundary. Preserve explicit fixture and private MoveOnly safeguards.
+- [ ] Implement shared validation and serialization, wire the single-snapshot
+  command boundary and adapt consumers. Remove obsolete Avalonia game-filter
+  and AHK-import dependencies. Verify with deterministic cross-phase fixtures.
+  Preserve explicit fixture and private MoveOnly safeguards.
   Record expected rounding, reconnect/session behavior and invalid-input cases.
 - [ ] Build and run affected Contracts, Windows and Headless checks in isolation.
   Record versions, failures, skips and remaining integration gates before merge.

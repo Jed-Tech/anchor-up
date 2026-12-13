@@ -73,7 +73,7 @@ overhang. Return actionable findings for invalid or invisible anchors.
 **Phase 3 - engine and native placement.** Use one fresh snapshot per explicit
 command, without mid-batch rereads. A valid resizable request needs no known
 EVE minimum. Keep unsupported or conflicting evidence blocked and preserve
-separate fixture and MoveOnly semantics. Preserve confirmed enlargement per
+separate fixture and MoveOnly semantics. Preserve stable larger frames per
 client; correct position only against the original anchor. Retain identity,
 cancellation, manual release, retry, stack-band and final focus checks. Report
 observed failures even after partial movement.

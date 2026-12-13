@@ -79,7 +79,9 @@ identity can place EVE windows on the wrong screen.
   A changed origin may prevent a match. Retain Missing for exact return; skip
   it before target validation per Phase 5.7c. Ambiguous or unavailable required
   surfaces still block. Phase 3.5 uses one fresh snapshot, not mid-batch reads.
-- Present mirrored outputs as one selectable desktop placement surface. Windows
+- Q52: Group outputs as one selectable placement surface only when Windows
+  topology explicitly confirms a shared desktop surface. Equal bounds alone
+  never establish mirroring. Keep unrelated surfaces selectable. Windows
   displays windows placed there on each mirrored output. Verify reliable surface
   mapping on real mirrored hardware; leave an affected surface unavailable with
   an explanation when its mapping cannot be established reliably.

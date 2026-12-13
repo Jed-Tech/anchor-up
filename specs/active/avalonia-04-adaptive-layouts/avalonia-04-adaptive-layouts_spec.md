@@ -90,8 +90,8 @@ regions can also request sizes EVE cannot accept.
 - With a valid explicit resizable policy and current surface, unknown EVE
   minima alone do not block Ready. Unsupported or conflicting evidence still
   blocks dispatch. Preserve separate fixture and MoveOnly behavior.
-- For different enforced sizes on the same surface, Phase 3 preserves each
-  confirmed enlargement and corrects position only. Apply the same per-axis
+- For different observed sizes on the same surface, Phase 3 preserves each
+  stable larger frame and corrects position only (Q55). Apply the same per-axis
   anchors at request and correction. Neither overlap nor a non-anchored edge
   extending off screen alone fails placement. Report violations per client, not as batch
   success or a promise that no windows moved.
@@ -164,6 +164,10 @@ regions can also request sizes EVE cannot accept.
   Corners use their assigned corner. Horizontal tiles retain their left edge,
   vertical tiles their top edge, diagonal tiles their top-left point, and
   split tiles their column's outside edge and calculated top edge.
+  Q54: In preview, preflight, correction and observed verification, the assigned
+  anchor point alone determines visibility. Include the selected work area's
+  left, top, right and bottom boundaries. Do not require a minimum visible area,
+  an accessible title bar or an unobscured window.
 - 4.7b: An arrival alone never repositions existing clients. Arrange new
   preserves manual adjustments unless a saved placement edit has marked those
   clients new again under 4.5. A manual adjustment during an active batch

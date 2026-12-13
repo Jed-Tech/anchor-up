@@ -76,4 +76,4 @@ application outcomes in Phase 5.
 - 3.4: No minimum detection or caching. Coordinate the 640 x 480 visible physical
   pixel floor and anchor handling with C. D exposes Window Size and results.
   B measures each
-  result and corrects position without resizing after confirmed enlargement.
+  result and corrects position without resizing a stable larger frame (Q55).

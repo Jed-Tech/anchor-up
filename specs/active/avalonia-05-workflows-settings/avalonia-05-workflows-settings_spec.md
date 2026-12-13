@@ -331,10 +331,12 @@ failed writes and restarts without silently changing the arrangement.
   if eligibility changed, refresh the list instead of deleting. Preserve other
   entries in relative order and keep explicit configuration even if empty.
   A forgotten surface returning later follows 5.7h. Cleanup never moves clients.
-- 5.8a (Q37, Option B): Keep arrangement results available in the app, with
-  concise feedback on Clients. While Anchor Up is hidden, request a Windows
-  notification only for a partial failure, blocked arrangement or error.
-  Successful arrangements never generate desktop notifications. Reporting
+- 5.8a (Q37, Q55): Keep results available on demand. Report only actionable
+  failures, blocks or errors in one concise summary per command, on Clients
+  when visible or via a Windows notification when hidden. Never notify for
+  success, stable larger frames at the correct anchor, intentional overlap,
+  successful corrections or recovered retries. Keep per-client observations
+  out of notifications; detailed logging follows 5.8b. Reporting
   results must not open Anchor Up or take focus from the user.
 - 5.8b (Q39, Option B): Always log errors, partial failures and blocked
   arrangements locally. In Settings, offer `Enable detailed logging` (off by
