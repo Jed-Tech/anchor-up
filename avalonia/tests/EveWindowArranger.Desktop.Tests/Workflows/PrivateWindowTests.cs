@@ -232,7 +232,7 @@ public class PrivateWindowTests
     }
     private sealed class Bindings : IMonitorBindingResolver
     {
-        public System.Collections.Immutable.ImmutableArray<MonitorMatchResult> Resolve(System.Collections.Immutable.ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+        public System.Collections.Immutable.ImmutableArray<MonitorMatchResult> Resolve(System.Collections.Immutable.ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot) =>
             [.. bindings.Select(binding => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Resolved, [binding.Id == "m1" ? Left : Right]))];
     }
     private sealed class Host : IWorkflowShellHost

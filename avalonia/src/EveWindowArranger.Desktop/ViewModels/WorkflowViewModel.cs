@@ -166,7 +166,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         Draft = Draft with
         {
             Layout = value.Layout,
-            MonitorBindings = [.. Draft.MonitorBindings, .. newBindings.Select(id => new MonitorBinding(id, new()))]
+            MonitorBindings = [.. Draft.MonitorBindings, .. newBindings.Select(id => new EvidenceBinding(id, new()))]
         };
     }
 
@@ -187,7 +187,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     }
 
     private bool CanAssignDisplay() => _displayReadIssue is null && SelectedBinding is not null &&
-        SelectedDisplay is { } selected && DisplayChoices.Contains(selected);
+        SelectedDisplay is { Display.IsAvailable: true } selected && DisplayChoices.Contains(selected);
 
     [RelayCommand(CanExecute = nameof(CanAssignDisplay))]
     private void AssignDisplay()
@@ -255,7 +255,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanActivateShell))]
     private async Task ActivateShellAsync()
     {
-        try { SettingsJson.Write(Draft); }
+        try { SettingsJson.Write(WithPanelPreferences(AppSettingsV2.Default, Draft)); }
         catch (ArgumentException error)
         {
             ShellStatus = error.Message;
@@ -324,7 +324,11 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                     SettingsFeedback = "New edits kept. Load settings again to replace them.";
                     return;
                 }
-                ReplaceDraft(loaded);
+                ReplaceDraft(draft with
+                {
+                    DefaultTrayAction = loaded.Preferences.TrayAction,
+                    Diagnostics = loaded.Preferences.DetailedLogging ? DiagnosticPreference.Verbose : DiagnosticPreference.Normal
+                });
             }
             SettingsFeedback = DescribeSettings(result, "Settings loaded.");
         }
@@ -343,7 +347,14 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         try
         {
             var draft = Draft;
-            var result = await _store.SaveAsync(_storageRoot, draft, _lifetime.Token);
+            var current = await _store.LoadAsync(_storageRoot, _lifetime.Token);
+            if (current.Status is not (SettingsStatus.Absent or SettingsStatus.Valid))
+            {
+                SettingsFeedback = DescribeSettings(current, "");
+                return;
+            }
+            var settings = WithPanelPreferences(current.Settings ?? AppSettingsV2.Default, draft);
+            var result = await _store.SaveAsync(_storageRoot, settings, _lifetime.Token);
             SettingsFeedback = DescribeSettings(result, ReferenceEquals(draft, Draft) ?
                 "Settings saved." : "Earlier draft saved. The current draft has newer edits.");
         }
@@ -353,6 +364,15 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             UpdateSettingsActions();
         }
     }
+
+    private static AppSettingsV2 WithPanelPreferences(AppSettingsV2 current, AppSettingsV1 draft) => current with
+    {
+        Preferences = current.Preferences with
+        {
+            TrayAction = draft.DefaultTrayAction,
+            DetailedLogging = draft.Diagnostics == DiagnosticPreference.Verbose
+        }
+    };
 
     private bool CanArrange() => !IsBusy && _request is not null && Preview?.Status == LayoutStatus.Ready;
 
@@ -556,6 +576,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var assignment = match.Status switch
             {
                 MonitorMatchStatus.Resolved => DisplayLabel(match.Candidates[0]),
+                MonitorMatchStatus.Unavailable => $"Unavailable ({match.UnavailableReason})",
                 MonitorMatchStatus.Ambiguous => $"Ambiguous ({string.Join(", ", match.Candidates.Select(DisplayLabel))})",
                 _ => "Needs assignment"
             };

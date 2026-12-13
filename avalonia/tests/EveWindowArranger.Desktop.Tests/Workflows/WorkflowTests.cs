@@ -99,8 +99,8 @@ public sealed class WorkflowTests
         await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
         var stored = await new JsonSettingsStore().LoadAsync(fixture.Root, TestContext.Current.CancellationToken);
         Assert.Equal(SettingsStatus.Valid, stored.Status);
-        Assert.Equal("reviewed.exe", stored.Settings!.Game.Executable);
-        Assert.Equal(TrayAction.ArrangeNew, stored.Settings.DefaultTrayAction);
+        Assert.Null(stored.Settings!.Monitors);
+        Assert.Equal(TrayAction.ArrangeNew, stored.Settings.Preferences.TrayAction);
         Assert.Equal(0, fixture.Engine.Starts);
     }
 
@@ -390,10 +390,10 @@ public sealed class WorkflowTests
     private sealed class FixtureBindings(FitFindingKind? finding) : IMonitorBindingResolver
     {
         public System.Collections.Immutable.ImmutableArray<MonitorMatchResult> Resolve(
-            System.Collections.Immutable.ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+            System.Collections.Immutable.ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot) =>
             [.. bindings.Select(binding => Match(binding, snapshot))];
 
-        private MonitorMatchResult Match(MonitorBinding binding, DisplaySnapshot snapshot)
+        private MonitorMatchResult Match(EvidenceBinding binding, DisplaySnapshot snapshot)
         {
             if (binding.Id == "m1")
                 return new(binding.Id, MonitorMatchStatus.Resolved, [Left]);

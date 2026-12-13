@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Ready for review; implementation not authorized.** This is the sole execution
+**Implementation approved December 13, 2026; R3 in progress.** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
@@ -68,20 +68,48 @@ Complete in order. Add tests alongside each change. Keep any transitional
 construction adapters internal and short-lived; do not merge an intermediate
 schema or partial consumer cutover. Check off only with evidence.
 
-- [ ] **R1 — Establish the baseline.** Record reviewed commit, status, SDK,
+- [x] **R1 — Establish the baseline.** Record reviewed commit, status, SDK,
   locked build and existing failures/skips. Trace both launch paths through
   `WorkflowViewModel`, shell host, store, engine and backends. Inventory old
   constructors, AXAML bindings, generated commands, test data and tool selectors.
   Classify display reads as startup, independent UI refresh or command. Add
   counting/throw-on-second-read providers and effect spies in TestSupport.
   Preserve existing baseline cases; distinguish opt-in skips from failures.
-- [ ] **R2 — Define saved and observed surfaces.** In `Displays.cs` introduce
+  - Lead baseline: clean `08044a7` matched remote main, local SDK 10.0.405,
+    locked solution build clean. Contracts 57, Headless 35, Windows 47 passed;
+    zero failures. TRX individual results confirm two opt-in Windows skips
+    (native fixture movement and active desktop discovery).
+  - Lead added a configurable display read limit and ordered effect records
+    to TestSupport. Contracts: 58 passed, zero failures or skips after edits
+    (`contracts-16b58c2fca0d41538b29dc744547452e`). This verifies the spies,
+    not the R6 command acquisition guarantee.
+  - Muse Ember 1.1 Max, Grok Build Cloud, read-only inventory at `08044a7`
+    (agent `bc-475e8ac3-a507-5d7f-b57a-77fe15495f6a`), reconciled by lead.
+    Fixture and private compositions read at startup. Refresh/Identify and
+    polling are independent UI reads; preview consumes supplied data. R6 removes
+    Arrange's VM refresh and rereads in both placement paths and both Windows
+    backends. Keep PrepareAsync as sole admitted-command capture. Correction:
+    WindowsDisplaySource reads observations BEFORE returning an unchanged
+    cached object. Count source calls, not object changes or native retries.
+  - R5/R7 must also adapt the `--data-root` Foundation sample. R7 cuts over
+    both views, shell hosts, generated commands, S09, scripted store and
+    CheckWorkflowUi saved-file assertion. Preserve fixture eligibility, fixed
+    EVE guards, independent client count, diagnostics and fixture evidence.
+    No startup load, shortcut migration or allocator changes. R2 separates
+    diagnostic device names from saved bounds; Phase 2 owns native grouping.
+- [x] **R2 — Define saved and observed surfaces.** In `Displays.cs` introduce
   the binding key/bounds and typed availability and reason. Keep evidence
   separate. Validate positive geometry, units, revision, unique IDs and match
   cardinality. Adapt `WindowsDisplaySource`, `WindowsMonitorBindingResolver`
   and scripted providers to carry the shapes; do not infer native confirmation
   or implement Phase 2 matching here. Test injected match facts, disabled versus
   required uncertainty and exact-return examples (R2-03/04).
+  - Lead only, local Windows: keep the typed surface and binding changes together.
+    Separated saved bounds from temporary evidence bindings, validated injected
+    matches and propagated uncertainty. TRX: Contracts 61, Windows 48 (same
+    two opt-in skips), Headless 35 passed, zero failures. Default dispatch,
+    explicit disabled filtering and ordering remain R4. Phase 2 supplies native
+    numbers and mapping; no topology confirmation inferred from coincidence.
 - [ ] **R3 — Implement schema 2.** Introduce the closed preset vocabulary and
   immutable settings records. Implement envelope-first parsing, strict writes,
   field-level entry errors and typed load results in `SettingsJson` and the
@@ -89,6 +117,19 @@ schema or partial consumer cutover. Check off only with evidence.
   including omitted vs empty, disabled entries, missing X vs zero, invalid count,
   corrupt document, unsupported versions and explicit cleared shortcuts. Never
   auto-save a repair candidate. Keep existing isolated storage functional.
+  - Lead implemented the schema 2 codec, guarded store and interim panel
+    preference adapter. R7 still removes the in-memory old draft/import types
+    and changes the UI evidence selector. No production recovery or migration.
+  - `./avalonia/tools/Test.ps1 -Suite` results (individual TRX outcomes):
+    Contracts 78 (`contracts-c083ee8fc1fb497589de1f7269fb5213`), Headless 35
+    (`headless-48e6929f6f0a45e1a21f7dd4263edb1e`), Windows 48
+    (`windows-060d9d815f8f4167a3dbc2beff0bf643`) passed, zero failures.
+    Native fixture movement and active desktop discovery skipped (opt-in).
+    Initial sandbox run stopped before tests; rerun with package access passed.
+  - Await independent higher-reasoning review before R4. Challenge ambiguous
+    collections, unsupported envelopes, selective repair, explicit disabled
+    intent, shortcut equality and protected-file writes. Phase 5 owns atomic
+    recovery and coordination of competing writes.
 - [ ] **R4 — Establish layout validation.** Separate effective selections from
   saved intent. Consume supplied match results; exclude Missing before target
   checks, reject required conflicts or empty selection. Add ordered slot keys,

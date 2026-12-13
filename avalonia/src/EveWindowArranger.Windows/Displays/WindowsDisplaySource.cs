@@ -128,7 +128,8 @@ public sealed class WindowsDisplaySource : IDisplaySource
         observed.Any(entry => !previous.TryGetValue(entry.Key, out var old) ||
             old.Bounds != entry.Value.Bounds || old.WorkArea != entry.Value.WorkArea ||
             old.ActivePixels != entry.Value.ActivePixels || old.UiScale != entry.Value.UiScale ||
-            old.IsPrimary != entry.Value.IsPrimary || old.Identity != entry.Value.Identity);
+            old.IsPrimary != entry.Value.IsPrimary || old.Identity != entry.Value.Identity ||
+            old.Number != entry.Value.Number || old.UnavailableReason != entry.Value.UnavailableReason);
 
     private void PublishChanges()
     {

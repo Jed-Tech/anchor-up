@@ -8,6 +8,20 @@ namespace EveWindowArranger.Core.Tests.Contracts;
 public sealed class ConsumerTests
 {
     [Fact]
+    public async Task DisplayReadLimitCountsRejectedReadsButNotPublications()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var provider = new ScriptedDisplays(S01, []) { ReadLimit = 1 };
+        Assert.Equal(S01, await provider.GetSnapshotAsync(token));
+        provider.Publish(S06);
+        Assert.Equal(1, provider.Reads);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.GetSnapshotAsync(token));
+        Assert.Equal(2, provider.Reads);
+        provider.ReadLimit = provider.Reads + 1;
+        Assert.Equal(S06, await provider.GetSnapshotAsync(token));
+    }
+
+    [Fact]
     public async Task A_ReadsDisplaysAndGetsAmbiguousBindingAndChangedRevision()
     {
         var provider = new ScriptedDisplays(S01, [S05]);
@@ -47,6 +61,8 @@ public sealed class ConsumerTests
         var stale = await backend.ActivateAsync(Client, context with { SnapshotRevision = 2 }, token);
         Assert.Equal(OperationStatus.Stale, stale.Status);
         Assert.Equal(2, provider.Operations);
+        Assert.Equal((nameof(IWindowBackend.MoveAsync), Client, context), provider.Effects[0]);
+        Assert.Equal((nameof(IWindowBackend.ActivateAsync), Client, context with { SnapshotRevision = 2 }), provider.Effects[1]);
 
         foreach (var scripted in new[] { S08Failed, S08Released, S08Completed })
         {
@@ -77,7 +93,7 @@ public sealed class ConsumerTests
     {
         var token = TestContext.Current.CancellationToken;
         const string root = "fixture-d";
-        var store = new ScriptedSettings(root, SettingsJson.Write(S09));
+        var store = new ScriptedSettings(root, SettingsJson.Write(AppSettingsV2.Default));
         Assert.Equal(SettingsStatus.Valid, (await ((ISettingsStore)store).LoadAsync(root, token)).Status);
 
         var fake = new ScriptedEngine(S08Completed, waitForCancel: true);

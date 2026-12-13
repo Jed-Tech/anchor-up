@@ -1,6 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace EveWindowArranger.Core.Contracts;
 
@@ -12,86 +10,64 @@ public sealed record ShortcutBinding(ShortcutAction Action, ShortcutModifiers Mo
 public enum TrayAction { OpenPanel, ArrangeAll, ArrangeNew }
 public enum DiagnosticPreference { Normal, Verbose }
 
-public sealed record AppSettingsV1(int SchemaVersion, LayoutDefinition Layout, ImmutableArray<MonitorBinding> MonitorBindings,
+public sealed record AppSettingsV1(int SchemaVersion, LayoutDefinition Layout, ImmutableArray<EvidenceBinding> MonitorBindings,
     GameMatch Game, ImmutableArray<ShortcutBinding> Shortcuts, TrayAction DefaultTrayAction, DiagnosticPreference Diagnostics);
 
-public enum SettingsStatus { Valid, Invalid, UnsupportedSchema, Unavailable }
-public sealed record SettingsResult(SettingsStatus Status, AppSettingsV1? Settings, ImmutableArray<string> Issues);
-public sealed record LegacyImportInput(string IniText, DisplaySnapshot Displays, ImmutableArray<MonitorBinding> MappingEvidence);
-public sealed record LegacyImportResult(SettingsResult Proposal, ImmutableArray<string> UnresolvedBindings,
+public enum SettingsStatus { Valid, Absent, RepairRequired, Invalid, UnsupportedSchema, Unavailable }
+public sealed record SettingsResult(SettingsStatus Status, AppSettingsV2? Settings, ImmutableArray<string> Issues);
+public sealed record ImportProposal(SettingsStatus Status, AppSettingsV1? Settings, ImmutableArray<string> Issues);
+public sealed record LegacyImportInput(string IniText, DisplaySnapshot Displays, ImmutableArray<EvidenceBinding> MappingEvidence);
+public sealed record LegacyImportResult(ImportProposal Proposal, ImmutableArray<string> UnresolvedBindings,
     ImmutableArray<string> UnresolvedShortcuts, ImmutableArray<string> Warnings);
 
-public static class SettingsJson
+public enum MonitorPreset
 {
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
-    };
+    Full = 1, HalvesUpDown, HalvesLeftRight, Corners, HorizontalTiles, VerticalTiles, DiagonalTiles, HalvesTiledLeftRight
+}
 
-    public static SettingsResult Read(string json)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != JsonValueKind.Object ||
-                !document.RootElement.TryGetProperty("schemaVersion", out var schema) ||
-                schema.ValueKind != JsonValueKind.Number || !schema.TryGetInt32(out var version))
-                return new(SettingsStatus.Invalid, null, ["A numeric schemaVersion is required."]);
-            if (version != 1)
-                return new(SettingsStatus.UnsupportedSchema, null, [$"Unsupported schema version {version}."]);
+public sealed record MonitorSettings(MonitorBinding Binding, bool Enabled, MonitorPreset Preset,
+    int WidthPx, int HeightPx, int Count = 4, DateOnly? MissingSinceUtc = null);
 
-            return Validate(document.RootElement.Deserialize<AppSettingsV1>(Options));
-        }
-        catch (Exception error) when (error is ArgumentException or JsonException)
-        {
-            return new(SettingsStatus.Invalid, null, [error.Message]);
-        }
+public sealed record ShortcutChord
+{
+    public ShortcutChord(ShortcutModifiers modifiers, string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        const ShortcutModifiers controlOrAlt = ShortcutModifiers.Control | ShortcutModifiers.Alt;
+        if ((modifiers & ~(controlOrAlt | ShortcutModifiers.Shift)) != 0)
+            throw new ArgumentException("Unsupported shortcut modifiers.", nameof(modifiers));
+        Key = key.ToUpperInvariant();
+        Modifiers = modifiers;
+        var function = Key.StartsWith('F') && int.TryParse(Key.AsSpan(1), out var number) &&
+            number is >= 1 and <= 24 && Key == $"F{number}";
+        var navigation = Key is "LEFT" or "RIGHT" or "UP" or "DOWN" or "HOME" or "END" or
+            "PAGEUP" or "PAGEDOWN" or "INSERT" or "DELETE" or "BACKSPACE" or "TAB" or "ENTER";
+        var typing = Key == "SPACE" || Key.Length == 1 && Key[0] is >= '!' and <= '~';
+        if (!function && !(navigation && modifiers != ShortcutModifiers.None) && !(typing && (modifiers & controlOrAlt) != 0))
+            throw new ArgumentException("Invalid shortcut key or missing modifier.", nameof(key));
     }
 
-    public static string Write(AppSettingsV1 settings)
-    {
-        var result = Validate(settings);
-        if (result.Status != SettingsStatus.Valid)
-            throw new ArgumentException(string.Join(" ", result.Issues), nameof(settings));
-        return JsonSerializer.Serialize(settings, Options);
-    }
+    public ShortcutModifiers Modifiers { get; }
+    public string Key { get; }
+}
 
-    private static SettingsResult Validate(AppSettingsV1? settings)
-    {
-        if (settings is null)
-            return new(SettingsStatus.Invalid, null, ["Settings are required."]);
-        if (settings.SchemaVersion != 1)
-            return new(SettingsStatus.UnsupportedSchema, null, [$"Unsupported schema version {settings.SchemaVersion}."]);
-        if (settings.Layout is null || settings.Game is null || string.IsNullOrWhiteSpace(settings.Game.Executable) ||
-            !Enum.IsDefined(settings.DefaultTrayAction) || !Enum.IsDefined(settings.Diagnostics) ||
-            settings.MonitorBindings.IsDefault || settings.Shortcuts.IsDefault)
-            return new(SettingsStatus.Invalid, null, ["Invalid layout, game match, preference, or collection."]);
+public sealed record AppPreferences(ShortcutChord? ArrangeAll, ShortcutChord? ArrangeNew,
+    TrayAction TrayAction, bool StartWithWindows, bool DetailedLogging)
+{
+    private const ShortcutModifiers DefaultModifiers = ShortcutModifiers.Control | ShortcutModifiers.Alt;
+    public static AppPreferences Default { get; } = new(new(DefaultModifiers, "A"), new(DefaultModifiers, "N"),
+        TrayAction.ArrangeAll, false, false);
+}
 
-        var bindings = new HashSet<string>(StringComparer.Ordinal);
-        if (settings.MonitorBindings.Any(binding => binding is null || string.IsNullOrWhiteSpace(binding.Id) ||
-                binding.Evidence is null || !bindings.Add(binding.Id)))
-            return new(SettingsStatus.Invalid, null, ["Monitor bindings must have unique IDs and evidence."]);
-
-        var missing = settings.Layout.Positions.Select(position => position.BindingId)
-            .Where(id => !bindings.Contains(id)).Distinct(StringComparer.Ordinal).ToImmutableArray();
-        if (!missing.IsEmpty)
-            return new(SettingsStatus.Invalid, null, [.. missing.Select(id => $"Unresolved monitor binding: {id}.")]);
-
-        const ShortcutModifiers supportedModifiers = ShortcutModifiers.Control | ShortcutModifiers.Alt |
-            ShortcutModifiers.Shift | ShortcutModifiers.Meta;
-        if (settings.Shortcuts.Any(binding => binding is null || !Enum.IsDefined(binding.Action) ||
-                (binding.Modifiers & ~supportedModifiers) != 0 || string.IsNullOrWhiteSpace(binding.Key)) ||
-            settings.Shortcuts.Select(binding => binding.Action).Distinct().Count() != settings.Shortcuts.Length)
-            return new(SettingsStatus.Invalid, null, ["Malformed or duplicate shortcut action."]);
-
-        return new(SettingsStatus.Valid, settings, []);
-    }
+public sealed record AppSettingsV2(ImmutableArray<MonitorSettings>? Monitors, AppPreferences Preferences)
+{
+    public static AppSettingsV2 Default { get; } = new(null, AppPreferences.Default);
 }
 
 public interface ISettingsStore
 {
     Task<SettingsResult> LoadAsync(string storageRoot, CancellationToken cancellationToken);
-    Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV1 settings, CancellationToken cancellationToken);
+    Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV2 settings, CancellationToken cancellationToken);
 }
 
 public interface ILegacySettingsImporter

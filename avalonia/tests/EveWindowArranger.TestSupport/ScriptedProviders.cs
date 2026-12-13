@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using EveWindowArranger.Core.Contracts;
 
@@ -13,14 +14,29 @@ public sealed class ScriptedDisplays(DisplaySnapshot snapshot, ImmutableArray<Mo
     : IDisplaySource, IMonitorBindingResolver
 {
     private event Action<DisplaySnapshot>? Changed;
-    public int Reads { get; private set; }
+    private int _reads;
+    public int Reads => Volatile.Read(ref _reads);
+    public int ReadLimit { get; set; } = int.MaxValue;
     public int Resolutions { get; private set; }
+    public ImmutableArray<MonitorMatchResult> ResolveSaved(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot supplied)
+    {
+        MonitorBinding.ValidateCollection(bindings);
+        Resolutions++;
+        return [.. bindings.Select(binding =>
+        {
+            var result = matches.Single(match => match.BindingId == binding.Id);
+            result.ValidateFor(binding, supplied);
+            return result;
+        })];
+    }
+
     public DisplaySnapshot Current { get; private set; } = snapshot;
 
     public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Reads++;
+        if (Interlocked.Increment(ref _reads) > ReadLimit)
+            throw new InvalidOperationException("Unexpected display acquisition beyond the scripted read limit.");
         return Task.FromResult(Current);
     }
 
@@ -38,7 +54,7 @@ public sealed class ScriptedDisplays(DisplaySnapshot snapshot, ImmutableArray<Mo
         Changed?.Invoke(next);
     }
 
-    public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot supplied)
+    public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot supplied)
     {
         Resolutions++;
         return [.. bindings.Select(binding =>
@@ -67,7 +83,9 @@ public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor w
 {
     private event Action<WindowEvent>? Changed;
     public int Reads { get; private set; }
-    public int Operations { get; private set; }
+    private readonly ConcurrentQueue<(string Method, WindowIdentity Identity, WindowOperationContext Context)> _effects = new();
+    public int Operations => _effects.Count;
+    public ImmutableArray<(string Method, WindowIdentity Identity, WindowOperationContext Context)> Effects => [.. _effects];
     public OperationStatus EffectStatus { get; init; } = OperationStatus.Succeeded;
 
     public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken cancellationToken)
@@ -97,14 +115,14 @@ public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor w
     }
 
     public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity, WindowOperationContext context,
-        CancellationToken cancellationToken) => Effect(identity, context, cancellationToken);
+        CancellationToken cancellationToken) => Effect(nameof(RestoreAsync), identity, context, cancellationToken);
 
     public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
         CancellationToken cancellationToken) =>
-        Effect(identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), cancellationToken);
+        Effect(nameof(MoveAsync), identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), cancellationToken);
 
     public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,
-        CancellationToken cancellationToken) => Effect(identity, context, cancellationToken);
+        CancellationToken cancellationToken) => Effect(nameof(ActivateAsync), identity, context, cancellationToken);
 
     public IDisposable Subscribe(Action<WindowEvent> onEvent)
     {
@@ -114,11 +132,11 @@ public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor w
 
     public void Publish(WindowEvent observation) => Changed?.Invoke(observation);
 
-    private Task<OperationResult<WindowObservation>> Effect(WindowIdentity identity, WindowOperationContext context,
+    private Task<OperationResult<WindowObservation>> Effect(string method, WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Operations++;
+        _effects.Enqueue((method, identity, context));
         return Observe(identity, context, EffectStatus);
     }
 
@@ -196,12 +214,11 @@ public sealed class ScriptedEngine(BatchOutcome completion, bool waitForCancel =
     }
 }
 
-public sealed class ScriptedSettings(string root, string json) : ISettingsStore, ILegacySettingsImporter
+public sealed class ScriptedSettings(string root, string json) : ISettingsStore
 {
     private string _json = json;
     public int Loads { get; private set; }
     public int Saves { get; private set; }
-    public int Proposals { get; private set; }
 
     public Task<SettingsResult> LoadAsync(string storageRoot, CancellationToken cancellationToken)
     {
@@ -210,20 +227,12 @@ public sealed class ScriptedSettings(string root, string json) : ISettingsStore,
         return Task.FromResult(SettingsJson.Read(_json));
     }
 
-    public Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV1 settings, CancellationToken cancellationToken)
+    public Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV2 settings, CancellationToken cancellationToken)
     {
         ValidateRoot(storageRoot, cancellationToken);
         Saves++;
         _json = SettingsJson.Write(settings);
         return Task.FromResult(SettingsJson.Read(_json));
-    }
-
-    public Task<LegacyImportResult> ProposeAsync(LegacyImportInput input, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Proposals++;
-        return Task.FromResult(new LegacyImportResult(SettingsJson.Read(_json),
-            [.. input.MappingEvidence.Select(binding => binding.Id)], [], ["Scripted proposal only."]));
     }
 
     private void ValidateRoot(string storageRoot, CancellationToken cancellationToken)

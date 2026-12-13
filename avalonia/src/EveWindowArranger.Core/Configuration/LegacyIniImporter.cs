@@ -23,14 +23,14 @@ public sealed class LegacyIniImporter(IMonitorBindingResolver resolver) : ILegac
 
         var first = Read("Monitors/First");
         var second = Read("Monitors/Second");
-        ImmutableArray<MonitorBinding> bindings =
+        ImmutableArray<EvidenceBinding> bindings =
             [Binding("m1", first, input.MappingEvidence), Binding("m2", second, input.MappingEvidence)];
         var named = bindings.Where(binding => binding.Evidence.LegacyDeviceName is not null).ToImmutableArray();
         var matches = named.IsEmpty ? [] : resolver.Resolve(named, input.Displays);
         cancellationToken.ThrowIfCancellationRequested();
 
         var unresolved = ImmutableArray.CreateBuilder<string>();
-        var reviewedBindings = ImmutableArray.CreateBuilder<MonitorBinding>();
+        var reviewedBindings = ImmutableArray.CreateBuilder<EvidenceBinding>();
         foreach (var binding in bindings)
         {
             var match = matches.SingleOrDefault(candidate => candidate.BindingId == binding.Id);
@@ -80,8 +80,8 @@ public sealed class LegacyIniImporter(IMonitorBindingResolver resolver) : ILegac
             [.. shortcuts], defaultAction == "new" ? TrayAction.ArrangeNew : TrayAction.ArrangeAll,
             diagnostics == "1" ? DiagnosticPreference.Verbose : DiagnosticPreference.Normal);
         var proposal = string.IsNullOrWhiteSpace(settings.Game.Executable)
-            ? new SettingsResult(SettingsStatus.Invalid, null, ["The legacy game executable is blank."])
-            : new SettingsResult(SettingsStatus.Valid, settings, []);
+            ? new ImportProposal(SettingsStatus.Invalid, null, ["The legacy game executable is blank."])
+            : new ImportProposal(SettingsStatus.Valid, settings, []);
 
         return Task.FromResult(new LegacyImportResult(proposal, unresolved.ToImmutable(),
             unresolvedShortcuts.ToImmutable(), warnings.ToImmutable()));
@@ -105,7 +105,7 @@ public sealed class LegacyIniImporter(IMonitorBindingResolver resolver) : ILegac
         _ => "No display matches."
     };
 
-    private static MonitorBinding Binding(string id, string name, ImmutableArray<MonitorBinding> evidence)
+    private static EvidenceBinding Binding(string id, string name, ImmutableArray<EvidenceBinding> evidence)
     {
         if (name.Length == 0)
             return new(id, new());

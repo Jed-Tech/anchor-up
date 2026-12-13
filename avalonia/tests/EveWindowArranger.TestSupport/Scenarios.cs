@@ -41,7 +41,7 @@ public static class Scenarios
         Display(Left, -2560, 0, 2560, 1440, 1400, 1.5, false),
         Display(Right, 0, 0, 1920, 1080, 1040, 1, true)
     ]);
-    public static readonly MonitorBinding SameModel = new("same", new(Manufacturer: "Fixture", Product: "Twin"));
+    public static readonly EvidenceBinding SameModel = new("same", new(Manufacturer: "Fixture", Product: "Twin"));
     public static readonly MonitorMatchResult S05 = new("same", MonitorMatchStatus.Ambiguous, [Left, Right]);
 
     public static readonly DisplaySnapshot S06 = new(2, [S01.RequireDisplay(Left)]);

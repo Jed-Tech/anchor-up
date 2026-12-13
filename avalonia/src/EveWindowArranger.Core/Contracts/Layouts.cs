@@ -81,6 +81,9 @@ public sealed record LayoutRequest
 
         foreach (var candidate in matches.SelectMany(match => match.Candidates))
             displays.RequireDisplay(candidate);
+        foreach (var match in matches.Where(match => match.Candidates.Length == 1))
+            if (displays.RequireDisplay(match.Candidates[0]).UnavailableReason != match.UnavailableReason)
+                throw new ArgumentException("Surface availability does not match the supplied snapshot.");
         foreach (var constraint in constraints)
         {
             var display = displays.RequireDisplay(constraint.Display);

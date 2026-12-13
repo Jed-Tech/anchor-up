@@ -8,6 +8,62 @@ namespace EveWindowArranger.Core.Tests.Contracts;
 public sealed class ContractTests
 {
     [Fact]
+    public void SavedBindingsRejectDegenerateBoundsAndCollectionConflicts()
+    {
+        var bounds = S03.RequireDisplay(Left).Bounds;
+        var saved = new MonitorBinding("A", bounds);
+        Assert.Throws<ArgumentException>(() => new MonitorBinding(" ", bounds));
+        Assert.Throws<ArgumentException>(() => new MonitorBinding("A", default));
+        Assert.Throws<ArgumentException>(() => new MonitorBinding("A", new(0, 0, 1, 0, Pixels)));
+        Assert.Throws<ArgumentException>(() => MonitorBinding.ValidateCollection([saved, new("B", bounds)]));
+        Assert.Throws<ArgumentException>(() => MonitorBinding.ValidateCollection([saved, new("A", S01.Displays[0].Bounds)]));
+        var points = new DesktopRect(-1.75, 0, 22.5, 17.25, CoordinateSpace.MacDesktopPoints);
+        Assert.Equal(points, new MonitorBinding("B", points).Bounds);
+    }
+
+    [Fact]
+    public void SuppliedFactsRequireExactBoundsButNotWorkAreaOrHardware()
+    {
+        var binding = new MonitorBinding("B", S01.RequireDisplay(Right).Bounds);
+        var missing = new ScriptedDisplays(S06, [new("B", MonitorMatchStatus.Missing, [])]);
+        Assert.Equal(MonitorMatchStatus.Missing, Assert.Single(missing.ResolveSaved([binding], S06)).Status);
+        var returned = new DisplayId("reconnected");
+        var display = new DisplayDescriptor(returned, new(), binding.Bounds, new(1920, 40, 1920, 1000, Pixels),
+            new(1920, 1080), 1.5, false, number: 3);
+        var snapshot = new DisplaySnapshot(3, [display]);
+        Assert.Throws<ArgumentException>(() => missing.ResolveSaved([binding], snapshot));
+        var resolved = new ScriptedDisplays(snapshot, [new("B", MonitorMatchStatus.Resolved, [returned])]);
+        Assert.Equal(returned, Assert.Single(resolved.ResolveSaved([binding], snapshot)).ResolvedDisplay);
+        var coincident = new DisplaySnapshot(4, [display, S01.RequireDisplay(Right)]);
+        Assert.Throws<ArgumentException>(() => resolved.ResolveSaved([binding], coincident));
+        new MonitorMatchResult("B", MonitorMatchStatus.Ambiguous, [Right, returned]).ValidateFor(binding, coincident);
+    }
+
+    [Fact]
+    public void UncertainSurfaceBlocksOnlyRequiredSelections()
+    {
+        const SurfaceUnavailableReason reason = SurfaceUnavailableReason.UncertainMapping;
+        var right = S01.RequireDisplay(Right);
+        var uncertain = new DisplayDescriptor(Right, new(), right.Bounds, right.WorkArea, right.ActivePixels,
+            1, false, unavailableReason: reason);
+        var snapshot = new DisplaySnapshot(1, [S01.RequireDisplay(Left), uncertain]);
+        var binding = new MonitorBinding("m2", right.Bounds);
+        var blocked = new MonitorMatchResult("m2", MonitorMatchStatus.Unavailable, [Right], reason);
+        blocked.ValidateFor(binding, snapshot);
+        Assert.Null(blocked.ResolvedDisplay);
+        Assert.Throws<ArgumentException>(() => new MonitorMatchResult("m2", MonitorMatchStatus.Unavailable, [Right]));
+        Assert.Throws<ArgumentException>(() => new MonitorMatchResult("m2", MonitorMatchStatus.Unavailable, [], reason));
+        Assert.Throws<ArgumentException>(() => new MonitorMatchResult("m2", MonitorMatchStatus.Resolved, [Right], reason));
+        Assert.Throws<ArgumentException>(() => new LayoutRequest(Compatibility, snapshot,
+            [S02.Matches[0], new("m2", MonitorMatchStatus.Resolved, [Right])], []));
+        var resolver = new Core.Layouts.MoveOnlyLayoutResolver();
+        var required = new LayoutRequest(Compatibility, snapshot, [S02.Matches[0], blocked], []);
+        Assert.NotEqual(LayoutStatus.Ready, resolver.Resolve(required).Status);
+        var leftOnly = new LayoutRequest(S02.Definition, snapshot, S02.Matches, []);
+        Assert.Equal(LayoutStatus.Ready, resolver.Resolve(leftOnly).Status);
+    }
+
+    [Fact]
     public void SharedGeometryPreservesUnitsOrderAndWorkAreas()
     {
         Assert.Equal(2, S01.Displays.Length);
@@ -70,13 +126,11 @@ public sealed class ContractTests
     [Fact]
     public void SettingsRoundTripAndReportInvalidData()
     {
-        var json = SettingsJson.Write(S09);
+        var json = SettingsJson.Write(AppSettingsV2.Default);
         var restored = SettingsJson.Read(json);
         Assert.Equal(SettingsStatus.Valid, restored.Status);
-        Assert.Equal(json, SettingsJson.Write(restored.Settings!));
-        Assert.Equal(SettingsStatus.UnsupportedSchema, SettingsJson.Read("""{"schemaVersion":2}""").Status);
-        Assert.Equal(SettingsStatus.Invalid, SettingsJson.Read(json.Replace("\"width\":0.5", "\"width\":1.5")).Status);
-        var unresolved = json.Replace("\"bindingId\":\"m1\"", "\"bindingId\":\"missing\"");
-        Assert.Contains("Unresolved monitor binding: missing.", SettingsJson.Read(unresolved).Issues);
+        Assert.Equal(AppSettingsV2.Default, restored.Settings);
+        Assert.DoesNotContain("monitors", json);
+        Assert.Equal(SettingsStatus.Invalid, SettingsJson.Read("{}").Status);
     }
 }
