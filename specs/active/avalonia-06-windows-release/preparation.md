@@ -107,7 +107,7 @@ macOS for the private first build. The public release gates below still apply.
 | Windows 11 x64 | Final-package validation needs an available Windows 11 environment. |
 | Display configurations | Two 1920 × 1080 displays at 100% were observed. Mixed-scale coordinates have fixture coverage. Mixed-DPI hardware, portrait, hot-plug and broader work-area cases remain open for the release claim. |
 | Real EVE | Fixture evidence covers placement mechanics. EVE sizing, manual adjustments and foreground invocation need separately authorized checks. |
-| Shell and settings | Final-package checks still need approved production storage, migration, tray, shortcuts, restart and legacy-controller coexistence behavior. |
+| Shell and settings | Verify the [Phase 5 decisions](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions) in the final package: isolated production-equivalent storage and recovery, startup, activation, tray, shortcuts, exit, notifications and log privacy. |
 
 Decide the first distribution format, runtime packaging, application license
 and signing expectation. Use those decisions to finalize the release spec and

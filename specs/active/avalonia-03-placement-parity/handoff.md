@@ -1,6 +1,6 @@
 # Lane B implementation handoff
 
-[Spec](avalonia-03-placement-parity_spec.md) | [Plan](plan.md) | [Wave coordination](../../AVALONIA-WAVE-1.md)
+[Spec](avalonia-03-placement-parity_spec.md) | [Plan](plan.md) | [Sequential roadmap](../../AVALONIA-ROADMAP.md)
 
 ## Ownership and inputs
 
@@ -15,9 +15,7 @@ state. C supplies geometry and D sends explicit requests.
 ## Next checkpoint
 
 The sequential reference and controller runs are historical evidence. B1 is
-underway. Coordinate request policy,
-anchor and adjusted fit with C, settings and outcomes with D, and backend
-capabilities and wiring with the coordinator. Keep private builds move-only.
+input to Revision 2. Resume engine work after Phase 4 merges. Keep private builds move-only.
 Use A's real snapshots for native parity. Reserve the desktop separately from
 live EVE authorization; neither is implied by approval to implement.
 
@@ -26,8 +24,9 @@ live EVE authorization; neither is implied by approval to implement.
 
 Jeff authorized Phase 3 to coordinate this request. Bundle it with the
 [Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
-and Phase 4–5 requests at the [wave checkpoint](../../AVALONIA-WAVE-1.md).
-No separate Phase 3 revision or settings migration. Consumer agreement pending.
+and [Phase 4](../avalonia-04-adaptive-layouts/integration-request.md) and
+[Phase 5](../avalonia-05-workflows-settings/integration-request.md) at the
+[single checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
 
 The current resolver requires a minimum before discovery and `LayoutResolution`
 rejects Ready targets with Unknown constraints. `IWindowBackend` cannot request
@@ -35,15 +34,14 @@ direct stack order or read it back. Request one coordinated revision as follows:
 
 | Consumers | Proposed contract | Consumer check |
 | --- | --- | --- |
-| Discovery, layout, engine | Resolve available surfaces once against the fresh command snapshot. Saved desktop bounds are restoration intent, not the work area or a persistent runtime ID. Treat reliably mapped mirrors as one surface. | Contracts and Windows: reject unavailable, ambiguous, missing and stale targets at startup; exercise negative origins and mirror groups. Verify a single acquisition across all layers. |
-| Settings, workflow, layout, engine | Carry an optional resizable request policy from settings to `LayoutRequest`. Default missing settings to 640 x 480 physical visible pixels on this path. Reject lower values per axis. Absence of the policy on legacy requests retains existing semantics. | Headless: old settings load, raised width and height round-trip independently, reset works, preview needs no probe. |
-| Layout resolver, `LayoutResolution`, engine | Allow Ready with unknown minimum only for an explicit valid resizable policy and current display context. Keep unsupported, stale and conflicting evidence blocked. Return the anchor per axis with the target; use the same anchor math for floor expansion and measured enlargement. | Contracts: distinguish unknown with/without policy, known fixtures and MoveOnly. Check right/bottom anchoring, overflow, disallowed overlap between distinct slots and intentional RepeatAndStack. |
+| Discovery, layout, engine | One fresh snapshot. Resolve exact desktop bounds and units, group reliable mirrors, omit Missing before validation. | Verify reserved order, negative origins and single acquisition. Block empty, unavailable required, ambiguous or stale targets. |
+| Settings, workflow, layout, engine | Carry per-monitor requested pixel sizes and an explicit resizable policy. The 640 x 480 physical floor is fixed, not a preference. | Check natural vs manual sizes, no preview probe and committed changes per 4.8g. |
+| Layout resolver, `LayoutResolution`, engine | Allow Ready with unknown minimum only for valid resizable intent and current context. Block unsupported, stale and conflicting evidence. Share anchors for requests and correction. | Test fixture and MoveOnly separation, right/bottom anchors, intentional overlap, permitted overhang and rejected invisible anchors. |
 | Engine, fixture and EVE backends | Add an opt-in batch capability separate from `IMoveOnlyWindowBackend`. Support nonactivating resize/move without Z changes, position-only correction guarded by expected source frame, band-preserving restack by ordered identities and fresh observation of order, bands and foreground. Bind operations to current identity and display revision. | Windows: reject stale or released members before effects, detect accepted but ineffective operations, verify stack again after activation. Private move-only runs never call this capability. |
 | Engine, progress and result UI | Keep `WindowResult.Intended` and `Observed` distinct; expose the adjusted verification target separately when changed. Preserve per-client status, attempts and reason, with no batch success on failed fit, stack or focus. | Contracts and Headless: show a corrected success and a mixed failure without losing reservations or hiding successful moves. |
 
-Coordinator to confirm the shared revision and run affected consumer checks;
-C to confirm anchor representation and fit handling; D to confirm settings
-compatibility and outcome display. No change to overlap defaults is requested.
+Verify shared shapes at Revision 2, actual native behavior in Phase 3 and
+application outcomes in Phase 5.
 
 ## Acceptance and decisions
 
@@ -76,6 +74,6 @@ compatibility and outcome display. No change to overlap defaults is requested.
 - Keep fixture effects restricted to the allowlisted run ID, PID, process start
   and window token. Measure final state independently of backend returns.
 - 3.4: No minimum detection or caching. Coordinate the 640 x 480 visible physical
-  pixel floor and anchor handling with C. D exposes independent increases only,
-  reset to defaults and fit failures. B measures each
+  pixel floor and anchor handling with C. D exposes Window Size and results.
+  B measures each
   result and corrects position without resizing after confirmed enlargement.

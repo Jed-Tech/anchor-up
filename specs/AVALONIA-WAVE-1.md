@@ -1,5 +1,8 @@
 # Avalonia wave 1 coordination
 
+> Historical evidence only. The [sequential roadmap](AVALONIA-ROADMAP.md)
+> supersedes the wave schedule, ownership, open decisions and proposed next steps.
+
 [Roadmap](AVALONIA-ROADMAP.md) · [Phase 1 handoff](completed/avalonia-01-foundation/handoff.md) · [Contract revision 1](completed/avalonia-01-foundation/contracts.md)
 
 ## Lane readiness

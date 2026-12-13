@@ -6,16 +6,16 @@ specs for implementation details and release criteria.
 
 ## Now
 
-- Complete the Avalonia Windows application, including monitor discovery,
-  placement, adaptive layouts, and application workflows.
-- Integrate and validate those capabilities for the first Windows release.
+- Review the shared Contract Revision 2 checkpoint for Anchor Up.
 
 ## Next
 
--
+- Implement and verify Revision 2, then monitor discovery (2), layouts (4),
+  placement (3), workflows (5) and Windows release validation (6), in order.
 
 ## Later
 
+- Consider an ordered-list alternative to the Windows monitor diagram.
 - Add percentage-based Window Size alongside per-monitor pixel sizing.
 - Develop and release the macOS backend after the Windows release and access to
   Mac and EVE validation.

@@ -2,8 +2,8 @@
 
 ## Summary
 
-Phase 3 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane B after
-phase 1, alongside monitor discovery, pure layout development, and the UI. Reduce
+Phase 3 of the [sequential roadmap](../../AVALONIA-ROADMAP.md) follows the
+merged Phase 2 discovery and Phase 4 geometry implementations. Reduce
 placement time without sacrificing verified final geometry, stacking or focus.
 Engine parity requires phase 2 integration; application parity follows in phase 5.
 
@@ -16,8 +16,8 @@ clients incorrectly.
 
 ## Scope
 
-- Discover eligible EVE windows using executable/class/style checks and optional
-  installation-path filtering; exclude launchers, hidden windows, and tool windows.
+- Use the same built-in EVE executable/class/style eligibility for counts and
+  arrangement (5.6d); exclude launchers, hidden windows and tool windows.
 - Preserve process creation identity and window lifecycle handling to avoid stale
   handles targeting unrelated windows.
 - Reproduce the current two-monitor/four-position example through a model that
@@ -55,8 +55,7 @@ clients incorrectly.
 
 ## Constraints
 
-- Start from revision-1 snapshots and explicitly resolved targets. Keep shared
-  contracts, composition, project files, scenarios, and legacy sources coordinator-owned.
+- Consume Revision 2 snapshots and Phase 4 anchors. Keep private MoveOnly separate.
 - Unit tests may exercise native decision logic through a scripted fixture adapter.
   Moving, activating, or stacking real windows requires a coordinator-reserved slot.
 
@@ -72,13 +71,17 @@ clients incorrectly.
   bounds, observed foreground and stacking, and topmost preservation.
 - Valid resizable requests respect the independent physical floors at every DPI.
   Unknown game minima do not block placement. Confirmed enlargement preserves
-  size and anchor; ignored requests, overflow and forbidden overlap cannot pass.
+  size and anchor. Ignored requests or invisible anchors fail; overlap and
+  non-anchored overhang alone do not fail the resizable preset path.
+- Verify saved-edit scope per Phase 4.8g: reset affected monitors for a size or
+  same-capacity preset edit, all for capacity, priority or enabled-set changes,
+  none for preference edits. No movement until an explicit command.
 - Out-of-order completion does not change reservations or final focus. Success
   requires all final frames, stack bands, order and foreground to pass together.
   Partial failure remains visible even when some clients have already moved.
 - Isolated Contracts and Windows suites run with SDK 10.0.405. Native parity also
   requires independent desktop measurements, real Lane A snapshots, and separate EVE evidence.
-- Benchmark verified completion against the legacy 4,359 ms seven-client run:
+- Benchmark verified completion against the recorded 4,359 ms seven-client run:
   target at least 50% less elapsed time (2,179.5 ms or less) across comparable
   repeated runs starting off target. Sub-second completion is a stretch goal.
   Record time to visible placement separately; dispatch alone is not completion.
@@ -104,8 +107,8 @@ clients incorrectly.
 - Reject invalid targets before applying the request floor. For valid sizes,
   enforce at least 640 px wide and 480 px high independently in visible-frame
   physical pixels, before outer-frame conversion. Do not scale the floor by DPI.
-  Advanced settings may raise either minimum, never lower it below its floor.
-  Restore defaults resets both to 640 x 480. This is a request policy, not a
+  The floor is fixed. Users edit per-monitor Window Size, not minima. The
+  1040 x 739 natural-size preference (5.1l) is not a manual floor or a
   prediction of EVE's minimum. An unknown EVE minimum alone does not block a
   valid request. Keep explicit fixture constraints separate.
 - 3.3: Separate engine acceptance from application acceptance. Phase 3 can use
@@ -118,18 +121,24 @@ clients incorrectly.
 - 3.4: Request the intended layout subject to the floor. Do not poll, predict,
   calibrate or cache EVE minima. Observe each client's settled visible frame.
   When EVE enforces a larger size, preserve that size and correct position only
-  to maintain the assigned anchor. Verify the adjusted target, work area and
-  overlap policy. Report incompatible results even if discovered after dispatch.
+  to maintain the assigned anchor. Verify adjusted geometry and anchor visibility
+  per Phase 4.7a. Report incompatible results even if discovered after dispatch.
   An accepted request or unchanged frame alone does not prove clamping. Preserve
   manual release, cancellation and final stack/focus checks.
 
 - 3.5: Resolve and verify the batch against one fresh display snapshot taken at
-  the start of each All/New command. If acquisition fails or required surfaces
-  cannot resolve, report failure before moving any window. Do not reread or
+  the start of each All/New command. Skip Missing before target validation per
+  5.7c; keep remaining relative order. Failed acquisition, stale inputs, ambiguous
+  or unavailable required surfaces or no eligible targets block all effects.
+  Never substitute defaults for saved intent. Do not reread or
   watch displays for placement during the batch. A change alone does not abort,
   replan or roll back the batch. Retain live identity, manual release and
   cancellation guards and verify actual geometry, stacking and focus. Report
   failures and leave retry to the user; the next command takes a new snapshot.
+- 3.5a (Phase 5.7g, Q46): Between commands, preserve assignment history across
+  disconnect and exact return. Filter available slots for new clients without
+  resetting existing assignments or moving previously arranged clients back.
+  Keep saved-edit resets (4.8g) distinct from topology changes.
 
 ## Open Questions
 

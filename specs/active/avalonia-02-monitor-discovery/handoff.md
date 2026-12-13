@@ -1,5 +1,7 @@
 # Lane A handoff for SPAR planning
 
+> Original lane instructions are historical. Follow the [plan](plan.md) after Revision 2.
+
 [Draft spec](avalonia-02-monitor-discovery_spec.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 
 ## Ownership and inputs
@@ -35,9 +37,7 @@ stored by the consumer as binding intent.
 ## Acceptance and decisions
 
 The concrete shared-contract proposal and consumer acceptance checks are in the
-[integration request](integration-request.md). The coordinator will combine it
-with requests from phases 3–5 into Contract Revision 2 after Jeff finishes those
-phases; the existing seven phases remain unchanged.
+[integration request](integration-request.md) for Contract Revision 2.
 
 - Run the Windows suite for deterministic and read-only native checks. Report
   attached monitors, OS, scale and geometry cases observed. Phase 1 recorded two
@@ -46,18 +46,13 @@ phases; the existing seven phases remain unchanged.
   to B and D for integration.
 - Saved assignments should restore independently when a display's desktop
   position and resolution exactly match the saved values, regardless of physical
-  identity. Missing or ambiguous matches require explicit reassignment. A changed
-  desktop coordinate origin can prevent a match. The current resolver still has
-  automatic restoration disabled; implementation and any contract changes need
-  coordination with B and D. Legacy assignment migration is deferred until after
-  the first Windows release; see the [roadmap's Next item](../../roadmap.md).
+  identity. Preserve Missing for exact return and skip it before validation.
+  Ambiguous required matches block. Revision 1 does not restore automatically.
 - Present mirrored outputs as one selectable placement surface, subject to
   reliable mapping. Verify on real mirrored hardware; an affected surface whose
   mapping cannot be established reliably is unavailable with an explanation.
-- Phase 3 will decide how a running batch responds to topology changes while
-  revisiting batch sequencing and placement speed. Phase 2 supplies revisions
-  and read failures; the current stop-on-change behavior is a baseline, not a
-  newly approved product decision.
+- Phase 2 supplies revisions and failures. Phase 3.5 uses one fresh command
+  snapshot without mid-batch display reads or automatic replanning.
 - Revision 1 has no explicit topology capability status on a snapshot. If
   mirror policy requires a surfaced unavailable reason for a readable snapshot
   or a grouped physical-target representation, bring A, B and D to the
@@ -71,8 +66,8 @@ phases; the existing seven phases remain unchanged.
 a populated snapshot to an empty revision and retires its old IDs. Recovery
 publishes a new revision and IDs. An observed panel replacement on an existing
 route also retires the previous ID. Direct read errors propagate to the caller.
-Callbacks may run on the polling thread. Phase 3 will decide the batch response
-to a revision change, and D should marshal UI updates to its dispatcher.
+Callbacks may run on the polling thread. Phase 5 should marshal UI updates to
+its dispatcher independently of Phase 3's fixed command snapshot.
 
 Display Configuration supplies active source/target routes, monitor paths,
 friendly names, connector hints, and raw hexadecimal EDID model IDs when
@@ -86,8 +81,7 @@ during transitions. [Display Configuration query](https://learn.microsoft.com/en
 Clone routing with a valid geometry join yields desktop surface descriptors with
 physical identity omitted. Distinct source names on coincident surfaces also
 suppress identity. Inconsistent geometry and route observations fail the read.
-Automatic restoration stays disabled. The coordinator still owns application
-composition and coordination of the selected mirrored-surface policy.
+Automatic restoration was disabled in this Revision 1 observation.
 
 On Windows 10 build 19045, the opt-in suite read two BenQ GL2480 panels at
 1920 × 1080 and 100% scale. The primary was at `(0, 0)` and the secondary at

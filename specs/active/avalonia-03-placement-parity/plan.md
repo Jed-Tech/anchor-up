@@ -3,7 +3,7 @@
 ## Summary
 
 Build on the sequential reference and run-owned fixture evidence. Dispatch ready
-clients together and verify the finished arrangement. Target half the legacy
+clients together and verify the finished arrangement. Target half the recorded
 elapsed time on seven live clients. Native parity and performance remain unproven.
 
 ## Approach
@@ -16,9 +16,8 @@ Keep the private-build move-only path isolated from resize, restack and focus.
 
 ## Execution Constraints
 
-- Edit only the Lane B paths in [handoff](handoff.md). The coordinator owns
-  shared contracts, composition, build files, fixture runner, scenarios and legacy
-  sources. Stop at unresolved dependencies rather than inventing evidence or
+- Start after Phase 4 merges. Use the [handoff](handoff.md) for engine paths
+  and shared requirements. Stop at unresolved dependencies rather than inventing evidence or
   silently substituting move-only or sequential behavior.
 - Use scripted observations first. Reserve the desktop with the coordinator and
   hold `Local\EveWindowArranger.DesktopTests` from launch through cleanup.
@@ -40,16 +39,9 @@ Keep the private-build move-only path isolated from resize, restack and focus.
 
 ### Remaining work in order
 
-- [ ] B1. Agree interfaces with the coordinator, C and D before integration.
-  `LayoutResolution.Ready` and `AdaptiveLayoutResolver` currently require sizing
-  evidence or a supported mode. Represent request policy without labeling it a
-  measured minimum or using MoveOnly. Specify anchor, per-axis floors, fit rules,
-  adjusted bounds and partial outcomes. Agree guarded restack and independent
-  stack observation capabilities missing from `IWindowBackend`.
-  Baseline reviewed at `3fb76d8`; [shared change request](handoff.md#b1-shared-change-request-contract-revision-2)
-  coordinated with Phase 2's surface proposal. Jeff authorized coordination.
-  Decision 3.5 confirmed. Confirm C/D semantics before B2. Keep shared edits in the
-  single Contract Revision 2 checkpoint rather than shipping a competing revision.
+- [ ] B1. Verify the merged [shared request](handoff.md#b1-shared-change-request-contract-revision-2)
+  against real Phase 2 and 4 outputs before B2. Check guarded restack, observation,
+  unknown minima, anchors and distinct verification targets. Baseline: `3fb76d8`.
 - [ ] B2. Capture the matrix below in controlled-time Arrangement tests and
   scripted WindowControl tests using explicit targets. Preserve sequential
   expectations for session behavior, not intermediate activation order.
@@ -59,6 +51,11 @@ Keep the private-build move-only path isolated from resize, restack and focus.
   effects. Change the provider after dispatch: continue against the original
   snapshot, test both matching and mismatched final observations, and verify
   only a fresh explicit retry consumes the changed snapshot.
+  Cover Missing exclusion vs ambiguity, disable-all, saved-edit reset scope
+  (4.8g) and Q46: arrange four clients on two monitors using halves. Disconnect
+  the second, simulate OS relocation and add a fifth. Arrange new moves only
+  the fifth on the remaining monitor. After exact return, Arrange new with no
+  arrivals moves none; Arrange all redistributes all five across both monitors.
 - [ ] B3. Extend the run-scoped fixture adapter with nonactivating geometry
   that leaves Z order alone, position-only correction, direct ordering within
   bands and independent observations. Validate display context against the
@@ -77,9 +74,9 @@ Keep the private-build move-only path isolated from resize, restack and focus.
 - [ ] B5. Add a guarded resizable EVE adapter using the tested operations and
   live process/window identity checks. Demonstrate that `EveMoveOnlyBackend`
   remains move-only. Do not enable the new path in an existing build by default.
-- [ ] B6. Coordinate wiring with A's real snapshots, C's resolved anchors and
-  overlap rules, D's increased minima/reset and failure reporting. Verify the
-  coordinator-approved composition, including preview without minimum evidence.
+- [ ] B6. Wire Phase 2 snapshots and Phase 4 anchors into the engine. Verify
+  built-in eligibility, partial outcomes and no required minimum probe. Hand
+  Phase 5 testable commands and results without waiting for final views.
 - [ ] B7. Run reserved native fixtures, then separately authorized EVE parity,
   manual adjustment and benchmark checks. Record run IDs, failures and skips;
   leave unmet gates open. Hand Phase 5 the invocation matrix in decision 3.3.
@@ -93,7 +90,7 @@ call. Run affected suites once after edits. Keep desktop runs serial.
 | --- | --- |
 | Contracts (B2/B4) | S01/S06/S08, explicit All reset/New preservation, retry reservations, closure without gap fill, one batch, idle without fast polling. Reverse completion, slow/unready job, partial failure, cancellation before and after dispatch, release during correction and denied focus. |
 | Windows (B2/B3/B5) | Verify restore, frame conversion, stale topology, reused handles, ignored effects, mixed clamps, manual move/resize/minimize/maximize, topmost preservation and post-focus geometry/stack drift. Test six active seconds per client excluding queue time, four move attempts including corrections, two physical pixels per visible edge and 100 ms stability with controlled time in the owning suite. |
-| Headless (B6) | At multiple DPIs reject nonpositive sizes first; 639 x 600 becomes 640 x 600, 800 x 479 becomes 800 x 480 and 640 x 480 stays unchanged. Raise either floor, reject lower settings and reset both. Distinguish intentional repeated slots from forbidden overlap and report work-area overflow before or after dispatch. |
+| Contracts / Windows (B6) | At multiple DPIs reject nonpositive sizes first; 639 x 600 becomes 640 x 600, 800 x 479 becomes 800 x 480 and 640 x 480 stays unchanged. Allow overlap and non-anchored overhang; reject invisible anchors before dispatch or report observed violations after it. |
 | NativeFixtures / NativeAdaptiveFixtures (B7) | Independently measure run-owned windows with real Lane A snapshots, including two-monitor/four-position compatibility, mixed scaling where available, out-of-order settling, cancellation, destruction and cleanup. No effects after cancellation except already accepted requests completing. |
 | Live EVE (B7) | Repeat compatibility and mixed-size cases, verify manual release and all terminal outcomes independently. Record hardware/scaling and unsupported or unavailable cases separately. |
 

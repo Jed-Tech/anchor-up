@@ -1,9 +1,7 @@
 # Phase 2 display-surface integration request
 
-Status: the coordinator will bundle this request with shared-contract changes
-from phases 3–5 into a single Contract Revision 2 integration checkpoint after
-Jeff finishes those phases. Shared contracts and consumers have not yet been
-changed. The seven phase specs remain in place; this is not a new phase.
+Input to the [single Revision 2 checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
+The Phase 2 implementation follows its merge.
 
 ## Contract proposal
 
@@ -17,9 +15,8 @@ changed. The seven phase specs remain in place; this is not a new phase.
 - Resolve each saved binding against the current snapshot independently: zero
   matching surfaces is Missing, one is Resolved, and multiple are Ambiguous.
   Physical identity does not change the result. An assignment with no saved
-  bounds cannot automatically resolve; legacy-assignment migration is deferred
-  until after the first Windows release. Coordinate persisted schema/versioning
-  with Phase 5 rather than silently treating a missing value as a match.
+  bounds is invalid input, not an ordinary disconnected surface. See the
+  [Phase 5 state contract](../avalonia-05-workflows-settings/integration-request.md).
 - Represent mirrored outputs that share a reliably established desktop surface
   as one selectable surface. Where the surface mapping cannot be established,
   expose an unavailable reason to the consumer and prohibit selecting it for
@@ -29,7 +26,7 @@ changed. The seven phase specs remain in place; this is not a new phase.
 - Keep runtime display IDs scoped to a continuous attachment. A resolved ID is
   valid only against its snapshot; saved bounds are the restoration intent.
   Discovery continues reporting placement-affecting changes and read failures.
-  Phase 3 will decide the response during an active batch.
+  Phase 3.5 fixes the snapshot for the duration of a batch.
 
 ## Consumer work and acceptance
 
@@ -38,20 +35,18 @@ changed. The seven phase specs remain in place; this is not a new phase.
 - Phase 2: map native observations to placement surfaces, implement exact-bounds
   matching, and cover unique, missing, ambiguous, reordered, negative-origin and
   mirrored cases. Preserve identity evidence for diagnostics, not restoration.
-- Phase 3: consume resolved surface IDs and snapshots; decide batch behavior for
-  topology changes separately as part of its placement-speed review.
-- Phase 5: save selected bounds, restore each binding independently, and present
-  unresolved or unavailable surfaces for user action. Do not silently migrate
-  legacy assignments lacking bounds in this release.
+- Phase 3: skip Missing before target validation, not stale, ambiguous or
+  unavailable required surfaces. Block if no eligible target remains.
+- Phase 5: preserve absent entries and saved priority; compress visible order
+  only. Verify automatic exact return and explicit forget per 5.7c–f.
 - Verify affected Contracts, Windows and Headless suites with isolated state;
   exercise save/reload and resolution across consumers. Collect read-only native
   mirrored-hardware evidence in a coordinated desktop slot before Phase 2
   acceptance, distinguishing fixture coverage from observed hardware.
 
-## Independent Phase 2 work
+## Revision 1 baseline
 
-Continue read-only discovery and lane-owned fixtures where they do not require a
-shared contract change. Existing clone fixtures and native snapshot diagnostics
+Existing clone fixtures and native snapshot diagnostics
 can support the eventual hardware comparison. The current resolver still does
 not automatically restore assignments, and the existing snapshot does not expose
 an unavailable-surface reason; do not claim the integration is complete.

@@ -2,10 +2,8 @@
 
 ## Summary
 
-Phase 6 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Packaging and
-test-matrix preparation can start after phase 1 as capacity allows; release
-completion depends on real integration of phases 2-5. Status: initial Specify
-draft. Publishing is a separate explicit action.
+Phase 6 of the [sequential roadmap](../../AVALONIA-ROADMAP.md) follows the
+verified Phase 5 merge. Status: Specify draft. Publishing is a separate explicit action.
 
 See [Windows release preparation](preparation.md) for the local packaging
 rehearsal, dependency inventory and remaining validation matrix.
@@ -14,14 +12,14 @@ rehearsal, dependency inventory and remaining validation matrix.
 
 A working development build on one machine does not establish that recipients can
 run the app, restore settings, identify displays, or arrange real EVE clients on
-different hardware. Historical AutoHotkey results do not verify the new executable.
+different hardware. Private rehearsals do not verify the final executable.
 
 ## Scope
 
-- A reproducible Windows distribution with required runtime dependencies accounted
-  for and no dependency on an installed AutoHotkey interpreter.
+- A reproducible Windows distribution with required runtime dependencies accounted for.
 - Compiled-build smoke checks using isolated settings and independent synthetic
-  clients, plus first-run, migration, restart, tray, hotkey, exit, and conflict checks.
+  clients, plus adaptive first run, backup recovery, resets, restart, tray,
+  opt-in sign-in launch, second instance, hotkey conflict and dirty exit checks.
 - Evidence for every supported capability across the declared Windows versions and
   representative hardware: one/multiple selected monitors, unequal resolutions,
   mixed scaling, portrait orientation, negative origins, taskbar reservations,
@@ -31,28 +29,22 @@ different hardware. Historical AutoHotkey results do not verify the new executab
 - Controlled real-EVE checks for readiness, sizing limits, manual adjustment, and
   invocation paths. Normal automated tests continue to target fixtures only.
 - Readable release/setup documentation covering supported environments, limitations,
-  settings location/migration, coexistence or rollback, and troubleshooting.
+  settings location and recovery, shortcuts, troubleshooting and logs.
 - Diagnostics that help explain failures without transmitting data automatically;
-  document that reports may contain character names and machine-specific paths.
+  verify log rotation and exclude character names and account data at all levels.
 - Release evidence includes final-build verification and an appropriate regression
   run. Performance statements identify the machine, client count, and conditions.
-- Early parallel scope includes the compatibility/evidence matrix, distribution
-  feasibility, dependency/license inventory, and documentation outlines. It does
-  not certify a shell or substitute-backed app as the final product.
-- The coordinator owns shared packaging/project changes and integration evidence.
-  Any delegated release preparation has explicit non-overlapping file ownership;
-  it does not edit the feature lanes or create competing shared fixture protocols.
+- Recheck the compatibility matrix, distribution feasibility, dependency/license
+  inventory and documentation against the actual final build. Repeat all six
+  invocation paths from [Phase 5](../avalonia-05-workflows-settings/plan.md).
 - Native parity, adaptive placement, and end-to-end workflow checkpoints from the
   roadmap must pass before final release validation. Checks that open/focus/move
   windows, including compiled smoke tests, use the same single desktop reservation.
-- Independent non-desktop checks and documentation may run concurrently with
-  release preparation using isolated output/state. Recheck the actual final build
-  after relevant integration changes; earlier artifacts do not establish its result.
 
 ## Out of Scope
 
 - macOS publication, an automatic updater, telemetry, mandatory accounts, automatic
-  startup registration, or undocumented broad claims of hardware compatibility.
+  startup registration without opt-in, or undocumented broad claims of hardware compatibility.
 - Buying a signing certificate, publishing a release, committing/pushing changes,
   or replacing the user's installed copy merely because preparation is complete.
 - Requiring an installer or Microsoft Store distribution before a portable release

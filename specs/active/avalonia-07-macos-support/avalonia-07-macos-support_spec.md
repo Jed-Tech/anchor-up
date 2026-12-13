@@ -6,7 +6,6 @@ Phase 7 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Deferred beyond 
 first Windows release; depends on phase 6 and access to macOS with actual EVE
 clients. Add a separately validated Mac backend while reusing the shared app.
 Status: initial Specify draft, not an implementation commitment or Windows blocker.
-Parallelizing the Windows work does not pull Mac implementation into those lanes.
 
 ## Problem
 
@@ -33,10 +32,10 @@ proof that actual EVE windows expose the operations needed by our workflow.
   real Mac hardware and EVE evidence, and Windows regression evidence.
 - A declared minimum macOS version/architecture set and distribution approach,
   including signing/notarization requirements where applicable.
-- Reuse the shared contracts established for parallel Windows work; propose changes
-  through a coordinator with checks of existing Windows consumers. Choose separate
-  Mac display, native-window, and UI integration ownership when this phase is planned,
-  using the same start-versus-completion distinction and serialized desktop checks.
+- Reuse shared Windows workflow logic and [Phase 5.5f platform boundaries](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
+  Evaluate actual Mac capabilities in Phase 7, not through speculative Windows-era
+  stubs. One phase lead owns integration, serialized desktop checks and regression
+  checks for Windows consumers of any contract changes.
 
 ## Out of Scope
 

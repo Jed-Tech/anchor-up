@@ -1,14 +1,14 @@
 # Phase 4 fixed preset layouts: Contract Revision 2 request
 
 **Status:** Product decisions [4.1-4.8](avalonia-04-adaptive-layouts_spec.md) are
-settled. This is a request for the [coordinator checkpoint](../../AVALONIA-WAVE-1.md)
-after Phase 5 decisions, not a contract change, implementation plan or native
+settled. This is input to the [shared checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2)
+with [Phase 5](../avalonia-05-workflows-settings/integration-request.md), not a contract change or native
 acceptance record. Reconcile it with the [Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
 and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
 
 ## Changes to earlier assumptions
 
-- Replace Phase 3.2's adjustable minimums with per-monitor Window Size. The
+- Use per-monitor Window Size as agreed in Phase 3.2. The
   internal request floor remains 640 x 480 visible physical pixels, independent
   per axis and never DPI-scaled. Do not add a second pair of minimum controls.
 - On the Windows resizable preset path, overlap is intentional. Check that the
@@ -22,9 +22,10 @@ and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
 
 **Phase 2 - surface resolution.** No new restoration rule. Bind each selection
 by exact saved desktop bounds and coordinate space, then use its current work
-area for geometry. Treat a reliably mapped mirror group as one surface. Fail
-before effects on failed acquisition, missing, ambiguous or unavailable required
-surfaces or stale input. Do not guess legacy assignments without bounds.
+area for geometry. Treat a reliably mapped mirror group as one surface. Exclude
+Missing before target validation, retaining saved order for exact return. Fail
+before effects on failed acquisition, empty selection, ambiguous or unavailable
+required surfaces or stale input.
 
 **Phase 5 - settings and preview.** Revision 1's layout-wide preset ID cannot
 round-trip mixed presets. Version the settings representation with ordered
@@ -54,8 +55,13 @@ dimensions. Keep intended, adjusted and observed outcomes distinguishable.
 the resolved surface and snapshot revision, visible-frame bounds and per-axis
 anchors (4.7a). Revision 1 `NormalizedRect` rejects overhang; represent preset
 intent separately from projected frames rather than clipping or weakening
-legacy validation. Share one calculation between preview, placement and
+Revision 1 validation. Share one calculation between preview, placement and
 position-only correction. Keep allocation out of the resolver.
+
+Expose a pure natural-size calculation per 4.1a and 4.6c. Apply it to adjustable
+axes on initialization, different preset or Reset size, never merely on reload,
+count edits or arrangement. Use 52.5% for split width/height and 80% for tiled
+axes (split tiling 52.5% x 80%), preferring 1040 x 739 before limits.
 
 Reject invalid dimensions before applying the floor. Cap adjustable dimensions
 at the usable extent minus 10 px where compatible with the floor. For multiple
@@ -75,7 +81,7 @@ observed failures even after partial movement.
 Allocate oldest first through all slots in monitor priority order, then repeat
 and stack. Preserve reservations and gaps on Arrange new. Compare old and new
 saved intent to determine which clients are new again. Saving never moves
-windows or disables either command.
+windows. Both commands remain subject to eligibility, including disable-all.
 
 | Saved change | Next Arrange new |
 | --- | --- |
@@ -83,7 +89,7 @@ windows or disables either command.
 | Effective capacity, priority or enabled surfaces | Restart all assignments as Arrange all |
 | Unrelated preferences | Retain the session |
 
-## Coordinator acceptance checks
+## Acceptance checks by phase
 
 - **Contracts:** Cover all eight orders and anchors, counts 1, 4 and 16,
   negative origins, odd extents, mixed scales and reserved areas. Verify the
@@ -97,5 +103,5 @@ windows or disables either command.
   overhang, rejected invisible anchors, repeated slots, manual adjustments and
   closure gaps. Verify actual frames, stacking and focus independently in a
   reserved desktop slot. Keep simulated, native fixture and live EVE results
-  separate. Coordinator owns shared definitions, composition and test fixtures;
-  finalize the Phase 4 implementation plan against the agreed revision.
+  separate. The active lead owns integration; Phase 3 verifies native placement
+  and Phase 5 verifies workflow behavior after the Phase 4 calculations merge.

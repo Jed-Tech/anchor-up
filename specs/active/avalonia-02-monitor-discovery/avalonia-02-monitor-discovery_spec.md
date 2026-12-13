@@ -3,9 +3,8 @@
 ## Summary
 
 Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md), dependent on phase 1.
-Provide trustworthy Windows monitor geometry and identification. Runs as lane A
-alongside phases 3-5 after the foundation contract handoff; native integration with
-placement is a completion checkpoint. The independent fixture scope is approved.
+Resume Windows monitor geometry and identification after Contract Revision 2,
+before Phase 4. Native integration with placement follows in Phase 3.
 Native evidence and integration acceptance remain open.
 
 ## Problem
@@ -35,10 +34,8 @@ identity can place EVE windows on the wrong screen.
 - Deterministic identity/geometry scenarios and read-only native snapshots that
   allow a person or agent to compare expected topology with observed hardware.
 - Own display discovery, identity matching, and topology reporting plus their tests.
-  Expose results through phase 1 contracts so layout, placement, and legacy settings
-  migration can use supplied snapshots or substitute resolvers while this lane runs.
-- Resolve saved monitor evidence supplied by settings migration; parsing/storage
-  remains with phase 5. Shared contract changes go through the coordinator.
+  Expose placement surfaces and individual match results through Revision 2.
+- Resolve saved monitor bindings supplied by Phase 5, which owns parsing/storage.
 - Schedule any desktop-visible validation through the shared reservation. Read-only
   data and simulated results must be labeled accurately in cross-lane handoffs.
 
@@ -51,7 +48,7 @@ identity can place EVE windows on the wrong screen.
 
 ## Constraints
 
-- Use the revision 1 contracts and the Lane A paths listed in the handoff.
+- Use the [Revision 2 surface contract](integration-request.md) after its merge.
 - Report Windows desktop rectangles in integral physical pixels. Keep active
   raster dimensions and UI scale as separate values.
 - Treat fixture observations as deterministic evidence. Use a coordinator slot
@@ -65,11 +62,12 @@ identity can place EVE windows on the wrong screen.
   active displays, geometry, work area, raster, scale, primary status, or identity
   evidence advance it. Friendly name updates can refresh the snapshot at the same
   revision. Disposed subscriptions receive no subsequent revision events.
-- Evidence inspection yields deterministic candidates for corroborated identity,
-  duplicate models, port changes, and legacy names. Missing and ambiguous evidence
-  never restores a binding automatically.
-- Phase acceptance includes native snapshot evidence and a handoff to B and D
-  after discovery and restoration policy are ready for integration.
+- Exact desktop X, Y, width, height and coordinate space yield Missing (zero),
+  Resolved (one) or Ambiguous (multiple), independent of model, port and ordinal.
+  A work-area change alone does not break restoration. Unreliable mirror mapping
+  reports unavailability rather than an ordinary disconnection.
+- Verify read-only native snapshots and real mirrors. Supply fixtures to Phases
+  4, 3 and 5 and track their integration evidence separately.
 
 ## Decisions
 
@@ -78,8 +76,9 @@ identity can place EVE windows on the wrong screen.
 - Treat identity evidence changes as placement-affecting during fixture execution.
 - Restore saved assignments independently using an exact match on the display's
   saved desktop position and resolution, regardless of physical monitor identity.
-  Leave missing or ambiguous matches unresolved for explicit reassignment.
-  A change in the desktop coordinate origin can therefore require reassignment.
+  A changed origin may prevent a match. Retain Missing for exact return; skip
+  it before target validation per Phase 5.7c. Ambiguous or unavailable required
+  surfaces still block. Phase 3.5 uses one fresh snapshot, not mid-batch reads.
 - Present mirrored outputs as one selectable desktop placement surface. Windows
   displays windows placed there on each mirrored output. Verify reliable surface
   mapping on real mirrored hardware; leave an affected surface unavailable with
@@ -87,8 +86,5 @@ identity can place EVE windows on the wrong screen.
 
 ## Open Questions
 
-- Phase 3 owns the decision on how topology changes affect a running batch, as
-  part of its review of batch sequencing and placement speed. Phase 2 continues
-  to report placement-affecting revisions and failed reads for that decision.
 - Which physical configurations can be checked locally, and which require testers?
 

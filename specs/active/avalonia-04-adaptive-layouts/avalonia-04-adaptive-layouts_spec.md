@@ -2,9 +2,8 @@
 
 ## Summary
 
-Phase 4 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). Runs as lane C after
-phase 1 using simulated display snapshots and supplied sizing constraints, in
-parallel with phases 2, 3, and 5. Completion requires integration with real discovery
+Phase 4 of the [sequential roadmap](../../AVALONIA-ROADMAP.md) follows Phase 2
+and precedes Phase 3. Completion requires integration with real discovery
 and placement from phases 2 and 3. Phase 4 defines intended slots, their anchors
 and fit rules, not predicted EVE sizes. Revision 1 simulations are complete;
 product decisions are settled. [Revision 2 integration](integration-request.md)
@@ -38,7 +37,7 @@ regions can also request sizes EVE cannot accept.
   and allocation beyond the available positions. Native checks cover representative
   cases without confusing simulated geometry with actual monitor validation.
 - Own pure preset/position geometry and fit/overlap findings plus their tests. Use
-  phase 1 contracts for snapshot revisions, coordinate units, ordered positions,
+  Revision 2 contracts for snapshot revisions, coordinate units, ordered positions,
   and sizing constraints. Native operations belong to phase 3 and preview rendering
   belongs to phase 5.
 - Provide deterministic scenarios to the UI through the coordinator-owned shared
@@ -59,13 +58,13 @@ regions can also request sizes EVE cannot accept.
 - Follow [Phase 2](../avalonia-02-monitor-discovery/integration-request.md):
   restore each referenced surface by exact saved desktop bounds and coordinate
   space, then project slots into its current work area. Reliable mirrors count
-  once. Missing, ambiguous or unavailable required surfaces block movement;
-  never substitute hardware or infer legacy bindings without bounds.
+  once. Consume the effective sequence after Missing entries are excluded per
+  Phase 5.7c. Reject empty, stale, ambiguous or unavailable required targets.
 - Follow [Phase 3 decisions 3.2, 3.4 and 3.5](../avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md):
   use one fresh snapshot per Arrange all/new, reject stale inputs against it,
   and never refresh or replan mid-batch. Ready means valid requests for all
-  positions, not verified placement. Keep shared changes at the coordinator's
-  [Revision 2 checkpoint](../../AVALONIA-WAVE-1.md).
+  positions, not verified placement. Keep shared changes at the
+  [Revision 2 checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
 - Keep the resolver pure. Allocation, session state, persistence, native effects
   and UI composition remain outside Phase 4.
 
@@ -96,6 +95,9 @@ regions can also request sizes EVE cannot accept.
   anchors at request and correction. Neither overlap nor a non-anchored edge
   extending off screen alone fails placement. Report violations per client, not as batch
   success or a promise that no windows moved.
+- At 1920 x 1080 usable pixels, natural Corners requests 1040 x 739, Left/Right
+  1040 x 1080 and diagonal 1536 x 864 at counts 1, 4 and 16. Manual sizes below
+  the preferred target remain valid subject to the floor and limits.
 - The isolated Core suite passes under SDK 10.0.405. Full phase acceptance
   includes representative native observations after A and B integrate.
 
@@ -104,9 +106,13 @@ regions can also request sizes EVE cannot accept.
 - 4.1: Full; Halves (up/down); Halves (left/right); Corners (four windows,
   each pinned to its corner); Tiled horizontally; Tiled vertically; Tiled
   diagonally; Halves (tiled left then right).
-- 4.1a: Window Size is per monitor, in physical pixels only. Use natural
-  dimensions only to initialize unset values, subject to minimum sizes.
-  Switching presets never resets stored values. Full uses one whole
+- 4.1a: Window Size is per monitor in physical pixels. Phase 4 supplies the
+  natural dimensions for initialization, switching to a different preset and
+  Reset size per [5.1h–l](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
+  Use 52.5% on partition axes, 80% on distributed tile axes and 100% on
+  unsplit fixed axes. On adjustable axes independently prefer at least 1040 px
+  width or 739 px height before rounding and applying limits. This preference
+  is not a floor on manual input or a measured minimum. Full uses one whole
   work area. Left/right halves and horizontal tiles adjust width at full
   height; up/down halves and vertical tiles adjust height at full width.
   Corners, diagonal and split tiling adjust width and height independently.
@@ -130,7 +136,7 @@ regions can also request sizes EVE cannot accept.
   preflight and observed verification at Revision 2. Surface guards still apply.
   The position limits in 4.8 apply before repeat-and-stack.
 - 4.4: Repeat and stack in order. The tile limit does not reject extra clients.
-- 4.5: Saving never moves windows. Both commands remain available. Mark clients
+- 4.5: Saving never moves windows. Both commands follow eligibility (5.6b, 5.7c). Mark clients
   in the scope defined by 4.8g new again. Arrange new uses the saved configuration
   in that scope, preserving order from slot one. Other assignments remain intact.
 - 4.6a: Per-monitor Window Size is the only user-facing sizing control. It
@@ -143,13 +149,14 @@ regions can also request sizes EVE cannot accept.
   distribute their anchors from top left to bottom right over 12 intervals.
   Bringing the first client forward manually after placement does not change
   assignment order or the engine's final activation policy.
-- 4.6c: Share one pixel width and height per monitor across all presets.
-  Ignore unused axes without overwriting them. After left/right width 1200,
-  changing Corners to 1100 x 800 and returning to left/right uses width 1100
-  at full height and retains 800 for presets that use height.
+- 4.6c: One pixel pair per monitor. Switching presets resets all adjustable
+  axes of the destination in the draft, even when switching back. Preserve
+  hidden axes, priority and count. Loading, opening or reselecting the same
+  preset preserves custom sizes. Only successful Save commits the draft.
 - 4.6d: Save and reload selected desktop bounds, preset, shared pixel dimensions,
   configured tile count and monitor priority. Derive slot order from the preset.
-  Do not persist a default/customized flag, sizing history by preset, live
+  Distinguish absent monitor configuration from explicit disable-all. Do not
+  persist a per-size default/customized flag, sizing history by preset, live
   occupancy, calculated frames, observed EVE minima or session assignments.
 - 4.7a: Preserve the calculated anchor when EVE enforces a larger frame, even
   with extra overlap or partial off-screen extension. Do not redistribute

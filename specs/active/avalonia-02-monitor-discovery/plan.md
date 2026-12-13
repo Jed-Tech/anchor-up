@@ -2,9 +2,8 @@
 
 ## Summary
 
-Deliver Lane A's fixture and read-only Windows implementation on revision 1.
-Cross-lane wiring and hardware scenarios that require reconfiguration remain
-coordinator work.
+Resume after the [shared checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
+Checked tasks document Revision 1 only. Phase 2 supplies surfaces to Phase 4.
 
 ## Approach
 
@@ -35,9 +34,12 @@ physical identity for cloned surfaces.
 - [x] Add native observations and validate topology, physical geometry, and evidence joins.
 - [x] Publish topology revisions while subscribed and invalidate targets on a failed poll.
 - [x] Run the Windows suite with read-only hardware evidence and record the results.
-- [ ] Integrate the approved bounds-based restoration and mirrored-surface
-  policy after the coordinator's Contract Revision 2 checkpoint; verify affected
-  consumers and collect real mirrored-hardware evidence.
+- [ ] Map native outputs to surfaces, grouping reliable mirrors and explaining
+  unavailable mappings. Distinguish failed acquisition from a missing binding.
+- [ ] Resolve exact desktop bounds and units independently. Test reordered,
+  disconnected, returned, ambiguous and work-area-only changes.
+- [ ] Run Windows and affected contract checks. Record native snapshot and
+  mirror coverage; hand Phase 4 fixtures and track pending hardware evidence.
 
 ## Validation Strategy
 
@@ -70,8 +72,8 @@ the native evidence. See the [handoff](handoff.md) for the hardware observations
   layout-based restoration policy still needs implementation and coordination with
   B and D; the existing resolver does not yet perform automatic restoration.
 - B and D can compose `WindowsDisplaySource.CreateNative()` through the Phase 1
-  interface once the coordinator approves shared wiring. Phase 3 will decide how
-  a batch responds to revision events. D should handle an empty invalidation
+  interface after integration. Phase 3.5 freezes the command snapshot. Phase 5
+  should handle an empty invalidation
   snapshot or failed direct read and marshal callbacks to the UI thread.
 - The selected mirrored-surface policy may require a shared capability
   representation for an unavailable surface. Coordinate any contract change and

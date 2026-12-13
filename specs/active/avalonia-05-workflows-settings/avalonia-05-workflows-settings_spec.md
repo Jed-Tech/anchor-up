@@ -2,79 +2,65 @@
 
 ## Summary
 
-Phase 5 of the [Avalonia migration](../../AVALONIA-ROADMAP.md). The independent
-Lane D work used Revision 1 substitutes. Production workflows follow the real
-display, layout and placement implementations and require end-to-end verification.
+Phase 5 delivers the Windows workflows for Anchor Up after the shared
+[Revision 2 checkpoint and Phases 2, 4 and 3](../../AVALONIA-ROADMAP.md).
+The merged Clients shell is the starting point, not proof of production wiring.
 
 ## Problem
 
-Reliable native operations are insufficient for sharing the app if people cannot
-identify displays, choose a fitting preset, understand its sequence, and invoke it
-confidently. The replacement must also preserve useful existing settings without
-damaging the current app's configuration.
+One or two monitors should work without setup. Users with more complex desktops
+need to see where clients will go, experiment safely and trust that only their
+explicit commands move windows. Saved choices must survive temporary disconnects,
+failed writes and restarts without silently changing the arrangement.
 
 ## Scope
 
-- User workflows for selecting/identifying monitors, choosing presets and fill
-  order, previewing actual topology and required overlap, saving configuration,
-  and invoking Arrange all/new with cancellation and concise outcome feedback.
-- Review unresolved or missing monitor assignments and invalid fit before movement.
-- Preserve on-demand behavior, tray default action, hotkey preferences, and the
-  principle that navigating or changing a setting does not secretly arrange clients.
-- Preserve intentional hide-to-tray behavior and clear busy-state feedback, without
-  preselecting a detailed page/component structure during Specify.
-- A durable, versioned settings model with validation and recovery from invalid
-  data. Start with native defaults.
-- Stable automation identifiers, accessible names, keyboard navigation, readable
-  monitor/position information, scaling, and high-contrast behavior. A graphical
-  preview must have a usable non-visual representation.
-- Avalonia headless behavior checks, selected live accessibility workflows,
-  persistence checks, and rendered appearance checks. Agents must be
-  able to verify outcomes beyond screenshots or internal success messages.
-- Own views/view-models, preview and identify-overlay rendering, settings parsing/
-  storage, and app tray/shortcut adapters plus their tests. The coordinator
-  owns final composition and shared contracts; phase 2 owns identity resolution,
-  phase 3 session state/control, and phase 4 layout calculations.
-- Use representative missing-display, fit/overlap, unknown-size, busy, cancelled,
-  failed, and successful responses from phase 1 scenarios while native providers
-  are under development. Do not implement duplicate policy in the UI to simulate
-  those outcomes or report successful native placement from a substitute response.
-- Check persistence with isolated settings and a substitute
-  resolver, then integrate real monitor matching. Live UI automation, tray/focus
-  checks, previews, and overlays share the desktop reservation with native tests.
-- End-to-end completion replaces substitutes with real phases 2-4 and checks the
-  full workflow. A separately passing mocked UI is an intermediate result only.
+- Extend the warm-industrial `PrivateWindow` navigation from PR #2. Keep Clients
+  compact and add the Windows overview, monitor editor and Settings workflows.
+- Own accessible interaction, preview and identification, versioned storage,
+  recovery, shell lifecycle, diagnostics and Windows adapters. Integrate real
+  providers using the [shared boundaries](integration-request.md).
+- Support explicit Arrange all/new, cancellation and evidence-based feedback.
 
 ## Out of Scope
 
-- A freeform visual editor, layout capture, character assignments, multiple named
-  activity profiles, sharing/import/export, automatic placement, or cloud accounts.
-- Any legacy support or implicit startup registration.
-- Pixel-for-pixel recreation of the existing theme at the cost of native correctness
-  or accessibility. Exact visual direction remains a later design choice.
+- Automatic placement, layout capture, freeform editing, character assignments,
+  named profiles, sharing/import/export, editable game detection or cloud services.
+- Alternative list layout, percentage inputs, macOS adapters and release packaging.
 
 ## Constraints
 
-- Use the pinned .NET SDK. Preserve Revision 1 evidence and reconcile shared
-  contracts and composition at the Revision 2 checkpoint before production work.
-- Use explicit isolated storage paths and scripted providers
-  for independent development and verification. Leave production
-  settings untouched. Live checks require coordinator reservation.
+- Use the pinned SDK and isolated settings, registrations and logs for checks.
+  Serialize desktop checks; real EVE movement requires separate authorization.
+- Phase 2 resolves surfaces, Phase 4 computes sizes and slots, Phase 3 owns
+  eligibility, session state and effects. The UI never infers successful placement.
+- Provide stable automation IDs, accessible names, keyboard equivalents and
+  readable non-visual descriptions. Verify scaling and high contrast visually.
 
 ## Success Criteria
 
-- Schema 1 round-trips on disk. Invalid or unsupported data reports a typed
-  result, and a failed replacement preserves the last valid file.
-- Blank shortcuts remain disabled and unresolved shortcuts and bindings are
-  disclosed.
-- Headless interaction exposes monitor information, preset selection, ordered
-  positions, fit and overlap findings, and accessible explicit workflow actions.
-  Navigation, startup and edits issue zero arrange requests. Missing/ambiguous
-  displays, invalid fit and unknown constraints are surfaced before dispatch.
-- Arrange all/new and cancel delegate to the engine and expose busy, completed,
-  failed, released and cancelled results with their actual evidence provenance.
-- A substitute shell exercises explicit activation, conflicts, tray requests,
-  hide/restore and disposal, including identify-overlay cleanup.
+- With one, two and four surfaces, including mirrors and a non-first primary,
+  5.7 selects the expected defaults until customization. Save/reload preserves
+  mixed presets, disabled entries, absent monitors and the all-disabled state.
+  A/B/C disconnect, reorder and return yields C/B/A as in 5.7f.
+- All eight presets preview without running clients. Verify 5.1l pixel examples,
+  count limits, 32 split outlines and accessible order. Switching away and back
+  resets adjustable axes; Cancel restores the original and failed Save keeps edits.
+- Disconnect the edited monitor and verify 5.1p through hide/restore and Exit.
+  A reused number alone cannot unlock saving. Exact return restores the ability
+  to save without resetting the draft or automatically committing it.
+- Launch, detection, navigation, Identify, recording, settings edits, resets,
+  disconnect and reconnect issue zero arrangement commands. Hidden commands
+  during editing use committed intent only. Missing alone is not ambiguity.
+- Inject write, registration, corruption, version and read failures. Verify both
+  files and effective behavior against 5.2, 5.5 and 5.6, including independent
+  resets, startup conflicts, rollback and preservation of cleared shortcuts.
+- Verify second launch, quiet startup, hide/restore, dirty exit and overlay
+  cleanup on Windows. Confirm hidden notifications only for problems and bounded
+  local logs without character or account data in either logging mode.
+- Exercise All/New via buttons, tray and global shortcuts separately. Verify
+  busy, cancellation, release and partial outcomes as well as success. Independently
+  observe actual frames, stack, final focus and app visibility per Phase 3.3.
 
 ## Decisions
 
@@ -138,9 +124,7 @@ damaging the current app's configuration.
   or reselecting the same preset does not reset custom sizes. Count-only edits
   change spacing, not size. Full has no adjustable axes. Preview changes only;
   never update saved sizes or session assignments while experimenting.
-  This supersedes the size carryover rule in Phase 4 decisions 4.1a and 4.6c.
-  Reconcile those decisions and the shared natural-size calculation at the
-  Revision 2 checkpoint; do not duplicate layout math in the editor.
+  Use Phase 4 decisions 4.1a and 4.6c; do not duplicate layout math in the editor.
 - 5.1i (Q10, Option C1): On initialization, preset change or Reset size,
   calculate proportional dimensions targeting modest overlap for partitions
   and substantial overlap for tiles. Apply a practical preferred minimum per
@@ -184,6 +168,16 @@ damaging the current app's configuration.
   large overlay for three seconds, including monitors disabled for arrangement.
   Mirrored outputs share a number. Overlays dismiss automatically, do not take
   focus or intercept mouse input, and never move clients. No hover activation.
+- 5.1p (Q47, Option B): If the edited monitor disconnects, keep the editor,
+  draft and last known preview open. Show `Monitor disconnected. Reconnect to
+  save your changes.` Disable Save and `Save and exit` until Phase 2 uniquely
+  resolves the original desktop bounds and coordinate space to an available
+  surface. Keep editor Cancel available. In the Exit prompt, `Discard and exit`
+  and `Cancel` retain their 5.6f behavior. Reconnection alone never saves.
+- 5.1q (Q48, Option C): Choose exact logical baseline dimensions and automatic
+  sizing limits during [Phase 5A visual review](plan.md#tasks) using rendered
+  Windows and Settings designs. Keep 5.1d–e as behavioral requirements. No
+  provisional dimensions or sizing decisions are needed for Contract Revision 2.
 - 5.2a (Q26, Option A; Q26.1, Option C): Store production Windows settings
   per user and per machine at `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`.
   The folder identifies both product and purpose to reduce name collisions.
@@ -318,6 +312,25 @@ damaging the current app's configuration.
   into only the positions occupied by connected monitors. With saved order
   A, B, C and B missing, changing A, C to C, A saves C, B, A. When B returns,
   it resumes 2nd place between C and A.
+- 5.7g (Q46, Option A): Disconnecting or reconnecting a monitor does not
+  reset session assignments or make previously arranged clients new, even if
+  Windows relocated them. Arrange new places new clients on eligible surfaces
+  and leaves existing clients untouched. Exact return preserves history; it
+  does not move clients back. Use Arrange all to redistribute everyone.
+  Saved placement edits still follow Phase 4.8g.
+- 5.7h (Q49): After customization, a newly connected surface with no saved
+  match appears as Disabled. It is editable but receives no clients until
+  explicitly enabled. Do not create a saved record just because it appeared.
+  Exact matches restore their saved state; adaptive defaults still apply before
+  customization and after Reset monitor layouts.
+- 5.7i (Q49 cleanup plan): Define unused as observed Missing for at least 180
+  days, not time since the last arrangement. In `Unavailable monitors (N)`,
+  offer `Forget old monitors (N)` only when eligible records exist. List the
+  affected entries and dates for confirmation. Never delete automatically.
+  Keep individual Forget available regardless of age. Recheck before saving;
+  if eligibility changed, refresh the list instead of deleting. Preserve other
+  entries in relative order and keep explicit configuration even if empty.
+  A forgotten surface returning later follows 5.7h. Cleanup never moves clients.
 - 5.8a (Q37, Option B): Keep arrangement results available in the app, with
   concise feedback on Clients. While Anchor Up is hidden, request a Windows
   notification only for a partial failure, blocked arrangement or error.
@@ -329,14 +342,8 @@ damaging the current app's configuration.
   calculated positions, observed window dimensions and placement outcomes.
   Rotate logs automatically to bound disk usage. Exclude character names and
   account information from all logs. No telemetry or automatic uploads.
-- Revision 1 import experiments are historical evidence only, not production
-  requirements or acceptance criteria.
-- The independent view consumes injected presets, display data and fit results.
-  It exercises a compact flow with familiar Arrange all and Arrange new labels.
-  The storage filename is local to the explicit root.
 
 ## Open Questions
 
-- Determine the exact baseline and fixed automatic sizing limits during
-  visual design review.
+- None blocking planning. Phase 5A owns visual sizing per 5.1q.
 

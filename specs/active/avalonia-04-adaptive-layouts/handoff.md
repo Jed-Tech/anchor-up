@@ -1,5 +1,7 @@
 # Lane C handoff for SPAR planning
 
+> Follow the [sequential plan](plan.md). Lane names describe earlier work only.
+
 [Spec](avalonia-04-adaptive-layouts_spec.md) · [Plan](plan.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 
 ## Ownership and inputs
@@ -51,7 +53,7 @@ at the coordinator's Revision 2 checkpoint, not through a private model.
   identical spacing. B fills monitors sequentially
   and reuses positions on wraparound. Arrivals never trigger reflow.
   Saving a placement edit marks all affected clients new without moving them;
-  preserve order from slot one and leave both commands available.
+  preserve order from slot one and apply Phase 5 eligibility to both commands.
 - D saves monitor priority; C emits the built-in slot order from 4.8e. B
   resets only edited monitors for size or same-capacity preset changes, all
   assignments for capacity, priority or enabled-monitor changes, and none
@@ -74,7 +76,9 @@ at the coordinator's Revision 2 checkpoint, not through a private model.
   axes; no automatic sizing mode or per-preset history. C recomputes spacing,
   not size, as configured count changes. Keep derived geometry and session data out
   of settings (4.6b-d).
-  Legacy binding migration is deferred beyond the first Windows release.
+- Apply 4.1a and 4.6c natural dimensions to adjustable axes on initialization,
+  preset changes and Reset size. Exclude Missing before validating the remaining
+  targets per [Phase 5](../avalonia-05-workflows-settings/integration-request.md).
 
 ## Historical Revision 1 proposals and evidence
 
