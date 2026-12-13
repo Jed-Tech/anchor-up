@@ -30,6 +30,34 @@ checks with the phase that can perform them. A merge does not close a phase:
 retain only after required evidence and approval. Never waive a failed prerequisite
 or substitute simulated results for required native evidence.
 
+## Engineering ownership and staffing
+
+The principal engineer also manages delivery: own design, integration, evidence
+and the recommendation to advance. Jeff retains product and approval decisions.
+The following are planned assignments, not launches or permission to start.
+
+| Step | Assistance | Why and where to draw the line |
+| --- | --- | --- |
+| Revision 2 | Per [task decisions](active/avalonia-contract-revision-2/plan.md#staffing-decisions) | Keep shared contracts and wiring with the lead. |
+| 2 Discovery | Higher-reasoning review | Challenge false matches, mirror uncertainty and reconnect behavior before supervised hardware checks. |
+| 4 Layout | Worker | Expand preset and edge-case fixtures from independent expected values. Lead owns solver and rounding. |
+| 3 Placement | Higher-reasoning review | Trace identity reuse, cancellation, partial effects and session resets before native verification. |
+| 5 Workflows | Worker, then higher-reasoning review | Cover six invocation paths headlessly; independently check persistence, draft isolation and shell lifecycle before desktop checks. |
+| 6 Windows release | Worker | Collect package and smoke evidence. Lead reconciles gaps and makes the release recommendation; no delegated publishing. |
+| 7 macOS | No assignment yet | Reassess platform expertise only when the deferred phase opens with real hardware access. |
+
+At each task start, confirm or revise the assignment in its active plan. Record
+the actual role, model, environment, scope and reason (or lead only). At close,
+record findings, evidence and any escalation; summarize these to Jeff before
+advancing. Workers get bounded edits or checks. Higher-reasoning reviews are
+independent and read-only. Stop on ambiguity or a lost safeguard; do not retry
+the same failed worker approach more than twice or change providers silently.
+
+Prefer Grok Build Cloud for portable work and T3 on Windows when required.
+Use Muse Ember 1.1 Max for workers and fast checks during the temporary offer;
+reconfirm availability and cost on December 15, 2026 before further assignments.
+Confirm the execution environment separately from model availability.
+
 ## Contract Revision 2
 
 One shared checkpoint, not an eighth phase. The [Revision 2 spec](active/avalonia-contract-revision-2/avalonia-contract-revision-2_spec.md)

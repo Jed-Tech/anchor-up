@@ -44,6 +44,24 @@ project names. Reuse existing suites, scenario builders and controlled clocks.
   archived evidence. Do not add compatibility readers, configuration migration,
   dependencies or lockfile changes merely to keep old test data working.
 
+## Staffing decisions
+
+Apply the [roadmap staffing policy](../../AVALONIA-ROADMAP.md#engineering-ownership-and-staffing).
+These are planned assists only. The lead implements the core changes and resolves
+findings within each task before advancing. Record actual assignments and outcomes
+under the corresponding checklist item during execution.
+
+| Task | Planned assistance | Bounded assignment and reason |
+| --- | --- | --- |
+| R1 | Worker | Inventory display reads and obsolete references with file locations; summarize baseline logs. Lead classifies reads and owns spies. |
+| R2 | Lead only | Surface types and their consumers change together; supplied match facts do not require a second matching design. |
+| R3 | Higher-reasoning reviewer | Challenge the load/write matrix for silent loss, accidental enablement and writes to protected files. |
+| R4 | Worker | Encode agreed geometry vectors as tests, including signed origins and floor conflicts. Lead owns validation; no duplicate solver. |
+| R5 | Lead only | Keep request, reset and outcome semantics with one author. Review their use end to end in R6. |
+| R6 | Higher-reasoning reviewer | Trace both launch paths through effects for hidden reads, stale assignments, draft leakage and weakened live guards. |
+| R7 | Worker | Update assigned fixture data and selectors after lead fixes the consumer API. Lead owns deletions and native composition. |
+| R8 | Worker, then higher-reasoning reviewer | Index suite results and skips against R2-01–10, then independently challenge the integrated diff and unsupported claims. Lead signs off the handoff. |
+
 ## Tasks
 
 Complete in order. Add tests alongside each change. Keep any transitional
