@@ -106,7 +106,7 @@ publish a candidate or reset assignments. No recovery operation arranges clients
 Each `DisplayDescriptor` carries `FriendlyName` (label), nullable `Number`,
 `IsPrimary`, `Bounds`, `WorkArea`, `UiScale`, and `UnavailableReason`
 (`IsAvailable` computed). Multiple outputs form one surface only with explicit
-surface only with explicit native confirmation. Coincidence alone is not proof.
+native confirmation. Coincidence alone is not proof.
 Uncertain mapping stays unavailable in a readable snapshot; an acquisition
 failure is not an empty successful inventory.
 

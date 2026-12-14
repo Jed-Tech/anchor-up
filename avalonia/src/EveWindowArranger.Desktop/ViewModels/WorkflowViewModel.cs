@@ -280,11 +280,16 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             }
             var settings = current.Settings is { } existing
                 ? WithPanelPreferences(existing, draft.Preferences)
-                : new AppSettingsV2(null, draft.Preferences);
+                : draft;
             var result = await _store.SaveAsync(_storageRoot, settings, _lifetime.Token);
+            var unchanged = ReferenceEquals(draft, Draft);
             if (result.Status == SettingsStatus.Valid)
-                _savedPreferences = draft.Preferences;
-            SettingsFeedback = DescribeSettings(result, ReferenceEquals(draft, Draft) ?
+            {
+                _savedPreferences = settings.Preferences;
+                if (unchanged)
+                    Draft = settings;
+            }
+            SettingsFeedback = DescribeSettings(result, unchanged ?
                 "Settings saved." : "Earlier draft saved. The current draft has newer edits.");
         }
         finally

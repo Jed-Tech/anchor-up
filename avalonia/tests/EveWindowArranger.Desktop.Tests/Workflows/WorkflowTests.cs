@@ -58,6 +58,40 @@ public sealed class WorkflowTests
         Assert.Equal(0, fixture.Engine.Starts);
     }
 
+    [AvaloniaFact]
+    public async Task SaveAfterExternalDeletePreservesLoadedExplicitMonitorsAndMergedBaseline()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var store = new JsonSettingsStore();
+        var path = Path.Combine(fixture.Root, JsonSettingsStore.FileName);
+        var monitor = new MonitorSettings(new("saved", S01.Displays[0].Bounds), true, MonitorPreset.Corners, 1040, 739);
+        var preferences = AppPreferences.Default with { ArrangeNew = null, TrayAction = TrayAction.ArrangeAll, StartWithWindows = true };
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([monitor], preferences), token)).Status);
+
+        fixture.Model.DetailedLogging = true;
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var merged = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(merged.Monitors!.Value));
+        Assert.Equal(preferences with { DetailedLogging = true }, merged.Preferences);
+
+        File.Delete(path);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("Settings saved.", fixture.Model.SettingsFeedback);
+        var recreated = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(recreated.Monitors!.Value));
+        Assert.Equal(preferences with { DetailedLogging = true }, recreated.Preferences);
+
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([], preferences), token)).Status);
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        File.Delete(path);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var explicitEmpty = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.NotNull(explicitEmpty.Monitors);
+        Assert.Empty(explicitEmpty.Monitors.Value);
+    }
+
     [AvaloniaTheory]
     [InlineData(SettingsStatus.RepairRequired)]
     [InlineData(SettingsStatus.Invalid)]
