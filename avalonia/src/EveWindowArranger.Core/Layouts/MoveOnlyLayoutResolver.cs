@@ -15,8 +15,10 @@ public sealed class MoveOnlyLayoutResolver : ILayoutResolver
             var match = request.Matches.Single(item => item.BindingId == position.BindingId);
             if (match.ResolvedDisplay is not { } id)
             {
-                findings.Add(new(match.Status == MonitorMatchStatus.Missing ? FitFindingKind.MissingMonitor :
-                    FitFindingKind.AmbiguousMonitor, position.Id, "Select a destination display."));
+                findings.Add(match.Status == MonitorMatchStatus.Unavailable
+                    ? new(FitFindingKind.UnavailableMonitor, position.Id, $"Surface unavailable: {match.UnavailableReason}.")
+                    : new(match.Status == MonitorMatchStatus.Missing ? FitFindingKind.MissingMonitor :
+                        FitFindingKind.AmbiguousMonitor, position.Id, "Select a destination display."));
                 continue;
             }
             var display = request.Displays.RequireDisplay(id);

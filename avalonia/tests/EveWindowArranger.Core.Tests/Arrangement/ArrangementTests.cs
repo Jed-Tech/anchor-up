@@ -42,6 +42,36 @@ public sealed class ArrangementTests
     }
 
     [Fact]
+    public async Task MoveOnlyCancellationReleasesPendingJobsWithoutRetryingOnNew()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var windows = new TestWindows(new ManualPlacementTime());
+        windows.Add(1);
+        windows.Add(2);
+        var displays = new ScriptedDisplays(S01, []);
+        using var engine = new ArrangementEngine(displays, windows, new MoveOnlyLayoutResolver(), moveOnly: true);
+        var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,
+            [new("first", "m1", new(0, 0, 1, 1)), new("second", "m2", new(0, 0, 1, 1))],
+            OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
+        var intent = new ExplicitLayoutIntent(definition, S01.Revision,
+            [new("m1", MonitorMatchStatus.Resolved, [Left]), new("m2", MonitorMatchStatus.Resolved, [Right])], []);
+        using var subscription = engine.Subscribe(progress =>
+        {
+            if (progress.Counts.Pending == 2)
+                cancellation.Cancel();
+        }, _ => { });
+        var result = await engine.StartAsync(new(ArrangeMode.All, intent), cancellation.Token);
+        Assert.Equal(BatchStatus.Cancelled, result.Status);
+        Assert.Equal(0, result.Counts.Pending);
+        Assert.Equal(2, result.Counts.Cancelled);
+        Assert.Equal(2, engine.ReadState().Assignments.Length);
+        Assert.All(engine.ReadState().Assignments, assignment => Assert.True(assignment.Released));
+        Assert.Empty((await engine.StartAsync(new(ArrangeMode.New, intent), CancellationToken.None)).Windows);
+        Assert.Empty(windows.Effects);
+        Assert.Equal(2, (await engine.StartAsync(new(ArrangeMode.All, intent), CancellationToken.None)).Counts.Completed);
+    }
+
+    [Fact]
     public async Task MoveOnlyPreservesSizeAndNeverRestoresOrActivates()
     {
         var definition = new LayoutDefinition("move", ImmutableDictionary<string, double>.Empty,
@@ -228,7 +258,7 @@ public sealed class ArrangementTests
     [Fact]
     public async Task R2_05_TopologyChangeOnlyAffectsTheNextCommand()
     {
-        using var fixture = new Fixture([1, 2]);
+        using var fixture = new Fixture([1, 2], resolver: new AdaptiveLayoutResolver());
         fixture.Displays.ReadLimit = 1;
         var running = fixture.Start(ArrangeMode.New);
         fixture.Displays.Publish(S06);
@@ -244,6 +274,28 @@ public sealed class ArrangementTests
         Assert.Equal(2, fixture.Displays.Reads);
         Assert.Equal(4, fixture.Windows.Effects.Count);
         Assert.Equal(2, fixture.Engine.ReadState().Assignments.Length);
+
+        fixture.Displays.ReadLimit = 3;
+        var single = new LayoutDefinition("single", Compatibility.Parameters, [.. Compatibility.Positions.Take(2)],
+            OverflowPolicy.RepeatAndStack, OverlapPolicy.Allow);
+        var current = new ExplicitLayoutIntent(single, S06.Revision, [new("m1", MonitorMatchStatus.Resolved, [Left])],
+            [new(ConstraintState.Known, new(1040, 739, Pixels), Left, Pixels, S06.Revision,
+                ConstraintEvidenceSource.Simulated, "Updated fixture minimum.")]);
+        fixture.Windows.Captures.Clear();
+        var next = await fixture.Clock.Complete(fixture.Engine.StartAsync(new(ArrangeMode.All, current), CancellationToken.None));
+        Assert.Equal(2, next.Counts.Completed);
+        Assert.Equal(3, fixture.Displays.Reads);
+        Assert.NotEmpty(fixture.Windows.Captures);
+        Assert.All(fixture.Windows.Captures, observed => Assert.Same(S06, observed));
+    }
+
+    [Fact]
+    public async Task NullRequestIsRejectedBeforeAcquisition()
+    {
+        using var fixture = new Fixture([1]);
+        await Assert.ThrowsAsync<ArgumentNullException>(() => fixture.Engine.StartAsync(null!, CancellationToken.None));
+        Assert.Equal(0, fixture.Displays.Reads);
+        Assert.Null(fixture.Engine.ReadState().ActiveBatch);
     }
 
     [Fact]
@@ -323,7 +375,8 @@ public sealed class ArrangementTests
         public TestWindows Windows { get; }
         public ArrangementEngine Engine { get; }
 
-        public Fixture(int[] clients, LayoutDefinition? definition = null, ImmutableArray<ResolvedTarget>? targets = null)
+        public Fixture(int[] clients, LayoutDefinition? definition = null, ImmutableArray<ResolvedTarget>? targets = null,
+            ILayoutResolver? resolver = null)
         {
             _layout = new(definition ?? Compatibility, S01,
                 [new("m1", MonitorMatchStatus.Resolved, [Left]), new("m2", MonitorMatchStatus.Resolved, [Right])],
@@ -331,7 +384,7 @@ public sealed class ArrangementTests
             Windows = new TestWindows(Clock);
             foreach (var client in clients)
                 Windows.Add(client);
-            Engine = new(Displays, Windows, new ScriptedLayout(_ =>
+            Engine = new(Displays, Windows, resolver ?? new ScriptedLayout(_ =>
                 new(LayoutStatus.Ready, S01.Revision, targets ?? [.. Targets], [])), Clock);
         }
 

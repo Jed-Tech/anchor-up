@@ -14,6 +14,26 @@ public sealed class AdaptiveLayoutResolverTests
     private static readonly ILayoutResolver Resolver = new AdaptiveLayoutResolver();
 
     [Fact]
+    public void UnavailableSurfaceRetainsItsReasonInBothResolvers()
+    {
+        const SurfaceUnavailableReason reason = SurfaceUnavailableReason.UncertainMapping;
+        var bounds = S01.RequireDisplay(Left).Bounds;
+        var snapshot = new DisplaySnapshot(1, [new(Left, new(), bounds, bounds, new(1920, 1080), 1, true,
+            unavailableReason: reason)]);
+        var request = new LayoutRequest(S02.Definition, snapshot,
+            [new(FirstBinding, MonitorMatchStatus.Unavailable, [Left], reason)], []);
+        foreach (var resolver in new ILayoutResolver[] { Resolver, new MoveOnlyLayoutResolver() })
+        {
+            var result = resolver.Resolve(request);
+            Assert.Equal(LayoutStatus.NeedsInformation, result.Status);
+            Assert.Empty(result.Targets);
+            var finding = Assert.Single(result.Findings);
+            Assert.Equal(FitFindingKind.UnavailableMonitor, finding.Kind);
+            Assert.Contains(reason.ToString(), finding.Reason);
+        }
+    }
+
+    [Fact]
     public void CompatibilityOrderFollowsTheDefinitionAndRetainsSizingEvidence()
     {
         var rightMinimum = Known(S01, Right, 1040, 739);

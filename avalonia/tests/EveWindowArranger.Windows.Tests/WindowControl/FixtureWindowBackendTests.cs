@@ -84,6 +84,46 @@ public sealed class FixtureWindowBackendTests
     }
 
     [Fact]
+    public async Task R2_08_FixtureRejectsOtherPoliciesAndUnavailableSurfaces()
+    {
+        var api = new FixtureApi(First);
+        using var backend = Open(api, First);
+        foreach (var policy in new[] { SizingPolicy.Resizable, SizingPolicy.MoveOnly })
+        {
+            var target = new ResolvedTarget(Target.PositionId, Display, Target.Bounds, Minimum, true, Target.Slot, policy);
+            Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Context, target, Token)).Status);
+        }
+        Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, UnavailableContext(), Target, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    [Fact]
+    public async Task R2_08_EveMoveOnlyRejectsUnsupportedEffectsAndInvalidContextsBeforeNativeAccess()
+    {
+        using var backend = new EveMoveOnlyBackend();
+        Assert.IsNotAssignableFrom<IBatchWindowBackend>(backend);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.RestoreAsync(First.Token, Context, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.ActivateAsync(First.Token, Context, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Context, Target, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.GetConstraintsAsync(First.Token, Context, Token)).Status);
+        var points = new DesktopRect(0, 0, 800, 600, CoordinateSpace.MacDesktopPoints);
+        var mac = new DisplaySnapshot(1, [new(Display, new(), points, points, new(1600, 1200), 2, true)]);
+        foreach (var context in new WindowOperationContext[] { new(new(1, []), Display), UnavailableContext(), new(mac, Display) })
+        {
+            Assert.Equal(OperationStatus.Stale, (await backend.ObserveAsync(First.Token, context, Token)).Status);
+            Assert.Equal(OperationStatus.Stale,
+                (await backend.MoveUnchangedAsync(First.Token, context, Target, Target.Bounds, Token)).Status);
+        }
+    }
+
+    private static WindowOperationContext UnavailableContext()
+    {
+        var bounds = Context.Snapshot.RequireDisplay(Display).Bounds;
+        return new(new(1, [new(Display, new(), bounds, bounds, new(1600, 940), 1, true,
+            unavailableReason: SurfaceUnavailableReason.UncertainMapping)]), Display);
+    }
+
+    [Fact]
     public async Task ContextAndWorkAreaAreCheckedBeforeEffects()
     {
         var api = new FixtureApi(First);

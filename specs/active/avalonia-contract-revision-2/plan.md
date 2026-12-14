@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Implementation approved December 13, 2026; R3 in progress.** This is the sole execution
+**Implementation approved December 13, 2026; R6 verified, R7 next.** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
@@ -187,7 +187,7 @@ schema or partial consumer cutover. Check off only with evidence.
     Headless 41 (`headless-2c8585bd2d0849ae9e77b311388a64d6`), Windows 48
     (`windows-beeac57fdca24c939bdb8cb7601f0d0f`) passed; zero failures.
     Active desktop discovery and native fixture movement skipped (opt-in).
-- [ ] **R6 — Enforce one acquisition end to end.** `WorkflowViewModel.ArrangeAsync`
+- [x] **R6 — Enforce one acquisition end to end.** `WorkflowViewModel.ArrangeAsync`
   submits committed intent without a pre-command refresh. Capture once in
   `ArrangementEngine.PrepareAsync` after admission, before effects. Resolve
   existing explicit assignments against that capture or reject stale inputs.
@@ -197,7 +197,7 @@ schema or partial consumer cutover. Check off only with evidence.
   preview subscriptions from mutating active work. Prove R2-05 at workflow and
   engine boundaries, including actual existing MoveOnly wiring with safe spies,
   initial failure, later source mutation and a second independent command.
-  - Lead implementation verified; independent R5/R6 review pending before R7.
+  - Lead implementation verified at `dca3ad4`.
     Source audit: only the engine acquires for an admitted command. Both
     startup reads, Refresh/Identify and subscriber polling are independent.
     Neither Windows backend receives a display source. Tests cover busy and
@@ -207,6 +207,16 @@ schema or partial consumer cutover. Check off only with evidence.
     Headless 42 (`headless-fbcd398cbd2744e69658a7157a57d397`), Windows 48
     (`windows-db938eb9db124525966e37b03793e6b8`) passed; zero failures.
     Active desktop discovery and native fixture movement skipped (opt-in).
+  - Independent R5/R6 review (Gemini 4 Neon, T3): PASS WITH FINDINGS.
+    Lead closed both medium findings: finalize unrecorded jobs on cancellation
+    so New respects releases, and compare full enabled bindings and reset values
+    structurally. Corrected unavailable findings, null guards and CS9124.
+    Added regression coverage for R2-05/08/09/10 including fresh intent after
+    a stale rejection and Windows preflight checks without native discovery.
+  - Follow-up TRX: Contracts 119 (`contracts-8bcc3cb686874329b61436e5a7fcd435`),
+    Headless 43 (`headless-9a9653ca72d047f298939377c5f2908d`), Windows 50
+    (`windows-d680ae1ec43840a29d02a2807b55c06c`) passed; zero failures.
+    Same two opt-in skips. Native polling and live EVE effects not exercised.
 - [ ] **R7 — Complete the consumer cutover.** Adapt `WorkflowFixtureComposition`,
   `WindowsPrivateComposition`, `WorkflowShellAdapter`, both workflow views and
   their view models. Separate private/fixture execution recipes from persisted

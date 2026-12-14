@@ -13,8 +13,22 @@ public sealed record SessionReset
     public static SessionReset None { get; } = new(ResetScope.None, []);
     public static SessionReset Global { get; } = new(ResetScope.Global, []);
 
+    public bool Equals(SessionReset? other) => other is not null && Scope == other.Scope &&
+        Bindings.SequenceEqual(other.Bindings, StringComparer.Ordinal);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Scope);
+        foreach (var binding in Bindings)
+            hash.Add(binding, StringComparer.Ordinal);
+        return hash.ToHashCode();
+    }
+
     public static SessionReset AfterCommit(AppSettingsV2 previous, AppSettingsV2 committed)
     {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(committed);
         if (previous.Monitors is not { } before || committed.Monitors is not { } after)
             return previous.Monitors.HasValue == committed.Monitors.HasValue ? None : Global;
 
@@ -22,7 +36,7 @@ public sealed record SessionReset
         MonitorSettings.ValidateCollection(after);
         var enabled = before.Where(item => item.Enabled).ToArray();
         var updated = after.Where(item => item.Enabled).ToArray();
-        if (!enabled.Select(item => item.Binding.Id).SequenceEqual(updated.Select(item => item.Binding.Id)))
+        if (!enabled.Select(item => item.Binding).SequenceEqual(updated.Select(item => item.Binding)))
             return Global;
 
         var local = ImmutableArray.CreateBuilder<string>();

@@ -36,6 +36,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
 
     public async Task<BatchOutcome> StartAsync(ArrangeRequest request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         ActiveBatch batch;
@@ -67,6 +68,8 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             reason = "Arrangement cancelled.";
+            foreach (var pending in batch.Jobs.Skip(batch.Results.Count))
+                RecordResult(batch, new(pending.Identity, OperationStatus.Cancelled, pending.Target?.Bounds, null, 0, reason));
         }
         finally
         {

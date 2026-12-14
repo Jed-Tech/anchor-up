@@ -344,13 +344,15 @@ public sealed class WorkflowTests
             Assert.Contains(reason, report.Text);
     }
 
-    [AvaloniaFact]
-    public async Task R2_10_PartialFailureProducesOneSummaryAndRetainsIndividualEvidence()
+    [AvaloniaTheory]
+    [InlineData("Check window positions and focus.", "Check window positions and focus.")]
+    [InlineData(null, "Wrong final anchor.")]
+    public async Task R2_10_PartialFailureProducesOneSummaryAndRetainsIndividualEvidence(string? reason, string expected)
     {
         var outcome = S08Failed with
         {
             Counts = new(0, 10, 2, 0, 0),
-            Reason = "Check window positions and focus.",
+            Reason = reason,
             Windows = [.. Enumerable.Range(1, 12).Select(index => (index <= 10 ? S08Completed : S08Failed).Windows[0] with
             {
                 Identity = new($"client-{index}"),
@@ -359,7 +361,7 @@ public sealed class WorkflowTests
         };
         using var fixture = new Fixture(outcome);
         await fixture.Model.ArrangeNewCommand.ExecuteAsync(null);
-        Assert.Equal("Simulated: Failed. 10 completed, 2 failed. Check window positions and focus.", fixture.Model.Status);
+        Assert.Equal($"Simulated: Failed. 10 completed, 2 failed. {expected}", fixture.Model.Status);
         Assert.Equal(1, fixture.Engine.Starts);
     }
 

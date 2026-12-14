@@ -21,7 +21,7 @@ public sealed class ScriptedBatchBackend(DisplaySnapshot snapshot, WindowDescrip
         ResolvedTarget target, DesktopRect? source, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!ReferenceEquals(capture, snapshot) || identity != client.Identity || target.Policy != SizingPolicy.Resizable ||
+        if (!ReferenceEquals(capture, snapshot) || identity != _current.Identity || target.Policy != SizingPolicy.Resizable ||
             !target.Fits(capture) || source is { } expected && (expected != _current.VisibleBounds ||
             expected.Width != target.Bounds.Width || expected.Height != target.Bounds.Height || expected.Space != target.Bounds.Space))
             return Task.FromResult(new OperationResult<WindowObservation>(OperationStatus.Stale, EvidenceKind.Simulated,

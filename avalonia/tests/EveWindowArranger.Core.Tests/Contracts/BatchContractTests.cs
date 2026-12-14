@@ -41,6 +41,18 @@ public sealed class BatchContractTests
         var local = Change(resized, second);
         Assert.Equal(ResetScope.Local, local.Scope);
         Assert.Equal("A", Assert.Single(local.Bindings));
+        var equivalent = Change(resized, second);
+        Assert.Equal(local, equivalent);
+        Assert.Equal(local.GetHashCode(), equivalent.GetHashCode());
+        Assert.NotEqual(local, Change(first, second with { HeightPx = 800 }));
+        Assert.Equal(SessionReset.Global, Change(first with { Binding = new("A", S03.Displays[0].Bounds) }, second));
+        Assert.Equal(SessionReset.Global, SessionReset.AfterCommit(AppSettingsV2.Default, settings));
+        Assert.Equal(SessionReset.Global, SessionReset.AfterCommit(settings, AppSettingsV2.Default));
+        var disabled = second with { Enabled = false };
+        Assert.Equal(SessionReset.None, SessionReset.AfterCommit(settings with { Monitors = [first, disabled] },
+            settings with { Monitors = [disabled with { WidthPx = 1280 }, first] }));
+        Assert.Throws<ArgumentNullException>(() => SessionReset.AfterCommit(null!, settings));
+        Assert.Throws<ArgumentNullException>(() => SessionReset.AfterCommit(settings, null!));
         Assert.Equal(ResetScope.Local, Change(first with { Preset = MonitorPreset.Corners }, second).Scope);
         Assert.Equal(SessionReset.Global, Change(first with { Preset = MonitorPreset.HalvesTiledLeftRight }, second));
         Assert.Equal(SessionReset.Global, Change(resized, second with { Preset = MonitorPreset.Corners }));
