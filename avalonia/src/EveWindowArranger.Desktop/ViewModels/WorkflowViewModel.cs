@@ -407,7 +407,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var operation = _engine.StartAsync(new(mode, _request), _lifetime.Token);
+            var operation = _engine.StartAsync(new(mode, _request.ExplicitIntent()), _lifetime.Token);
             UpdateActions();
             var outcome = await operation;
             Report(outcome);
@@ -672,9 +672,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         var summary = string.Join(", ", details.Where(detail => detail.Count > 0)
             .Select(detail => $"{detail.Count} {detail.Label}"));
         Status = string.Join(" ", new[] { $"{outcome.Evidence}: {outcome.Status}.",
-            summary.Length == 0 ? "" : $"{summary}.", outcome.Reason,
-            string.Join(" ", outcome.Windows.Where(window => window.Reason is not null)
-                .Select(window => window.Reason).Distinct()) }.Where(text => !string.IsNullOrEmpty(text)));
+            summary.Length == 0 ? "" : $"{summary}.", outcome.Reason ?? outcome.Windows.FirstOrDefault(window =>
+                window.Status is OperationStatus.Failed or OperationStatus.Stale or OperationStatus.Unavailable &&
+                !string.IsNullOrWhiteSpace(window.Reason))?.Reason }.Where(text => !string.IsNullOrEmpty(text)));
     }
 
     private static string DescribeFit(LayoutStatus status) => status switch

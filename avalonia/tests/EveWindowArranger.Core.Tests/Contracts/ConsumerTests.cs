@@ -67,7 +67,7 @@ public sealed class ConsumerTests
         foreach (var scripted in new[] { S08Failed, S08Released, S08Completed })
         {
             IArrangementEngine engine = new ScriptedEngine(scripted);
-            var result = await engine.StartAsync(new(ArrangeMode.All, S02), token);
+            var result = await engine.StartAsync(new(ArrangeMode.All, S02.ExplicitIntent()), token);
             Assert.Equal(scripted.Status, result.Status);
             Assert.Equal(EvidenceKind.Simulated, result.Evidence);
         }
@@ -102,7 +102,7 @@ public sealed class ConsumerTests
         Assert.Equal(0, fake.Starts);
         BatchProgress? progress = null;
         using var listening = engine.Subscribe(value => progress = value, _ => { });
-        var pending = engine.StartAsync(new(ArrangeMode.New, S02), token);
+        var pending = engine.StartAsync(new(ArrangeMode.New, S02.ExplicitIntent()), token);
         Assert.Equal(BatchStatus.Busy, progress!.Status);
         Assert.Equal(OperationStatus.Succeeded, (await engine.CancelAsync(progress.BatchId, token)).Status);
         Assert.Equal(BatchStatus.Cancelled, (await pending).Status);

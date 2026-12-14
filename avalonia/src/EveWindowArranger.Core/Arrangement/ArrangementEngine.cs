@@ -31,7 +31,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     public ArrangementState ReadState()
     {
         lock (_gate)
-            return new([.. _session.Values.Select(entry => entry.Assignment)], _active?.Progress());
+            return new([.. _session.Values.Select(entry => entry.Assignment).OrderBy(item => item.Sequence)], _active?.Progress());
     }
 
     public async Task<BatchOutcome> StartAsync(ArrangeRequest request, CancellationToken cancellationToken)
@@ -122,14 +122,25 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     private async Task<string?> PrepareAsync(ActiveBatch batch, ArrangeRequest request, CancellationToken token)
     {
         var snapshot = await _displays.GetSnapshotAsync(token).ConfigureAwait(false);
-        if (snapshot.Revision != request.Layout.Displays.Revision)
+        if (!Enum.IsDefined(request.Mode) || request.Intent is not ExplicitLayoutIntent intent)
+            return "This engine requires an explicit fixture or MoveOnly layout.";
+        if (snapshot.Revision != intent.ExpectedRevision)
             return "The requested topology revision is stale.";
 
-        var resolution = _layouts.Resolve(request.Layout);
+        LayoutRequest layout;
+        try
+        {
+            layout = new(intent.Definition, snapshot, intent.Matches, intent.Constraints);
+        }
+        catch (ArgumentException error)
+        {
+            return error.Message;
+        }
+        var resolution = _layouts.Resolve(layout);
         if (resolution.Status != LayoutStatus.Ready)
             return resolution.Findings.FirstOrDefault()?.Reason ?? "The layout has no ready targets.";
         var policy = _moveOnly ? SizingPolicy.MoveOnly : SizingPolicy.StrictFixture;
-        if (!request.Layout.Accepts(resolution, policy) || resolution.Targets.Any(target => !IsCurrent(target, snapshot)))
+        if (!layout.Accepts(resolution, policy) || resolution.Targets.Any(target => !IsCurrent(target, snapshot)))
             return "A resolved target is stale, outside its display work area or inconsistent with the requested slots.";
 
         var discovered = await _windows.DiscoverAsync(token).ConfigureAwait(false);
@@ -159,11 +170,12 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
                     or OperationStatus.Cancelled)
                     continue;
 
+                var sequence = reservation?.Assignment.Sequence ?? _nextPosition;
                 var target = reservation is null
-                    ? ReserveNext(request.Layout.Definition, resolution.Targets)
-                    : resolution.Targets.FirstOrDefault(target => target.PositionId == reservation.Assignment.PositionId);
+                    ? ReserveNext(layout.Definition, resolution.Targets)
+                    : resolution.Targets.FirstOrDefault(target => target.Slot == reservation.Assignment.Slot);
                 if (target is not null)
-                    _session[window.Identity] = new(new(window.Identity, target.PositionId,
+                    _session[window.Identity] = new(new(window.Identity, target.Slot, sequence,
                         target.SnapshotRevision, Released: false), null);
                 jobs.Add(new(window.Identity, target, reservation is null
                     ? "The layout has reached capacity." : "The reserved position is missing. Arrange all to reset assignments."));
@@ -200,7 +212,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
                 {
                     Released = result.Status is OperationStatus.Released or OperationStatus.Cancelled
                 }, result.Status);
-            batch.Results.Add(result);
+            batch.Results.Add(result with { Evidence = batch.Evidence });
             progress = batch.Progress();
         }
         Publish(Progress, progress);

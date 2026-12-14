@@ -167,7 +167,7 @@ schema or partial consumer cutover. Check off only with evidence.
     Headless 40 (`headless-dce798f2a114429786b5a956e62fd34d`), Windows 48
     (`windows-8c42e5f6144c45c894162ffd8946efd0`) passed; zero failures.
     Active desktop discovery and native fixture movement skipped (opt-in).
-- [ ] **R5 — Define command, session and result contracts.** Replace caller-owned
+- [x] **R5 — Define command, session and result contracts.** Replace caller-owned
   layout snapshots in `ArrangeRequest` with committed intent. Represent local,
   global and no-reset notifications, stable reservations and separate adjusted
   frames. Extend progress/outcomes without losing attempts, evidence, reasons,
@@ -175,6 +175,18 @@ schema or partial consumer cutover. Check off only with evidence.
   and scripted backend only. Exercise R2-08/09/10 through contract consumers;
   no new native path or production allocation algorithm. Phase 3 replaces the
   single `_nextPosition` model, not this checkpoint.
+  - Lead only. Commands carry immutable monitor intent or a revision-guarded
+    explicit recipe without a snapshot. Existing engines reject unsupported
+    monitor intent; the fixture/private engine rebuilds its layout on capture.
+    Added binding-relative reservations, sequence and reset classification,
+    distinct adjusted/observed evidence, an opt-in batch interface and scripted
+    backend. Exercised disconnect/return with the fixture engine and a single
+    partial-failure summary in Headless. Phase 3 owns actual resize verification,
+    order/focus checks and reset application; Phase 5 publishes successful edits.
+  - TRX: Contracts 115 (`contracts-7648332ac4c54418875fd8ceb0028e6f`),
+    Headless 41 (`headless-2c8585bd2d0849ae9e77b311388a64d6`), Windows 48
+    (`windows-beeac57fdca24c939bdb8cb7601f0d0f`) passed; zero failures.
+    Active desktop discovery and native fixture movement skipped (opt-in).
 - [ ] **R6 — Enforce one acquisition end to end.** `WorkflowViewModel.ArrangeAsync`
   submits committed intent without a pre-command refresh. Capture once in
   `ArrangementEngine.PrepareAsync` after admission, before effects. Resolve

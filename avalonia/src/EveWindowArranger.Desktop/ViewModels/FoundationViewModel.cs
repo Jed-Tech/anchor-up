@@ -41,7 +41,7 @@ public sealed partial class FoundationViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var pending = _engine.StartAsync(new(ArrangeMode.All, _requests[SelectedIndex]), _lifetime.Token);
+            var pending = _engine.StartAsync(new(ArrangeMode.All, _requests[SelectedIndex].ExplicitIntent()), _lifetime.Token);
             CancelSampleCommand.NotifyCanExecuteChanged();
             Status = Describe(await pending);
         }

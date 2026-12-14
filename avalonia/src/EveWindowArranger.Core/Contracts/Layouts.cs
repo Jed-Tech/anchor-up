@@ -99,6 +99,8 @@ public sealed record LayoutRequest
     public ImmutableArray<MonitorMatchResult> Matches { get; }
     public ImmutableArray<WindowConstraints> Constraints { get; }
 
+    public ExplicitLayoutIntent ExplicitIntent() => new(Definition, Displays.Revision, Matches, Constraints);
+
     public SlotKey SlotFor(LayoutPosition position) => new(position.BindingId,
         Definition.Positions.TakeWhile(item => item.Id != position.Id).Count(item => item.BindingId == position.BindingId));
 

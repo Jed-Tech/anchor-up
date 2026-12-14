@@ -94,3 +94,19 @@ public interface IMoveOnlyWindowBackend : IWindowBackend
     Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
         DesktopRect expectedSource, CancellationToken cancellationToken);
 }
+
+public enum WindowBand { Normal, Topmost }
+public sealed record StackEntry(WindowIdentity Identity, WindowBand Band);
+public sealed record StackObservation(ImmutableArray<StackEntry> BottomToTop, WindowIdentity? Foreground);
+
+public interface IBatchWindowBackend
+{
+    Task<OperationResult<WindowObservation>> ResizeWithoutActivationOrReorderAsync(DisplaySnapshot capture,
+        WindowIdentity identity, ResolvedTarget target, CancellationToken cancellationToken);
+    Task<OperationResult<WindowObservation>> CorrectPositionAsync(DisplaySnapshot capture, WindowIdentity identity,
+        ResolvedTarget destination, DesktopRect expectedSource, CancellationToken cancellationToken);
+    Task<OperationResult<StackObservation>> RestackWithinBandsAsync(DisplaySnapshot capture,
+        ImmutableArray<StackEntry> bottomToTop, CancellationToken cancellationToken);
+    Task<OperationResult<StackObservation>> ObserveStackAsync(DisplaySnapshot capture,
+        ImmutableArray<WindowIdentity> identities, CancellationToken cancellationToken);
+}

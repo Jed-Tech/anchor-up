@@ -21,13 +21,13 @@ public sealed class ArrangementTests
         var windows = new TestWindows(new ManualPlacementTime());
         windows.Add(1);
         using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows, new MoveOnlyLayoutResolver(), moveOnly: true);
-        Assert.Equal(BatchStatus.Completed, (await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None)).Status);
+        Assert.Equal(BatchStatus.Completed, (await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None)).Status);
         windows.SetBounds(1, new(70, 80, 1100, 760, Pixels));
         windows.Add(2);
-        var next = await engine.StartAsync(new(ArrangeMode.New, request), CancellationToken.None);
+        var next = await engine.StartAsync(new(ArrangeMode.New, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(new DesktopRect(1920, 0, 1100, 760, Pixels), Assert.Single(next.Windows).Observed);
         Assert.Equal(new[] { "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
-        var all = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        var all = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(2, all.Counts.Completed);
         Assert.Equal(new[] { "1:move", "2:move", "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
     }
@@ -42,16 +42,16 @@ public sealed class ArrangementTests
         var windows = new TestWindows(new ManualPlacementTime());
         windows.Add(1);
         using var engine = new ArrangementEngine(displays, windows, new MoveOnlyLayoutResolver(), moveOnly: true);
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(BatchStatus.Completed, result.Status);
         Assert.Equal(new DesktopRect(0, 0, 1100, 760, Pixels), Assert.Single(result.Windows).Observed);
         Assert.Equal(new[] { "1:move" }, windows.Effects.Select(effect => effect.Label));
         windows.SetBounds(1, new(70, 80, 1100, 760, Pixels));
-        Assert.Empty((await engine.StartAsync(new(ArrangeMode.New, request), CancellationToken.None)).Windows);
-        var reset = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        Assert.Empty((await engine.StartAsync(new(ArrangeMode.New, request.ExplicitIntent()), CancellationToken.None)).Windows);
+        var reset = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(new DesktopRect(0, 0, 1100, 760, Pixels), Assert.Single(reset.Windows).Observed);
         windows.SetState(1, WindowState.Minimized);
-        var skipped = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        var skipped = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(OperationStatus.Unavailable, Assert.Single(skipped.Windows).Status);
         Assert.Equal(2, windows.Effects.Count);
     }
@@ -67,7 +67,7 @@ public sealed class ArrangementTests
         var windows = new TestWindows(new ManualPlacementTime()) { ChangeBeforeMove = changeSource, RejectMove = !changeSource };
         windows.Add(1);
         using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows, new MoveOnlyLayoutResolver(), moveOnly: true);
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), CancellationToken.None);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
         var window = Assert.Single(result.Windows);
         Assert.Equal(changeSource ? OperationStatus.Released : OperationStatus.Failed, window.Status);
         Assert.NotNull(window.Reason);
@@ -83,6 +83,42 @@ public sealed class ArrangementTests
     ];
 
     [Fact]
+    public async Task R2_09_ReconnectPreservesExistingReservationsUntilAll()
+    {
+        var clock = new ManualPlacementTime();
+        var windows = new TestWindows(clock);
+        var displays = new ScriptedDisplays(S01, []);
+        using var engine = new ArrangementEngine(displays, windows, new AdaptiveLayoutResolver(), clock);
+        Task<BatchOutcome> Run(ArrangeMode mode)
+        {
+            var snapshot = displays.Current;
+            var definition = snapshot.Displays.Length == 2 ? Compatibility : new LayoutDefinition("single",
+                Compatibility.Parameters, [.. Compatibility.Positions.Take(2)], OverflowPolicy.RepeatAndStack, OverlapPolicy.Allow);
+            var intent = new ExplicitLayoutIntent(definition, snapshot.Revision,
+                [.. snapshot.Displays.Select(display => new MonitorMatchResult(display.Id == Left ? "m1" : "m2",
+                    MonitorMatchStatus.Resolved, [display.Id]))],
+                [.. snapshot.Displays.Select(display => new WindowConstraints(ConstraintState.Known, new(1040, 739, Pixels),
+                    display.Id, Pixels, snapshot.Revision, ConstraintEvidenceSource.Simulated, "Fixture minimum."))]);
+            return clock.Complete(engine.StartAsync(new(mode, intent), TestContext.Current.CancellationToken));
+        }
+
+        foreach (var client in Enumerable.Range(1, 4))
+            windows.Add(client);
+        Assert.Equal(4, (await Run(ArrangeMode.All)).Counts.Completed);
+        var initial = engine.ReadState().Assignments;
+        displays.Publish(new(2, [S01.Displays[0]]));
+        windows.Add(5);
+        var added = Assert.Single((await Run(ArrangeMode.New)).Windows);
+        Assert.Equal("5", added.Identity.Token);
+        Assert.Equal(Targets[0].Bounds, added.Observed);
+        Assert.Equal(initial.AsEnumerable(), engine.ReadState().Assignments.Take(4));
+        displays.Publish(new(3, S01.Displays));
+        Assert.Empty((await Run(ArrangeMode.New)).Windows);
+        Assert.Equal(5, (await Run(ArrangeMode.All)).Counts.Completed);
+        Assert.All(engine.ReadState().Assignments, item => Assert.Equal(3, item.SnapshotRevision));
+    }
+
+    [Fact]
     public async Task ExplicitRequestsArrangeOldestFirstAndResetOnlyForAll()
     {
         using var fixture = new Fixture([5, 2, 4, 1, 3]);
@@ -94,6 +130,9 @@ public sealed class ArrangementTests
         Assert.Equal(BatchStatus.Completed, initial.Status);
         Assert.Equal(EvidenceKind.Simulated, initial.Evidence);
         Assert.Equal(5, initial.Counts.Completed);
+        var assignments = fixture.Engine.ReadState().Assignments;
+        Assert.Equal(new long[] { 0, 1, 2, 3, 4 }, assignments.Select(item => item.Sequence));
+        Assert.Equal(Targets[0].Slot, assignments[4].Slot);
         Assert.Equal(new[] { "1:move", "1:activate", "2:move", "2:activate", "3:move", "3:activate",
             "4:move", "4:activate", "5:move", "5:activate" }, fixture.Windows.Effects.Select(effect => effect.Label));
         Assert.Equal(new[] { Targets[0].Bounds, Targets[1].Bounds, Targets[2].Bounds, Targets[3].Bounds, Targets[0].Bounds },
@@ -106,6 +145,7 @@ public sealed class ArrangementTests
         fixture.Windows.Add(6);
         var next = await fixture.Run(ArrangeMode.New);
         Assert.Equal(Targets[1].Bounds, Assert.Single(next.Windows).Intended);
+        Assert.Equal(new long[] { 0, 2, 3, 4, 5 }, fixture.Engine.ReadState().Assignments.Select(item => item.Sequence));
         Assert.DoesNotContain(fixture.Engine.ReadState().Assignments, entry => entry.Window.Token == "2");
 
         var reset = await fixture.Run(ArrangeMode.All);
@@ -265,7 +305,7 @@ public sealed class ArrangementTests
                 new(LayoutStatus.Ready, S01.Revision, targets ?? [.. Targets], [])), Clock);
         }
 
-        public Task<BatchOutcome> Start(ArrangeMode mode) => Engine.StartAsync(new(mode, _layout), CancellationToken.None);
+        public Task<BatchOutcome> Start(ArrangeMode mode) => Engine.StartAsync(new(mode, _layout.ExplicitIntent()), CancellationToken.None);
         public Task<BatchOutcome> Run(ArrangeMode mode) => Clock.Complete(Start(mode));
         public void Dispose() => Engine.Dispose();
     }

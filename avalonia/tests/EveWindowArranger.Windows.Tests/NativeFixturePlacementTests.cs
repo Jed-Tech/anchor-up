@@ -235,7 +235,7 @@ public sealed class NativeFixturePlacementTests
             Assert.Equal(blocked.Status, preview.Status);
             Assert.Contains(preview.Findings, finding => finding.Kind == blocked.Finding);
             var expectedNoEffectAfter = observer.Capture();
-            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input), token);
+            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input.ExplicitIntent()), token);
             var unchanged = observer.Capture();
             var events = observer.ReadEvents().Where(change => change.Sequence > expectedNoEffectAfter.Sequence).ToArray();
             evidence[blocked.Name] = new { Before = expectedNoEffectAfter, After = unchanged, Events = events, Preview = preview, Outcome = result };
@@ -263,7 +263,7 @@ public sealed class NativeFixturePlacementTests
         Assert.Equal(2, resolution.Findings.Count(finding => finding.Kind == FitFindingKind.Overlap));
 
         await grantForeground();
-        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed), token);
+        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed.ExplicitIntent()), token);
         var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
         var observed = observer.Capture();
         evidence["Placement"] = placement;
@@ -349,7 +349,7 @@ public sealed class NativeFixturePlacementTests
         using var engine = new ArrangementEngine(source, intercepted, new FixedTargets(targets));
         intercepted.OnAcceptedMove = () => cancel ??= engine.CancelAsync(batchId, token);
         using var subscription = engine.Subscribe(progress => batchId = progress.BatchId, _ => { });
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), token);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), token);
         Assert.NotNull(cancel);
         Assert.Equal(OperationStatus.Succeeded, (await cancel).Status);
         return result;

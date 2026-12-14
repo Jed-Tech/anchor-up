@@ -8,13 +8,15 @@ public sealed record EffectiveMonitor(MonitorBinding Binding, DisplayId Display,
 {
     public MonitorPreset Preset => Saved?.Preset ?? MonitorPreset.HalvesLeftRight;
     public int Count => Saved?.Count ?? 4;
-    public int Capacity => Preset switch
+    public int Capacity => CapacityFor(Preset, Count);
+
+    internal static int CapacityFor(MonitorPreset preset, int count) => preset switch
     {
         MonitorPreset.Full => 1,
         MonitorPreset.HalvesLeftRight or MonitorPreset.HalvesUpDown => 2,
         MonitorPreset.Corners => 4,
-        MonitorPreset.HalvesTiledLeftRight => 2 * Count,
-        _ => Count
+        MonitorPreset.HalvesTiledLeftRight => 2 * count,
+        _ => count
     };
 
     internal (HorizontalAnchor, VerticalAnchor) AnchorFor(int index)

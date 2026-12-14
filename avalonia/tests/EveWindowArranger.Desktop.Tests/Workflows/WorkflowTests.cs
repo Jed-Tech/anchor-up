@@ -326,6 +326,25 @@ public sealed class WorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task R2_10_PartialFailureProducesOneSummaryAndRetainsIndividualEvidence()
+    {
+        var outcome = S08Failed with
+        {
+            Counts = new(0, 10, 2, 0, 0),
+            Reason = "Check window positions and focus.",
+            Windows = [.. Enumerable.Range(1, 12).Select(index => (index <= 10 ? S08Completed : S08Failed).Windows[0] with
+            {
+                Identity = new($"client-{index}"),
+                Reason = index switch { 11 => "Wrong final anchor.", 12 => "Focus denied.", _ => null }
+            })]
+        };
+        using var fixture = new Fixture(outcome);
+        await fixture.Model.ArrangeNewCommand.ExecuteAsync(null);
+        Assert.Equal("Simulated: Failed. 10 completed, 2 failed. Check window positions and focus.", fixture.Model.Status);
+        Assert.Equal(1, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
     public async Task ShellRequiresActivationShowsConflictAndCleansUpOwnedLeases()
     {
         using var fixture = new Fixture(S08Completed);

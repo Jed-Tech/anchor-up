@@ -147,14 +147,14 @@ public sealed class AdaptiveCompositionTests
         var clock = new ManualPlacementTime();
         using var engine = new ArrangementEngine(new ScriptedDisplays(Observed, []), windows,
             new AdaptiveLayoutResolver(), clock);
-        return await clock.Complete(engine.StartAsync(new(ArrangeMode.All, request), TestContext.Current.CancellationToken));
+        return await clock.Complete(engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), TestContext.Current.CancellationToken));
     }
 
     private static async Task AssertBlockedAsync(LayoutRequest request, DisplaySnapshot current, string reason)
     {
         var windows = new ScriptedWindows(current, FixtureWindow("first", 1), FittingSize);
         using var engine = new ArrangementEngine(new ScriptedDisplays(current, []), windows, new AdaptiveLayoutResolver());
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), TestContext.Current.CancellationToken);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), TestContext.Current.CancellationToken);
 
         Assert.Equal(BatchStatus.Failed, result.Status);
         Assert.Equal(reason, result.Reason);
