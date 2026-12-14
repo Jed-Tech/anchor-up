@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Implementation approved December 13, 2026; R6 verified, R7 in progress.** This is the sole execution
+**Implementation approved December 13, 2026; R7 verified, R8 in progress.** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
@@ -217,7 +217,7 @@ schema or partial consumer cutover. Check off only with evidence.
     Headless 43 (`headless-9a9653ca72d047f298939377c5f2908d`), Windows 50
     (`windows-d680ae1ec43840a29d02a2807b55c06c`) passed; zero failures.
     Same two opt-in skips. Native polling and live EVE effects not exercised.
-- [ ] **R7 — Complete the consumer cutover.** Adapt `WorkflowFixtureComposition`,
+- [x] **R7 — Complete the consumer cutover.** Adapt `WorkflowFixtureComposition`,
   `WindowsPrivateComposition`, `WorkflowShellAdapter`, both workflow views and
   their view models. Separate private/fixture execution recipes from persisted
   presets; do not translate a private recipe into a production default. Preserve
@@ -227,16 +227,42 @@ schema or partial consumer cutover. Check off only with evidence.
   client counts and unrelated regression tests. Update `Scenarios`,
   `ScriptedProviders`, AXAML compilation and automation selectors. Test no
   client calls from preview, no draft leakage, and no native effects on load.
-  - Lead cutover: `WorkflowRecipe` carries transient layouts and evidence;
-    assignments stay in session memory. The shell receives `AppPreferences`.
-    Removed configurable filters and application import from both views and
-    compositions. Desktop project build (SDK 10.0.405) passed with zero
-    warnings/errors, including compiled bindings, in
+  - Lead cutover (`cb4832e`): `WorkflowRecipe` carries transient layouts and
+    evidence; assignments stay in session memory. The shell receives
+    `AppPreferences`. Removed configurable filters and application import from
+    both views and compositions. Desktop project build (SDK 10.0.405) passed
+    with zero warnings/errors, including compiled bindings, in
     `.tools/avalonia/r7-desktop-19e3344271924974ae3315bb2e565ab4`.
-  - Integrated worker `9933a48` as `5aec43f` after lead checkpoint `cb4832e`.
-    Locked solution build passed with zero warnings/errors. Suites and isolated
-    UI verification are pending; see [R7 handoff](r7-handoff.md). Do not mark
-    R7 complete on build evidence alone.
+  - Integrated worker `9933a48` as `5aec43f`, handed off at `7e4f888`, and
+    fixed two Headless test assertions in `d96065f` (doc records `6e00a52`,
+    `3918ba5`, `7ebfac1`; see [R7 handoff](r7-handoff.md)).
+  - Verification evidence (SDK 10.0.405, `git diff --check 08044a7..HEAD` clean):
+    - Locked solution build: passed, 0 warnings / 0 errors
+      (`.tools/avalonia/rev2-dd8c5aacd6d7415a9eb75eb6cdc93dab` at `7e4f888`).
+    - Contracts: passed, 117/0/0
+      (`.tools/avalonia/contracts-ba3de0f927214ce199feab96178de312` at `d96065f`).
+    - Headless: passed, 45/0/0
+      (`.tools/avalonia/headless-20f5a52974f040698a2a294e7c114992` at `d96065f`).
+    - Windows: passed, 50/0/2 at `7e4f888` (opt-in skips only:
+      `WindowsNativeDisplayTests.ReadsAndRecordsTheActiveWindowsDesktop` and
+      `NativeFixturePlacementTests.ObservesOwnedFixtureMovementCancellationAndFocus`).
+    - `CheckWorkflowUi.ps1` (simulated, pwsh 7.7.0, `-TimeoutSeconds 90`):
+      Passed (`.tools/avalonia/workflow-uia-63e96e0cbcf746efb3f7001df947e5e3`,
+      saved settings schema 2 with monitors omitted in
+      `data/workflow-settings/settings.json`).
+    - `NativeFixtures` (attended, Jeff at desktop, `-AutoHotkeyPath` to main
+      checkout `AutoHotkey64.exe`): passed, 1/0/0
+      (`.tools/avalonia/nativefixtures-e281e7f804f24c12b33ecf9ffd8370d8`,
+      `data/native-fixture.json`).
+    - `NativeAdaptiveFixtures` (attended, same AutoHotkey path): passed, 1/0/0
+      (`.tools/avalonia/nativeadaptivefixtures-52e7374a13c34f8c8cb5feedb9e8efdd`,
+      `data/native-fixture.json`).
+  - Recorded gaps (accepted for R7 closure, not suite failures):
+    1. `CheckWorkflowUi` missed one fixture evidence snapshot
+       (`Access to the path is denied.`, `MissedEvidenceWrites = 1`; outcome
+       still Passed).
+    2. Settings surfaces were not visually inspected (the Avalonia Preview
+       wrapper targets Foundation, not these settings views).
 - [ ] **R8 — Verify and hand off.** Run the final matrix below. Audit remaining
   display reads and deleted symbols. Link R2-01 through R2-10 to tests and
   distinguish validated guards from scripted examples. Record commit, command,
