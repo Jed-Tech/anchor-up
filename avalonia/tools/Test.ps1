@@ -25,6 +25,11 @@ $desktopSuite = $Suite -in @('NativeFixtures', 'NativeAdaptiveFixtures')
 $mutex = $null
 $held = $false
 try {
+    $windowsOnly = $Suite -in @('Windows', 'NativeFixtures', 'NativeAdaptiveFixtures')
+    if ($windowsOnly -and $PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
+        $summary.Outcome = 'Blocked'
+        throw "$Suite requires Windows. Cloud Linux VMs run Contracts and Headless only."
+    }
     if ($desktopSuite) {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         if (![Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
