@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Implementation approved December 13, 2026; R6 verified, R7 next.** This is the sole execution
+**Implementation approved December 13, 2026; R6 verified, R7 in progress.** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
@@ -227,6 +227,15 @@ schema or partial consumer cutover. Check off only with evidence.
   client counts and unrelated regression tests. Update `Scenarios`,
   `ScriptedProviders`, AXAML compilation and automation selectors. Test no
   client calls from preview, no draft leakage, and no native effects on load.
+  - Lead cutover: `WorkflowRecipe` carries transient layouts and evidence;
+    assignments stay in session memory. The shell receives `AppPreferences`.
+    Removed configurable filters and application import from both views and
+    compositions. Desktop project build (SDK 10.0.405) passed with zero
+    warnings/errors, including compiled bindings, in
+    `.tools/avalonia/r7-desktop-19e3344271924974ae3315bb2e565ab4`.
+  - Pending integration: worker owns `Scenarios.cs` and `CheckWorkflowUi.ps1`
+    on `t3/r7-fixture-assertions` from `c498f0a`. Verify the combined changes
+    before marking R7 complete; desktop build alone does not cover tests.
 - [ ] **R8 — Verify and hand off.** Run the final matrix below. Audit remaining
   display reads and deleted symbols. Link R2-01 through R2-10 to tests and
   distinguish validated guards from scripted examples. Record commit, command,

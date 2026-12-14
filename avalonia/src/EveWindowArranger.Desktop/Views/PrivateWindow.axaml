@@ -120,31 +120,8 @@
    <Border x:Name="SettingsPane" IsVisible="False" Margin="16,0">
         <ScrollViewer>
           <StackPanel Spacing="8" Margin="0,12,8,12">
-            <TextBlock Text="Diagnostics" />
-            <ComboBox ItemsSource="{Binding DiagnosticPreferences}" SelectedItem="{Binding Diagnostics}"
-                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Diagnostics" />
-            <TextBlock Text="Game matching" FontWeight="SemiBold" />
-            <TextBlock Text="Executable" />
-            <TextBox Text="{Binding GameExecutable}" AutomationProperties.AutomationId="GameExecutable"
-                     AutomationProperties.Name="Game executable" />
-            <TextBlock Text="Window class" />
-            <TextBox Text="{Binding GameClass}" AutomationProperties.AutomationId="GameClass"
-                     AutomationProperties.Name="Game window class" />
-            <TextBlock Text="Exact executable path" />
-            <TextBox Text="{Binding GamePath}" AutomationProperties.AutomationId="GamePath"
-                     AutomationProperties.Name="Exact executable path" />
-            <TextBlock Text="Legacy settings" FontWeight="SemiBold" />
-            <TextBox Text="{Binding LegacyIni}" AcceptsReturn="True" MinHeight="72" MaxHeight="160"
-                     PlaceholderText="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
-                     AutomationProperties.Name="Legacy INI text" />
-            <WrapPanel ItemSpacing="8">
-              <Button Content="Review import" Command="{Binding ReviewImportCommand}"
-                      AutomationProperties.AutomationId="ReviewImport" />
-              <Button Content="Use reviewed settings" Command="{Binding UseImportCommand}"
-                      AutomationProperties.AutomationId="UseImport" />
-            </WrapPanel>
-            <SelectableTextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap"
-                                 AutomationProperties.AutomationId="ImportSummary" />
+            <CheckBox Content="Detailed logging" IsChecked="{Binding DetailedLogging}"
+                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Detailed logging" />
             <WrapPanel ItemSpacing="8">
               <Button Content="Load settings" Command="{Binding LoadSettingsCommand}"
                       AutomationProperties.AutomationId="LoadSettings" />

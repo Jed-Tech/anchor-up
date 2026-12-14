@@ -272,7 +272,7 @@ public sealed class ScriptedShell : IAppShellAdapter
         return Unavailable();
     }
 
-    public Task<OperationResult<string>> ActivateAsync(AppSettingsV1 settings, CancellationToken cancellationToken)
+    public Task<OperationResult<string>> ActivateAsync(AppPreferences settings, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Activations++;

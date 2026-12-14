@@ -51,7 +51,7 @@ public class PrivateWindowTests
         var settings = Find<Button>(f.Window, "SettingsTab");
         settings.Focus();
         Key(f.Window, PhysicalKey.Enter);
-        Find<TextBox>(f.Window, "GameExecutable").Focus();
+        Find<CheckBox>(f.Window, "Diagnostics").Focus();
         Key(f.Window, PhysicalKey.Enter);
         Assert.Equal(0, f.Engine.Starts);
     }
@@ -88,7 +88,7 @@ public class PrivateWindowTests
             Key(window, PhysicalKey.Tab);
             Assert.Same(expected, window.FocusManager!.GetFocusedElement());
         }
-        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) is "DisplaySelection" or "GameExecutable" && c.IsEffectivelyVisible);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) is "DisplaySelection" or "Diagnostics" && c.IsEffectivelyVisible);
         Click(window, windows);
         Assert.True(windows.IsChecked);
         Assert.True(Find<ComboBox>(window, "DisplaySelection").IsEffectivelyVisible);
@@ -100,11 +100,12 @@ public class PrivateWindowTests
         Assert.True(Find<Button>(window, "MoveEarlier").IsEffectivelyVisible);
         Assert.True(Find<Button>(window, "MoveLater").IsEffectivelyVisible);
         Assert.True(window.GetVisualDescendants().OfType<TopologyPreview>().Single().IsEffectivelyVisible);
-        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), c => AutomationProperties.GetAutomationId(c) == "GameExecutable" && c.IsEffectivelyVisible);
+        Assert.False(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
         Click(window, settings);
         Assert.True(settings.IsChecked);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<ComboBox>(), c => AutomationProperties.GetAutomationId(c) == "DisplaySelection" && c.IsEffectivelyVisible);
-        Assert.True(Find<TextBox>(window, "GameExecutable").IsEffectivelyVisible);
+        Assert.True(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
+        Assert.Empty(window.GetVisualDescendants().OfType<TextBox>());
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "Shortcuts" or "Default tray action");
         Assert.Equal(0, f.Engine.Starts);
     }
@@ -118,8 +119,8 @@ public class PrivateWindowTests
         Assert.True(window.Focus()); Key(window, PhysicalKey.Enter);
         Click(window, Find<ToggleButton>(window, "SettingsTab"));
         Assert.True(window.Focus()); Key(window, PhysicalKey.Enter);
-        var text = Find<TextBox>(window, "GameExecutable");
-        Assert.True(text.Focus()); Key(window, PhysicalKey.Enter);
+        var logging = Find<CheckBox>(window, "Diagnostics");
+        Assert.True(logging.Focus()); Key(window, PhysicalKey.Enter);
         var clients = Find<ToggleButton>(window, "ClientsTab");
         Assert.True(clients.Focus()); Key(window, PhysicalKey.Enter);
         Assert.True(clients.IsChecked);
@@ -223,9 +224,10 @@ public class PrivateWindowTests
             Engine = new(outcome ?? S08Completed, waitForCancel);
             var displays = new ScriptedDisplays(S01, []);
             var bindings = new Bindings();
-            Model = new(S09 with { Layout = Compatibility }, S01, [new("Compatibility", Compatibility)], displays, bindings,
-                new ScriptedLayout(_ => S02Expected), (_, _) => [InstallationMinimum], Engine, new JsonSettingsStore(),
-                new LegacyIniImporter(bindings), Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()), new WorkflowShellAdapter(new Host()), requireExplicitAssignment: pending);
+            Model = new(S09, new(Compatibility, [new("m1", new()), new("m2", new())]), S01,
+                [new("Compatibility", Compatibility)], displays, bindings,
+                new ScriptedLayout(_ => S02Expected), _ => [InstallationMinimum], Engine, new JsonSettingsStore(),
+                Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()), new WorkflowShellAdapter(new Host()), requireExplicitAssignment: pending);
             Window = new(Model, Counter); Window.Show(); Dispatcher.UIThread.RunJobs();
         }
         public void Dispose() => Window.Close();
@@ -237,7 +239,7 @@ public class PrivateWindowTests
     }
     private sealed class Host : IWorkflowShellHost
     {
-        public OperationResult<IDisposable> Register(AppSettingsV1 settings, Action action, Action<AppShellRequest> request) => new(OperationStatus.Unavailable, EvidenceKind.Simulated, null);
+        public OperationResult<IDisposable> Register(AppPreferences settings, Action action, Action<AppShellRequest> request) => new(OperationStatus.Unavailable, EvidenceKind.Simulated, null);
         public OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot) => new(OperationStatus.Unavailable, EvidenceKind.Simulated, null);
     }
 }

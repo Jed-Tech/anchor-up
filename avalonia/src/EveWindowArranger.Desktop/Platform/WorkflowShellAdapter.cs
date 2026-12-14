@@ -6,7 +6,7 @@ public interface IWorkflowShellHost
 {
     // On failure the host releases any partial registration. A successful lease owns
     // all registered shortcuts and the tray handler and can be disposed on the UI thread.
-    OperationResult<IDisposable> Register(AppSettingsV1 settings, Action onDefaultTrayAction,
+    OperationResult<IDisposable> Register(AppPreferences settings, Action onDefaultTrayAction,
         Action<AppShellRequest> onRequest);
     OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot);
 }
@@ -19,14 +19,14 @@ public sealed class WorkflowShellAdapter(IWorkflowShellHost host) : IAppShellAda
     private OperationResult<string>? _activation;
     private bool _disposed;
 
-    public Task<OperationResult<string>> ActivateAsync(AppSettingsV1 settings, CancellationToken cancellationToken)
+    public Task<OperationResult<string>> ActivateAsync(AppPreferences settings, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
         if (_activation is { } active)
             return Task.FromResult(active);
 
-        var trayRequest = settings.DefaultTrayAction switch
+        var trayRequest = settings.TrayAction switch
         {
             TrayAction.ArrangeAll => AppShellRequest.ArrangeAll,
             TrayAction.ArrangeNew => AppShellRequest.ArrangeNew,

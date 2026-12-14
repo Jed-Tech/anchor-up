@@ -3,23 +3,12 @@ using System.Globalization;
 
 namespace EveWindowArranger.Core.Contracts;
 
-public sealed record GameMatch(string Executable, string? WindowClass, string? OptionalPath);
 [Flags]
-public enum ShortcutModifiers { None = 0, Control = 1, Alt = 2, Shift = 4, Meta = 8 }
-public enum ShortcutAction { ArrangeAll, ArrangeNew, Cancel, OpenPanel }
-public sealed record ShortcutBinding(ShortcutAction Action, ShortcutModifiers Modifiers, string Key);
+public enum ShortcutModifiers { None = 0, Control = 1, Alt = 2, Shift = 4 }
 public enum TrayAction { OpenPanel, ArrangeAll, ArrangeNew }
-public enum DiagnosticPreference { Normal, Verbose }
-
-public sealed record AppSettingsV1(int SchemaVersion, LayoutDefinition Layout, ImmutableArray<EvidenceBinding> MonitorBindings,
-    GameMatch Game, ImmutableArray<ShortcutBinding> Shortcuts, TrayAction DefaultTrayAction, DiagnosticPreference Diagnostics);
 
 public enum SettingsStatus { Valid, Absent, RepairRequired, Invalid, UnsupportedSchema, Unavailable }
 public sealed record SettingsResult(SettingsStatus Status, AppSettingsV2? Settings, ImmutableArray<string> Issues);
-public sealed record ImportProposal(SettingsStatus Status, AppSettingsV1? Settings, ImmutableArray<string> Issues);
-public sealed record LegacyImportInput(string IniText, DisplaySnapshot Displays, ImmutableArray<EvidenceBinding> MappingEvidence);
-public sealed record LegacyImportResult(ImportProposal Proposal, ImmutableArray<string> UnresolvedBindings,
-    ImmutableArray<string> UnresolvedShortcuts, ImmutableArray<string> Warnings);
 
 public enum MonitorPreset
 {
@@ -80,15 +69,10 @@ public interface ISettingsStore
     Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV2 settings, CancellationToken cancellationToken);
 }
 
-public interface ILegacySettingsImporter
-{
-    Task<LegacyImportResult> ProposeAsync(LegacyImportInput input, CancellationToken cancellationToken);
-}
-
 public enum AppShellRequest { OpenPanel, ArrangeAll, ArrangeNew, Cancel }
 public interface IAppShellAdapter : IDisposable
 {
     Task<OperationResult<string>> IdentifyAsync(DisplaySnapshot snapshot, CancellationToken cancellationToken);
-    Task<OperationResult<string>> ActivateAsync(AppSettingsV1 settings, CancellationToken cancellationToken);
+    Task<OperationResult<string>> ActivateAsync(AppPreferences settings, CancellationToken cancellationToken);
     IDisposable Subscribe(Action<AppShellRequest> onRequest);
 }
