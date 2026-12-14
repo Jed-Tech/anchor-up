@@ -2,8 +2,8 @@
 
 **First action:** use the latest `origin/t3/phase-5-workflows-settings`, not the
 worker branch or the intermediate WIP. Read the active spec, `contracts.md` and
-`plan.md` together. Verify the SDK, then run the validation matrix below on
-Windows. Jeff explicitly deferred suite execution at this checkpoint. Sequential
+`plan.md` together. Verify the SDK, then read **R7 verification run
+(December 13, 2026)** before repeating the Windows matrix. Sequential
 development continues; no Phase 2 work or retention yet.
 
 ## Pushed checkpoints
@@ -45,9 +45,8 @@ development continues; no Phase 2 work or retention yet.
 
 ## Remaining verification and R8 order
 
-1. Integrated locked solution build at `5aec43f` passed (SDK 10.0.405, zero
-   warnings/errors); local artifacts `.tools/avalonia/r7-integrated-db3cb4bf3ef74521973db215fe1352b5`.
-   `git diff --check c498f0a..HEAD` passed at that tip. For a fresh checkout or
+1. R7 verification at HEAD `7e4f888` (SDK 10.0.405) is recorded in **R7
+   verification run (December 13, 2026)**; R7 is FAIL. For a fresh checkout or
    changed code, use the plan's fresh-artifact locked build. From repository root:
 
    ```powershell
@@ -80,6 +79,48 @@ development continues; no Phase 2 work or retention yet.
    gates. Scripted examples are not production implementation or hardware proof.
 5. Get Jeff's explicit PR merge approval, verify reviewed changes on main and
    get approval before Phase 2. Ask separately before `spar-retain`.
+
+## R7 verification run (December 13, 2026)
+
+R7 Checker (Grok 4.6) at HEAD `7e4f888`, SDK 10.0.405. **Verdict: R7 FAIL.**
+Do not check off R7.
+
+- `git diff --check 08044a7..HEAD` passed.
+- Locked solution build passed with 0 warnings/0 errors (artifacts
+  `.tools/avalonia/rev2-dd8c5aacd6d7415a9eb75eb6cdc93dab`). Debug build passed.
+- Contracts: passed, 117/0/0 (119 at R6; the drop matches the removed
+  import/command/control tests).
+- Headless: FAILED, 43 passed / 2 failed / 0 skipped (artifacts
+  `.tools/avalonia/headless-4b4ff983d1054185a6229054bb55803e`). Both are R7
+  test-adaptation defects, not product or environment issues:
+  1. `PrivateWindowTests.TabOrderAndPaneVisibilityFollowSelection`
+     (`PrivateWindowTests.cs:103`): `Find<CheckBox>(window,"Diagnostics")` fails
+     on the Windows tab. The Diagnostics ("Detailed logging") checkbox is on
+     SettingsPane, which has `IsVisible=False` there, so it isn't a visual
+     descendant. The test needs to match the pane cutover.
+  2. `WorkflowTests.R2_01_SettingsAreIndependentOfExplicitExecutionAndShellActivation`
+     (`WorkflowTests.cs:144`): `Assert.Empty(...OfType<TextBox>())` after
+     OpenSettings finds the TextBox inside the DefaultTrayAction ComboBox
+     template. The assertion is too broad.
+- Windows: passed, 50/0/2. The opt-in skips are
+  `WindowsNativeDisplayTests.ReadsAndRecordsTheActiveWindowsDesktop` (needs
+  `EVE_MONITOR_NATIVE_EVIDENCE=1`) and
+  `NativeFixturePlacementTests.ObservesOwnedFixtureMovementCancellationAndFocus`
+  (run via `-Suite NativeFixtures`).
+- NativeFixtures and NativeAdaptiveFixtures: BLOCKED (0/0/1 each). "Owned
+  foreground controller did not grant activation (No operator confirmation
+  before the timeout)." Environment: needs an attended desktop confirmation.
+  Not native proof.
+- `CheckWorkflowUi.ps1` (simulated): FAILED before the app started.
+  `Add-Type -CompilerOptions` isn't supported on Windows PowerShell
+  5.1.19041.7940. Environment/host mismatch: rerun under PowerShell 7 (pwsh).
+  No schema-2 UI evidence yet.
+- Settings surfaces were not visually inspected (the Preview wrapper targets
+  Foundation).
+
+**Next to close R7:** fix the two Headless assertions (test-only), rerun
+Headless, rerun `CheckWorkflowUi.ps1` under pwsh 7, and run the native fixture
+suites with an attended desktop.
 
 ## Environment
 
