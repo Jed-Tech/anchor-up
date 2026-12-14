@@ -122,6 +122,35 @@ Do not check off R7.
 Headless, rerun `CheckWorkflowUi.ps1` under pwsh 7, and run the native fixture
 suites with an attended desktop.
 
+## R7 test-fix verification (December 13, 2026)
+
+R7 test-fix worker at assertion-fix commit `d96065f` (on `6e00a52`), SDK
+10.0.405. Headless and simulated UI check now pass. Native fixture suites were
+not run. Do not check off R7 until those attended suites complete.
+
+- Headless: passed, 45/0/0 (artifacts
+  `.tools/avalonia/headless-20f5a52974f040698a2a294e7c114992`). No skips.
+  `PrivateWindowTests.TabOrderAndPaneVisibilityFollowSelection` now asserts
+  Diagnostics is not a visual descendant on the Windows tab (`SettingsPane` is
+  `IsVisible=False`) and, on Settings, ignores ComboBox template `TextBox`
+  parts so only editable settings inputs are required to be absent.
+  `WorkflowTests.R2_01_SettingsAreIndependentOfExplicitExecutionAndShellActivation`
+  now excludes template parts (`TemplatedParent is null`) so the Default tray
+  action ComboBox does not fail the removed-import-field check.
+- Contracts: passed, 117/0/0 (artifacts
+  `.tools/avalonia/contracts-ba3de0f927214ce199feab96178de312`).
+- `CheckWorkflowUi.ps1` (simulated) under pwsh 7.7.0 `-TimeoutSeconds 90`:
+  Passed. Run `.tools/avalonia/workflow-uia-63e96e0cbcf746efb3f7001df947e5e3`.
+  Saved settings are schema 2 with monitors omitted
+  (`data/workflow-settings/settings.json`). Evidence warning: one fixture
+  evidence snapshot was missed ("Access to the path is denied.");
+  `MissedEvidenceWrites` = 1. Outcome still Passed.
+- Assertion-fix commit: `d96065f`.
+- NativeFixtures and NativeAdaptiveFixtures: not run (Jeff must be at the
+  desktop). Previous attended runs at `7e4f888` were BLOCKED.
+
+**Next to close R7:** run the native fixture suites with an attended desktop.
+
 ## Environment
 
 The lead worktree already has `.tools/dotnet`. New worktrees may lack it. The
