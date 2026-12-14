@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Implementation approved December 13, 2026; R7 verified, R8 in progress.** This is the sole execution
+**Implementation approved December 13, 2026; R1–R8 verified, ready for PR approval.** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
@@ -263,13 +263,74 @@ schema or partial consumer cutover. Check off only with evidence.
        still Passed).
     2. Settings surfaces were not visually inspected (the Avalonia Preview
        wrapper targets Foundation, not these settings views).
-- [ ] **R8 — Verify and hand off.** Run the final matrix below. Audit remaining
+- [x] **R8 — Verify and hand off.** Run the final matrix below. Audit remaining
   display reads and deleted symbols. Link R2-01 through R2-10 to tests and
   distinguish validated guards from scripted examples. Record commit, command,
   suite totals, skips with reasons, artifact locations and outstanding gates in
   a checkpoint handoff. Reconcile actual names with the reference and review
   the diff. Request approval before merge; verify main contains the reviewed
   change before opening Phase 2 work. Retention requires separate approval.
+  - **Source & baseline diff audits (`08044a7..HEAD`):**
+    - Deleted identifiers: 0 matches across `avalonia/src`, `avalonia/tests`,
+      and `avalonia/tools` for `AppSettingsV1`, `GameMatch`,
+      `ILegacySettingsImporter`, `LegacyIniImporter`, `LegacyIni`,
+      `ImportLegacy`, `LegacySettings`, `DiagnosticPreference`, `ShortcutAction`,
+      `ShortcutBinding`, `GameExecutable`, `GameClass`, `GamePath`,
+      `ReviewImport`, `UseImport`, `ImportSummary`, and `game.executable`.
+    - `GetSnapshotAsync` audit: sole admitted-command capture is
+      `ArrangementEngine.cs:130` (`PrepareAsync`); remaining production sites
+      are `Displays.cs:199` (interface), `WindowsDisplaySource.cs:41`
+      (implementation), `WorkflowFixtureComposition.cs:31` and
+      `WindowsPrivateComposition.cs:20` (startup reads), and
+      `WorkflowViewModel.cs:398` (independent UI `RefreshAsync`/`IdentifyAsync`,
+      never called by `ArrangeAsync`). Neither Windows backend receives an
+      `IDisplaySource`; `avalonia/tools` has 0 occurrences.
+    - No unintended project/lockfile/dependency changes outside `avalonia/` and
+      `specs/`.
+  - **Staffed R8 reviews & fixes:**
+    - R8 Acceptance-Index Worker (read-only at `5ec3c28`): indexed R2-01–R2-10
+      and caught 2 `xUnit2029` test warnings + `contracts.md` symbol-name
+      mismatches; fixed and pushed in `2c0c7ef`.
+    - R8 Higher-Reasoning Reviewer (read-only against `08044a7..2c0c7ef`):
+      **PASS WITH FINDINGS** (0 High, 1 Medium `M1`, 10 Low `L1`–`L10`).
+    - Lead closed `M1` (preserve `Draft.Monitors` on Absent save and update
+      `_savedPreferences`/unchanged `Draft` from saved merged settings, with
+      regression test `SaveAfterExternalDeletePreservesLoadedExplicitMonitorsAndMergedBaseline`)
+      and `L8` (`contracts.md:108` typo) in `affa1ee`; closed `L1` via the
+      R2-01–R2-10 index below; recorded `L2`–`L7`, `L9`, and `L10` under
+      `Risks / Follow-ups` as named Phase 2/3/4/5 gates.
+  - **Final checkpoint evidence at `affa1ee` (SDK 10.0.405, `git diff --check 08044a7..HEAD` clean):**
+    - Locked solution build: passed, 0 warnings / 0 errors
+      (`.tools/avalonia/rev2-740ad56bca55490ba0410177bbbb4adb`).
+    - Contracts: passed, 117/0/0 — TRX `Passed=117`
+      (`.tools/avalonia/contracts-c9e49faaa57840e7aefaf83768cf55eb/results.trx`).
+    - Headless: passed, 46/0/0 — TRX `Passed=46`
+      (`.tools/avalonia/headless-7ad146c4054345868e7561f9cd7f82c6/results.trx`).
+    - Windows: passed, 50/0/2 — TRX `Passed=50, NotExecuted=2`
+      (`.tools/avalonia/windows-9673cf7ddeab4ef0baabb4d85532bf0b/results.trx`;
+      opt-in skips only: `WindowsNativeDisplayTests.ReadsAndRecordsTheActiveWindowsDesktop`
+      and `NativeFixturePlacementTests.ObservesOwnedFixtureMovementCancellationAndFocus`).
+    - Carried R7 interactive/native evidence (from `d96065f`; `affa1ee` does not
+      alter the `Draft.Monitors == null` fixture path): simulated
+      `CheckWorkflowUi.ps1` Passed
+      (`.tools/avalonia/workflow-uia-63e96e0cbcf746efb3f7001df947e5e3`, recorded
+      gap `MissedEvidenceWrites = 1`), attended `NativeFixtures` 1/0/0
+      (`.tools/avalonia/nativefixtures-e281e7f804f24c12b33ecf9ffd8370d8`),
+      attended `NativeAdaptiveFixtures` 1/0/0
+      (`.tools/avalonia/nativeadaptivefixtures-52e7374a13c34f8c8cb5feedb9e8efdd`),
+      recorded gap: settings surfaces not visually inspected (Preview targets
+      Foundation).
+  - **R2-01–R2-10 traceability index (closes L1; all cited tests verified Passed in TRX above):**
+    - `R2-01` (**Guard**, Phase 5/6 replay): `SettingsTests.PreservesOrderedIntentAndExplicitlyClearedShortcuts`, `RoundTripsEveryPresetWithBothShortcutsCleared`, `ContractTests.SettingsRoundTripAndReportInvalidData` (Contracts); `WorkflowTests.LoggingOnlySaveDoesNotResetUnloadedTrayOrShortcutPreferences`, `PanelSavePreservesMonitorIntentAndUneditedPreferences`, `SaveAfterExternalDeletePreservesLoadedExplicitMonitorsAndMergedBaseline`, `R2_01_SettingsAreIndependentOfExplicitExecutionAndShellActivation` (Headless).
+    - `R2-02` (**Guard**, Phase 5 recovery/backup replay): `SettingsTests.ReportsEntryPathWithoutDiscardingOtherData`, `DamagedLastEntryStaysExplicitAndCannotBeAutoSaved`, `ClassifiesVersionBeforeReadingPayload`, `ReportsInvalidFilesWithoutChangingThem`, `InaccessibleFileIsNotAnAbsentConfiguration` (Contracts); `WorkflowTests.ProtectedSettingsLeaveFileAndDraftUntouched` (Headless).
+    - `R2-03` (**Guard** default ordering + **Vector** pre-collapsed mirror, Phase 2 native replay): `MonitorSelectionTests.DefaultsUsePrimaryThenLowestEligibleNumberAndBoundsBasedKeys`, `ConfirmedMirrorIsOneSuppliedSurfaceButCoincidenceCannotBeCollapsed`, `ContractTests.SuppliedFactsRequireExactBoundsButNotWorkAreaOrHardware` (Contracts).
+    - `R2-04` (**Guard** selection/reorder/blocking on supplied matches, Phase 2 resolver replay): `MonitorSelectionTests.ReorderRewritesOnlyEnabledConnectedPositionsAndReturnPreservesSavedOrder`, `ExplicitIntentNeverFallsBackToDefaultsOrDispatchesPartialEvidence`, `ContractTests.UncertainSurfaceBlocksOnlyRequiredSelections` (Contracts); `WindowsDisplaySourceTests.AvailabilityChangesInvalidatePlacementWithoutDroppingOtherSurfaces` (Windows).
+    - `R2-05` (**Guard** end-to-end single capture, Phase 3 native replay): `ArrangementTests.R2_05_TopologyChangeOnlyAffectsTheNextCommand`, `R2_05_FailedCaptureDoesNotDispatchOrReserve`, `MoveOnlyPlacesNewClientWithoutMovingThePreviouslyPlacedClient` (Contracts); `WorkflowTests.R2_05_MonitorPreferencesCannotReplaceAnExplicitCommandRecipe`, `R2_05_PreviewUpdateDuringCaptureDoesNotReplaceActiveIntent`, `ExplicitMonitorChoiceDrivesAdaptivePlacementWithoutRestoringRuntimeIds`, `DisplayReadFailureBlocksDispatchAndRequiresReviewOnRecovery` (Headless).
+    - `R2-06` (**Vector** frames + **Guard** `ValidateProjection`/capacities/anchor sides, Phase 4 solver replay): `GeometryVectorTests.R2_06_PresetSlotsValidateInBindingOrder` over `GeometryVectors.SlotVectors` (Contracts).
+    - `R2-07` (**Vector** sizing constants + **Guard** inclusive-anchor `Fits` & invalid-input rejection, Phase 4 solver replay): `GeometryVectorTests.R2_07_ScriptedSizesRespectThePhysicalFloor`, `R2_07_VisibilityIsIndependentOfContainment`, `R2_07_InvalidInputsNeverReachProjection`, `ProjectionTests.AnchorVisibilityUsesInclusiveBoundariesNotContainment` (Contracts).
+    - `R2-08` (**Guard** policy/engine/backend separation, Phase 3 batch replay): `ProjectionTests.FarEdgesAreTheAnchorAndUnknownMinimaAreNotFixtureEvidence`, `BatchContractTests.R2_08_MonitorIntentCannotFallBackToPrivateOrFixtureEffects`, `MoveOnlyTargetTests.PreservesDimensionsAndRejectsOversizedOrMissingWindows`, `ArrangementTests.MoveOnlyPreservesSizeAndNeverRestoresOrActivates` (Contracts); `FixtureWindowBackendTests.R2_08_FixtureRejectsOtherPoliciesAndUnavailableSurfaces`, `R2_08_EveMoveOnlyRejectsUnsupportedEffectsAndInvalidContextsBeforeNativeAccess` (Windows); `PrivateWindowTests.PendingAssignmentsBlockEnter` (Headless).
+    - `R2-09` (**Guard** fixture reservation preservation & `SessionReset.AfterCommit`, Phase 3/5 application replay): `ArrangementTests.R2_09_ReconnectPreservesExistingReservationsUntilAll`, `BatchContractTests.R2_09_OnlyCommittedLayoutChangesResetReservationsAndGlobalWins` (Contracts).
+    - `R2-10` (**Vector** scripted correction/observation + **Guard** one-summary formatting & fixture stack/focus, Phase 3/5 replay): `BatchContractTests.R2_10_CorrectionRetainsTheRequestedAnchorAndSeparateEvidence`, `R2_10_FreshObservationCanContradictRestackAndFocus`, `ArrangementTests.GeometryToleranceIsAppliedToAllVisibleEdges` (Contracts); `WorkflowTests.R2_10_PartialFailureProducesOneSummaryAndRetainsIndividualEvidence` (Headless); `FixtureWindowBackendTests.ActivationVerifiesForegroundStackAndPreservesTopmostBand` (Windows).
 
 ## Validation Strategy
 
@@ -316,3 +377,24 @@ or simulated evidence for each other. Record unavailable visual checks explicitl
   six invocation paths. Phase 6 repeats release gates against the final package.
 - **Scope drift (R8):** Record unmet later evidence against the owning phase.
   A failing checkpoint guard cannot be reclassified as a later integration test.
+- **Named R8 deferred phase gates (from R8 higher-reasoning review):**
+  - **Phase 2 (`L2`, `L3`, `L4`):** Pin `MonitorSelection.Defaults` cardinality
+    guards for two primaries and null/duplicate lowest nonprimary numbers (`L2`);
+    replace `WindowsMonitorBindingResolver`'s singleton-dropping evidence path
+    with saved-bounds matching compatible with `MonitorMatchResult.ValidateFor`
+    (`L3`); emit `DisplayDescriptor.Number`/`UnavailableReason` and collapse
+    confirmed cross-source clone groups in `WindowsNativeDisplayReader` (`L4`).
+  - **Phase 3 (`L6`):** Replay R2-10's 1500→1026 correction, band-drift, and
+    denied-focus failure paths through the real `IBatchWindowBackend` instead of
+    `ScriptedBatchBackend`, and apply `SessionReset` classifications in the
+    production allocator (`R2-09`).
+  - **Phase 4 (`L7`):** Replay all `GeometryVectors` against the real pure
+    projection solver and assert exact equality with `ExpectedEffectivePx` and
+    rounded slot coordinates (not range-only checks).
+  - **Phase 5 (`L5`, `L9`, `L10`):** Review whether `SettingsJson` should
+    register keys/bounds only for accepted entries (`L5`); pass only
+    `SettingsJson.Write`-validated documents to `SessionReset.AfterCommit` or
+    classify invalid inputs explicitly (`L9`); add a shell-level test pinning
+    that a failed activation leaves a configured chord configured (`L10`); plus
+    transactional backup rotation, validated restore, preserving reset, and
+    visual inspection of the final settings views.
