@@ -228,7 +228,16 @@ public sealed class ArrangementTests
             (await fixture.Engine.CancelAsync(Guid.Empty, CancellationToken.None)).Status);
         Assert.Equal(OperationStatus.Succeeded,
             (await fixture.Engine.CancelAsync(progress.BatchId, CancellationToken.None)).Status);
-        var cancelled = await fixture.Clock.Complete(running);
+        // CancelAsync can return before cancellation callbacks run; do not advance
+        // placement timers or job 1 may finish placing before it is cancelled.
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!running.IsCompleted)
+        {
+            if (limit.IsCancellationRequested)
+                Assert.Fail("The cancelled batch did not complete through queued cancellation within 5 seconds.");
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
+        var cancelled = await running;
 
         Assert.Equal(BatchStatus.Cancelled, cancelled.Status);
         Assert.Equal(2, cancelled.Counts.Cancelled);
