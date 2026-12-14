@@ -1,6 +1,6 @@
 # Contract Revision 2 — shared reference
 
-**Planned, not shipped.** This is the cross-phase agreement for the
+**Shipped checkpoint (December 14, 2026).** This is the cross-phase agreement for the
 [approved scope](avalonia-contract-revision-2_spec.md). The [plan](plan.md)
 defines what to build now. The phase requests linked from the spec explain
 the decisions; they are not additional APIs. If a numbered decision conflicts
@@ -72,7 +72,7 @@ Example supported document (A and C are stable app-owned keys, not monitor names
 - Preferences default to Ctrl+Alt+A/N, `ArrangeAll`, false, false. Tray choices:
   `ArrangeAll`, `ArrangeNew`, `OpenPanel`. Both shortcut fields are required;
   null means deliberately cleared. Normalize modifier order and key case for
-  equality. Validate distinct chords per [5.5b–d](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
+  equality. Validate distinct chords per [5.5b–d](../../active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
   Registration availability is runtime-only. No configurable game matching.
 
 ### Read and write outcomes
@@ -198,7 +198,7 @@ Reject invisible anchors, not overlap, occlusion or non-anchored overhang.
   identity, with attempts, terminal status, evidence and reason. Accept stable
   larger dimensions without claiming a clamp, never an undershoot beyond
   tolerance or wrong anchor. No minimum probing or cache. Phase 3 retains
-  its [verification budgets](../avalonia-03-placement-parity/plan.md#validation-strategy),
+  its [verification budgets](../../active/avalonia-03-placement-parity/plan.md#validation-strategy),
   final order and foreground checks. Publish counts in assignment order, keep
   partial movement visible and never turn failed verification into success.
 - Phase 5 consumes one actionable summary per failed or blocked command, not

@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Implementation approved December 13, 2026; R1–R8 verified, ready for PR approval.** This is the sole execution
+**Completed and archived December 14, 2026 (R1–R8 verified).** This is the sole execution
 checklist for the shared checkpoint between the archived foundation and Phase 2.
 The [spec](avalonia-contract-revision-2_spec.md) owns scope, the [contract
 reference](contracts.md) owns data and behavior, and the [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)
