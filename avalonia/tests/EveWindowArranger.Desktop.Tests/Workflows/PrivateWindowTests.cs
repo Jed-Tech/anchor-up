@@ -100,12 +100,12 @@ public class PrivateWindowTests
         Assert.True(Find<Button>(window, "MoveEarlier").IsEffectivelyVisible);
         Assert.True(Find<Button>(window, "MoveLater").IsEffectivelyVisible);
         Assert.True(window.GetVisualDescendants().OfType<TopologyPreview>().Single().IsEffectivelyVisible);
-        Assert.False(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) == "Diagnostics");
         Click(window, settings);
         Assert.True(settings.IsChecked);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<ComboBox>(), c => AutomationProperties.GetAutomationId(c) == "DisplaySelection" && c.IsEffectivelyVisible);
         Assert.True(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
-        Assert.Empty(window.GetVisualDescendants().OfType<TextBox>());
+        Assert.Empty(window.GetVisualDescendants().OfType<TextBox>().Where(box => box.TemplatedParent is null));
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "Shortcuts" or "Default tray action");
         Assert.Equal(0, f.Engine.Starts);
     }

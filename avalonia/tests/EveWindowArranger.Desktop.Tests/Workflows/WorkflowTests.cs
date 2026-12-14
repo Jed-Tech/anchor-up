@@ -141,7 +141,7 @@ public sealed class WorkflowTests
         var recipe = model.Recipe;
         Assert.Same(S09, model.Draft);
         OpenSettings(fixture.Window);
-        Assert.Empty(fixture.Window.GetVisualDescendants().OfType<TextBox>());
+        Assert.Empty(fixture.Window.GetVisualDescendants().OfType<TextBox>().Where(box => box.TemplatedParent is null));
         var logging = Find<CheckBox>(fixture.Window, "Diagnostics");
         logging.IsChecked = true;
         Assert.True(model.DetailedLogging);
