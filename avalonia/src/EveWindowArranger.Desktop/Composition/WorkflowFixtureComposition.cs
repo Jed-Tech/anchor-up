@@ -59,7 +59,7 @@ internal static class WorkflowFixtureComposition
         var settingsRoot = Path.Combine(root, "workflow-settings");
 
         var simulation = useNative ? null : new SimulatedFixtureWindow(new(30, 40, 1200, 850, space));
-        var native = useNative ? NativeWorkflowFixtures.Start(displays, root, interpreter, script) : null;
+        var native = useNative ? NativeWorkflowFixtures.Start(root, interpreter, script) : null;
         ArrangementEngine? engine = null;
         WorkflowViewModel? model = null;
         IDisposable? evidenceSubscription = null;
@@ -163,13 +163,13 @@ internal static class WorkflowFixtureComposition
                 EvidenceKind.Simulated, [Descriptor()]));
         }
 
-        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             Moves++;
             _bounds = target.Bounds;
-            return ObserveAsync(identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+            return ObserveAsync(identity, context, token);
         }
 
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,

@@ -189,12 +189,12 @@ public sealed class AdaptiveCompositionTests
         public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken token) =>
             Succeeded(frames.Select(frame => frame.Window).ToImmutableArray(), token);
 
-        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity window, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity window, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             Moves.Add((window, target));
-            return ObserveAsync(window, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+            return ObserveAsync(window, context, token);
         }
 
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity window, WindowOperationContext context,

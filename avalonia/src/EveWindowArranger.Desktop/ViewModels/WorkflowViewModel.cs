@@ -391,15 +391,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         UpdateActions();
         try
         {
-            var previewRevision = _request!.Displays.Revision;
-            if (!await RefreshDisplayEvidenceAsync() || _engine.ReadState().ActiveBatch is not null)
+            if (_engine.ReadState().ActiveBatch is not null)
                 return;
-
-            if (Snapshot.Revision != previewRevision)
-            {
-                Status = "Display topology changed. Review the new preview before arranging.";
-                return;
-            }
 
             if (_request is null || Preview?.Status != LayoutStatus.Ready)
             {
@@ -410,6 +403,12 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var operation = _engine.StartAsync(new(mode, _request.ExplicitIntent()), _lifetime.Token);
             UpdateActions();
             var outcome = await operation;
+            if (!_disposed && outcome.DisplayReadFailed)
+            {
+                _sessionSelections.Clear();
+                _displayReadIssue = outcome.Reason ?? "Display information is unavailable.";
+                ClearPreview(_displayReadIssue);
+            }
             Report(outcome);
             PrivateFeedback = outcome.Status switch
             {

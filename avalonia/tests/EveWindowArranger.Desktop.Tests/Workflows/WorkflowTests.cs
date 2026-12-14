@@ -212,9 +212,13 @@ public sealed class WorkflowTests
         Assert.True(arrange.IsEffectivelyEnabled);
         Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
+        Assert.Equal(0, fixture.Displays.Topology.Reads);
+        fixture.Displays.Topology.ReadLimit = 1;
 
         Click(fixture.Window, arrange);
         await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(1, fixture.Displays.Topology.Reads);
+        Assert.Same(S01, Assert.Single(fixture.Windows.Effects).Context.Snapshot);
         Assert.StartsWith("Simulated: Released.", fixture.Model.Status);
         Assert.Equal(1, fixture.Windows.Operations);
         Assert.True(Assert.Single(fixture.Engine.ReadState().Assignments).Released);
@@ -248,6 +252,21 @@ public sealed class WorkflowTests
         Assert.False(arrange.IsEffectivelyEnabled);
         Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
         Assert.Equal(0, fixture.Windows.Operations);
+    }
+
+    [AvaloniaFact]
+    public async Task R2_05_PreviewUpdateDuringCaptureDoesNotReplaceActiveIntent()
+    {
+        using var fixture = new IntegratedFixture();
+        Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
+        fixture.Displays.Topology.ReadLimit = 1;
+        fixture.Displays.AfterCapture = () => fixture.Displays.Topology.Publish(S06);
+        await fixture.Model.ArrangeNewCommand.ExecuteAsync(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, fixture.Displays.Topology.Reads);
+        Assert.Same(S01, Assert.Single(fixture.Windows.Effects).Context.Snapshot);
+        Assert.Same(S06, fixture.Model.Snapshot);
+        Assert.False(fixture.Model.ArrangeAllCommand.CanExecute(null));
     }
 
     [AvaloniaFact]
@@ -519,9 +538,16 @@ public sealed class WorkflowTests
         public ScriptedDisplays Topology { get; } = new(S01, []);
         public bool Fails { get; set; }
 
-        public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken) => Fails
-            ? Task.FromException<DisplaySnapshot>(new Win32Exception("Synthetic topology read error."))
-            : Topology.GetSnapshotAsync(cancellationToken);
+        public Action? AfterCapture { get; set; }
+
+        public async Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
+        {
+            if (Fails)
+                throw new Win32Exception("Synthetic topology read error.");
+            var capture = await Topology.GetSnapshotAsync(cancellationToken);
+            AfterCapture?.Invoke();
+            return capture;
+        }
 
         public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => Topology.Subscribe(onChanged);
     }

@@ -8,7 +8,7 @@ using static EveWindowArranger.Windows.WindowControl.FixtureNativeMethods;
 namespace EveWindowArranger.Windows.WindowControl;
 
 /// <summary>Explicitly discovered EVE clients; no restore, resize, or activation operations.</summary>
-public sealed class EveMoveOnlyBackend(IDisplaySource displays) : IMoveOnlyWindowBackend, IDisposable
+public sealed class EveMoveOnlyBackend : IMoveOnlyWindowBackend, IDisposable
 {
     private const string Executable = "exefile.exe";
     private const string ClassName = "trinityWindow";
@@ -63,15 +63,16 @@ public sealed class EveMoveOnlyBackend(IDisplaySource displays) : IMoveOnlyWindo
     public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken) => Unavailable("Activation is disabled.");
 
-    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         CancellationToken cancellationToken) => Unavailable("A source-frame observation is required.");
 
-    public Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
+    public Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         DesktopRect expectedSource, CancellationToken cancellationToken)
     {
-        var context = new WindowOperationContext(target.Display, target.Bounds.Space, target.SnapshotRevision);
         return WithWindow(identity, context, cancellationToken, (pin, display) =>
         {
+            if (target.Display != context.Display || !target.IsCurrent(context.Snapshot) || target.Policy != SizingPolicy.MoveOnly)
+                return Result<WindowObservation>(OperationStatus.Stale, null, "Invalid move-only destination.");
             if (target.Constraints.State != ConstraintState.MoveOnly || !display.WorkArea.Contains(target.Bounds) ||
                 Read(pin) is not { VisibleBounds: { } visible } window ||
                 (window.State & (WindowState.Minimized | WindowState.Maximized)) != 0 ||
@@ -92,14 +93,16 @@ public sealed class EveMoveOnlyBackend(IDisplaySource displays) : IMoveOnlyWindo
         });
     }
 
-    private async Task<OperationResult<WindowObservation>> WithWindow(WindowIdentity identity, WindowOperationContext context,
+    private Task<OperationResult<WindowObservation>> WithWindow(WindowIdentity identity, WindowOperationContext context,
+        CancellationToken token, Func<Pin, DisplayDescriptor, OperationResult<WindowObservation>> operation) =>
+        Task.FromResult(WithPinnedWindow(identity, context, token, operation));
+
+    private OperationResult<WindowObservation> WithPinnedWindow(WindowIdentity identity, WindowOperationContext context,
         CancellationToken token, Func<Pin, DisplayDescriptor, OperationResult<WindowObservation>> operation)
     {
         token.ThrowIfCancellationRequested();
-        var snapshot = await displays.GetSnapshotAsync(token).ConfigureAwait(false);
-        var display = snapshot.Displays.FirstOrDefault(item => item.Id == context.Display);
-        if (snapshot.Revision != context.SnapshotRevision || display?.Space != context.Space ||
-            context.Space != CoordinateSpace.WindowsPhysicalPixels)
+        var display = context.Snapshot.Displays.FirstOrDefault(item => item.Id == context.Display);
+        if (display is not { IsAvailable: true, Space: CoordinateSpace.WindowsPhysicalPixels })
             return Result<WindowObservation>(OperationStatus.Stale, null, "Display topology changed.");
         lock (_gate)
         {

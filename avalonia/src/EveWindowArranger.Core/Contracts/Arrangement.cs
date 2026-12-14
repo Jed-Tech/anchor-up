@@ -16,7 +16,7 @@ public sealed record BatchCounts(int Pending, int Completed, int Failed, int Rel
 public sealed record BatchProgress(Guid BatchId, BatchStatus Status, EvidenceKind Evidence,
     BatchCounts Counts, ImmutableArray<WindowResult> Windows);
 public sealed record BatchOutcome(Guid BatchId, BatchStatus Status, EvidenceKind Evidence,
-    BatchCounts Counts, ImmutableArray<WindowResult> Windows, string? Reason = null);
+    BatchCounts Counts, ImmutableArray<WindowResult> Windows, string? Reason = null, bool DisplayReadFailed = false);
 public sealed record SessionAssignment(WindowIdentity Window, SlotKey Slot, long Sequence, long SnapshotRevision, bool Released);
 public sealed record ArrangementState(ImmutableArray<SessionAssignment> Assignments, BatchProgress? ActiveBatch);
 

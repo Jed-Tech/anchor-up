@@ -29,7 +29,6 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
     private const uint ToolWindow = 0x80;
     private const CoordinateSpace Pixels = CoordinateSpace.WindowsPhysicalPixels;
     private readonly IFixtureWindowApi _api;
-    private readonly IDisplaySource _displays;
     private readonly ImmutableDictionary<WindowIdentity, FixtureWindowKey> _allowed;
     private readonly string _executable;
     private readonly string _className;
@@ -39,14 +38,14 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
     private readonly IDisposable _nativeEvents;
     private int _disposed;
 
-    public FixtureWindowBackend(IFixtureWindowApi api, IDisplaySource displays, Guid runId,
+    public FixtureWindowBackend(IFixtureWindowApi api, Guid runId,
         IEnumerable<FixtureWindowKey> allowed, string executable, string className, string? executablePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executable);
         ArgumentException.ThrowIfNullOrWhiteSpace(className);
         if (runId == Guid.Empty)
             throw new ArgumentException("A fixture run ID is required.", nameof(runId));
-        (_api, _displays, _executable, _className, _path) = (api, displays, executable, className, executablePath);
+        (_api, _executable, _className, _path) = (api, executable, className, executablePath);
         _allowed = allowed.ToImmutableDictionary(key => key.Token);
         if (_allowed.IsEmpty || _allowed.Values.Any(key => key.RunId != runId || key.ProcessId <= 0))
             throw new ArgumentException("Every fixture window must belong to the specified run.", nameof(allowed));
@@ -89,12 +88,13 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
                 : Result<WindowObservation>(OperationStatus.Failed, null, "Restore request was denied.");
         });
 
-    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         CancellationToken cancellationToken)
     {
-        var context = new WindowOperationContext(target.Display, target.Bounds.Space, target.SnapshotRevision);
         return WithCurrentAsync(identity, context, cancellationToken, (window, display) =>
         {
+            if (target.Display != context.Display || !target.IsCurrent(context.Snapshot) || target.Policy != SizingPolicy.StrictFixture)
+                return Result<WindowObservation>(OperationStatus.Stale, null, "Invalid fixture destination.");
             if (!display.WorkArea.Contains(target.Bounds) || target.Constraints.Minimum is not { } minimum ||
                 target.Bounds.Width < minimum.Width || target.Bounds.Height < minimum.Height)
                 return Result<WindowObservation>(OperationStatus.Failed, null, "Target does not fit its display and measured constraints.");
@@ -155,19 +155,22 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
             Changed?.Invoke(new(key.Token, kind));
     }
 
-    private async Task<OperationResult<T>> WithCurrentAsync<T>(WindowIdentity identity, WindowOperationContext context,
+    private Task<OperationResult<T>> WithCurrentAsync<T>(WindowIdentity identity, WindowOperationContext context,
+        CancellationToken cancellationToken, Func<FixtureWindowSnapshot, DisplayDescriptor, OperationResult<T>> action) =>
+        Task.FromResult(WithCurrent(identity, context, cancellationToken, action));
+
+    private OperationResult<T> WithCurrent<T>(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken, Func<FixtureWindowSnapshot, DisplayDescriptor, OperationResult<T>> action)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         if (!_allowed.TryGetValue(identity, out var key))
             return Result<T>(OperationStatus.Unavailable, default, "Window is outside the fixture allowlist.");
-        var snapshot = await _displays.GetSnapshotAsync(cancellationToken).ConfigureAwait(false);
-        if (context.Space != Pixels)
-            return Result<T>(OperationStatus.Unavailable, default, "Windows fixture effects require physical pixels.");
-        var display = snapshot.Displays.FirstOrDefault(candidate => candidate.Id == context.Display);
-        if (snapshot.Revision != context.SnapshotRevision || display?.Space != context.Space)
+        var display = context.Snapshot.Displays.FirstOrDefault(candidate => candidate.Id == context.Display);
+        if (display is not { IsAvailable: true })
             return Result<T>(OperationStatus.Stale, default, "Display context changed.");
+        if (display.Space != Pixels)
+            return Result<T>(OperationStatus.Unavailable, default, "Windows fixture effects require physical pixels.");
         var window = ReadEligible(key);
         cancellationToken.ThrowIfCancellationRequested();
         return window is null ? Result<T>(OperationStatus.Unavailable, default, "Window is no longer eligible.")

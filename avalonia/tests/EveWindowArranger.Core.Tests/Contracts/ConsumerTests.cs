@@ -49,20 +49,20 @@ public sealed class ConsumerTests
         var token = TestContext.Current.CancellationToken;
         var provider = new ScriptedWindows(S01, S08Window, S07Unknown) { EffectStatus = OperationStatus.Failed };
         IWindowBackend backend = provider;
-        var context = new WindowOperationContext(Left, Pixels, 1);
+        var context = new WindowOperationContext(S01, Left);
         var observation = await backend.ObserveAsync(Client, context, token);
         Assert.Equal(Client, observation.Value!.Window.Identity);
         Assert.Equal(EvidenceKind.Simulated, observation.Evidence);
         Assert.Null((await backend.GetConstraintsAsync(Client, context, token)).Value!.Minimum);
 
-        var failure = await backend.MoveAsync(Client, S02Expected.Targets[0], token);
+        var failure = await backend.MoveAsync(Client, context, S02Expected.Targets[0], token);
         Assert.Equal(OperationStatus.Failed, failure.Status);
         Assert.Equal(EvidenceKind.Simulated, failure.Evidence);
-        var stale = await backend.ActivateAsync(Client, context with { SnapshotRevision = 2 }, token);
+        var stale = await backend.ActivateAsync(Client, context with { Snapshot = S06 }, token);
         Assert.Equal(OperationStatus.Stale, stale.Status);
         Assert.Equal(2, provider.Operations);
         Assert.Equal((nameof(IWindowBackend.MoveAsync), Client, context), provider.Effects[0]);
-        Assert.Equal((nameof(IWindowBackend.ActivateAsync), Client, context with { SnapshotRevision = 2 }), provider.Effects[1]);
+        Assert.Equal((nameof(IWindowBackend.ActivateAsync), Client, context with { Snapshot = S06 }), provider.Effects[1]);
 
         foreach (var scripted in new[] { S08Failed, S08Released, S08Completed })
         {

@@ -28,14 +28,12 @@ public sealed partial class ArrangementEngine
         using var timeout = new CancellationTokenSource(ActiveDeadline, _clock);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(batch.Token, timeout.Token);
         var token = linked.Token;
-        var context = new WindowOperationContext(target.Display, target.Bounds.Space, target.SnapshotRevision);
+        var context = new WindowOperationContext(job.Snapshot, target.Display);
         var restored = false;
         long? stableSince = null;
 
-        async Task<WindowResult?> CheckAsync()
+        WindowResult? Check()
         {
-            token.ThrowIfCancellationRequested();
-            var snapshot = await _displays.GetSnapshotAsync(token).ConfigureAwait(false);
             lock (_gate)
             {
                 token.ThrowIfCancellationRequested();
@@ -44,14 +42,14 @@ public sealed partial class ArrangementEngine
                 if (batch.Adjusted.Contains(job.Identity))
                     return Result(OperationStatus.Released, "Window manually adjusted.");
             }
-            return IsCurrent(target, snapshot) ? null : Result(OperationStatus.Stale, "Display topology changed.");
+            return IsCurrent(target, job.Snapshot) ? null : Result(OperationStatus.Stale, "Invalid display context.");
         }
 
         try
         {
             while (true)
             {
-                if (await CheckAsync().ConfigureAwait(false) is { } stopped)
+                if (Check() is { } stopped)
                     return stopped;
                 var observation = await _windows.ObserveAsync(job.Identity, context, token).ConfigureAwait(false);
                 if (IsTerminal(observation.Status))
@@ -74,7 +72,7 @@ public sealed partial class ArrangementEngine
                         return Result(OperationStatus.Released, "Window was minimized or maximized during placement.");
                     if (!restored)
                     {
-                        if (await CheckAsync().ConfigureAwait(false) is { } beforeRestore)
+                        if (Check() is { } beforeRestore)
                             return beforeRestore;
                         var restore = await _windows.RestoreAsync(job.Identity, context, token).ConfigureAwait(false);
                         if (IsTerminal(restore.Status))
@@ -91,7 +89,7 @@ public sealed partial class ArrangementEngine
                     stableSince ??= _clock.GetTimestamp();
                     if (_clock.GetElapsedTime(stableSince.Value) >= StablePeriod)
                     {
-                        if (await CheckAsync().ConfigureAwait(false) is { } beforeActivation)
+                        if (Check() is { } beforeActivation)
                             return beforeActivation;
                         var activation = await _windows.ActivateAsync(job.Identity, context, token).ConfigureAwait(false);
                         if (IsTerminal(activation.Status))
@@ -108,7 +106,7 @@ public sealed partial class ArrangementEngine
                                 confirmation.Window.VisibleBounds is { } finalBounds && Near(finalBounds, target.Bounds))
                             {
                                 observed = finalBounds;
-                                return await CheckAsync().ConfigureAwait(false) ?? Result(OperationStatus.Succeeded, null);
+                                return Check() ?? Result(OperationStatus.Succeeded, null);
                             }
                         }
                         retryReason = activation.Reason ?? "Foreground and geometry could not be verified.";
@@ -122,10 +120,10 @@ public sealed partial class ArrangementEngine
                     stableSince = null;
                     if (attempts < MoveLimit)
                     {
-                        if (await CheckAsync().ConfigureAwait(false) is { } beforeMove)
+                        if (Check() is { } beforeMove)
                             return beforeMove;
                         attempts++;
-                        var movement = await _windows.MoveAsync(job.Identity, target, token).ConfigureAwait(false);
+                        var movement = await _windows.MoveAsync(job.Identity, context, target, token).ConfigureAwait(false);
                         if (IsTerminal(movement.Status))
                             return Result(movement.Status, movement.Reason);
                         if (movement.Status != OperationStatus.Succeeded)

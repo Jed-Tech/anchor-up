@@ -121,7 +121,17 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
 
     private async Task<string?> PrepareAsync(ActiveBatch batch, ArrangeRequest request, CancellationToken token)
     {
-        var snapshot = await _displays.GetSnapshotAsync(token).ConfigureAwait(false);
+        DisplaySnapshot snapshot;
+        try
+        {
+            snapshot = await _displays.GetSnapshotAsync(token).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException || !token.IsCancellationRequested)
+        {
+            batch.DisplayReadFailed = true;
+            return $"Display information is unavailable. {error.Message}";
+        }
+        token.ThrowIfCancellationRequested();
         if (!Enum.IsDefined(request.Mode) || request.Intent is not ExplicitLayoutIntent intent)
             return "This engine requires an explicit fixture or MoveOnly layout.";
         if (snapshot.Revision != intent.ExpectedRevision)
@@ -177,7 +187,7 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
                 if (target is not null)
                     _session[window.Identity] = new(new(window.Identity, target.Slot, sequence,
                         target.SnapshotRevision, Released: false), null);
-                jobs.Add(new(window.Identity, target, reservation is null
+                jobs.Add(new(window.Identity, target, snapshot, reservation is null
                     ? "The layout has reached capacity." : "The reserved position is missing. Arrange all to reset assignments."));
             }
             batch.Jobs = jobs.ToImmutable();
@@ -260,12 +270,13 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     }
 
     private sealed record Reservation(SessionAssignment Assignment, OperationStatus? Status);
-    private sealed record Job(WindowIdentity Identity, ResolvedTarget? Target, string UnassignedReason);
+    private sealed record Job(WindowIdentity Identity, ResolvedTarget? Target, DisplaySnapshot Snapshot, string UnassignedReason);
 
     private sealed class ActiveBatch(CancellationTokenSource cancellation)
     {
         public Guid Id { get; } = Guid.NewGuid();
         public EvidenceKind Evidence { get; set; } = EvidenceKind.Simulated;
+        public bool DisplayReadFailed { get; set; }
         public ImmutableArray<Job> Jobs { get; set; } = [];
         public List<WindowResult> Results { get; } = [];
         public HashSet<WindowIdentity> Closed { get; } = [];
@@ -286,7 +297,8 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
             Results.Count(result => result.Status == OperationStatus.Cancelled));
 
         public BatchProgress Progress() => new(Id, BatchStatus.Busy, Evidence, Counts(), [.. Results]);
-        public BatchOutcome Outcome(BatchStatus status, string? reason) => new(Id, status, Evidence, Counts(), [.. Results], reason);
+        public BatchOutcome Outcome(BatchStatus status, string? reason) =>
+            new(Id, status, Evidence, Counts(), [.. Results], reason, DisplayReadFailed);
     }
 
     private sealed class Subscription(Action remove) : IDisposable

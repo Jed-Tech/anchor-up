@@ -25,7 +25,7 @@ internal static class WindowsPrivateComposition
         var game = new GameMatch("exefile.exe", "trinityWindow", null);
         var settings = new AppSettingsV1(1, layout, [new("first display", new()), new("second display", new())], game, [],
             TrayAction.OpenPanel, DiagnosticPreference.Normal);
-        var backend = new EveMoveOnlyBackend(displays);
+        var backend = new EveMoveOnlyBackend();
         var resolver = new MoveOnlyLayoutResolver();
         var engine = new ArrangementEngine(displays, backend, resolver, moveOnly: true);
         var bindings = new WindowsMonitorBindingResolver();

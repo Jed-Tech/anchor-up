@@ -73,7 +73,11 @@ public sealed record WindowConstraints
 
 public enum OperationStatus { Succeeded, Unavailable, Stale, Failed, Cancelled, Released }
 public sealed record OperationResult<T>(OperationStatus Status, EvidenceKind Evidence, T? Value, string? Reason = null);
-public sealed record WindowOperationContext(DisplayId Display, CoordinateSpace Space, long SnapshotRevision);
+public sealed record WindowOperationContext(DisplaySnapshot Snapshot, DisplayId Display)
+{
+    public CoordinateSpace Space => Snapshot.RequireDisplay(Display).Space;
+    public long SnapshotRevision => Snapshot.Revision;
+}
 public enum WindowEventKind { Appeared, Closed, ManuallyAdjusted }
 public sealed record WindowEvent(WindowIdentity Identity, WindowEventKind Kind);
 
@@ -83,7 +87,7 @@ public interface IWindowBackend
     Task<OperationResult<WindowObservation>> ObserveAsync(WindowIdentity identity, WindowOperationContext context, CancellationToken cancellationToken);
     Task<OperationResult<WindowConstraints>> GetConstraintsAsync(WindowIdentity identity, WindowOperationContext context, CancellationToken cancellationToken);
     Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity, WindowOperationContext context, CancellationToken cancellationToken);
-    Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target, CancellationToken cancellationToken);
+    Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target, CancellationToken cancellationToken);
     Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context, CancellationToken cancellationToken);
     IDisposable Subscribe(Action<WindowEvent> onEvent);
 }
@@ -91,7 +95,7 @@ public interface IWindowBackend
 /// <summary>Moves only if the visible source frame still matches the last observation.</summary>
 public interface IMoveOnlyWindowBackend : IWindowBackend
 {
-    Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
+    Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         DesktopRect expectedSource, CancellationToken cancellationToken);
 }
 

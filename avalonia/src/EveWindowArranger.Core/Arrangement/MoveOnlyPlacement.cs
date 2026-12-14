@@ -14,7 +14,7 @@ public sealed partial class ArrangementEngine
             return Result(OperationStatus.Unavailable, "The preview is not a move-only destination.");
         if (_windows is not IMoveOnlyWindowBackend guarded)
             return Result(OperationStatus.Unavailable, "The window backend cannot validate the source frame.");
-        var context = new WindowOperationContext(target.Display, target.Bounds.Space, target.SnapshotRevision);
+        var context = new WindowOperationContext(job.Snapshot, target.Display);
         var token = batch.Token;
         token.ThrowIfCancellationRequested();
         lock (_gate)
@@ -28,8 +28,7 @@ public sealed partial class ArrangementEngine
             current.Window.Readiness != WindowReadiness.Ready ||
             (current.Window.State & (WindowState.Minimized | WindowState.Maximized)) != 0)
             return Result(OperationStatus.Unavailable, observation.Reason ?? "Window identity or state is unavailable.");
-        var snapshot = await _displays.GetSnapshotAsync(token).ConfigureAwait(false);
-        var plan = MoveOnlyTarget.Plan(target, snapshot, current.Window.VisibleBounds);
+        var plan = MoveOnlyTarget.Plan(target, job.Snapshot, current.Window.VisibleBounds);
         if (plan.Status != OperationStatus.Succeeded || plan.Value is not { } destination)
             return Result(plan.Status, plan.Reason, observed: current.Window.VisibleBounds);
         lock (_gate)
@@ -38,7 +37,7 @@ public sealed partial class ArrangementEngine
             if (batch.Closed.Contains(job.Identity)) return Result(OperationStatus.Unavailable, "Window closed.");
             if (batch.Adjusted.Contains(job.Identity)) return Result(OperationStatus.Released, "Window manually adjusted.");
         }
-        var movement = await guarded.MoveUnchangedAsync(job.Identity,
+        var movement = await guarded.MoveUnchangedAsync(job.Identity, context,
             new(target.PositionId, target.Display, destination, target.Constraints, target.PermitsOverlap,
                 target.Slot, target.Policy, target.Horizontal, target.Vertical),
             current.Window.VisibleBounds!.Value, token).ConfigureAwait(false);

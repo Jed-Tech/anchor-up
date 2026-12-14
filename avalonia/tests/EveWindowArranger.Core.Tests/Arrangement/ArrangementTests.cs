@@ -20,14 +20,23 @@ public sealed class ArrangementTests
             [new("m1", MonitorMatchStatus.Resolved, [Left]), new("m2", MonitorMatchStatus.Resolved, [Right])], []);
         var windows = new TestWindows(new ManualPlacementTime());
         windows.Add(1);
-        using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows, new MoveOnlyLayoutResolver(), moveOnly: true);
+        var capture = new DisplaySnapshot(S01.Revision, S01.Displays);
+        var displays = new ScriptedDisplays(capture, []) { ReadLimit = 1 };
+        using var engine = new ArrangementEngine(displays, windows, new MoveOnlyLayoutResolver(), moveOnly: true);
         Assert.Equal(BatchStatus.Completed, (await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None)).Status);
+        Assert.Equal(1, displays.Reads);
+        displays.ReadLimit = 2;
         windows.SetBounds(1, new(70, 80, 1100, 760, Pixels));
         windows.Add(2);
         var next = await engine.StartAsync(new(ArrangeMode.New, request.ExplicitIntent()), CancellationToken.None);
         Assert.Equal(new DesktopRect(1920, 0, 1100, 760, Pixels), Assert.Single(next.Windows).Observed);
         Assert.Equal(new[] { "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
+        Assert.Equal(2, displays.Reads);
+        displays.ReadLimit = 3;
         var all = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), CancellationToken.None);
+        Assert.Equal(3, displays.Reads);
+        Assert.NotEmpty(windows.Captures);
+        Assert.All(windows.Captures, observed => Assert.Same(capture, observed));
         Assert.Equal(2, all.Counts.Completed);
         Assert.Equal(new[] { "1:move", "2:move", "1:move", "2:move" }, windows.Effects.Select(effect => effect.Label));
     }
@@ -183,6 +192,7 @@ public sealed class ArrangementTests
         Assert.Equal(2, progress.Counts.Pending);
         var busy = await fixture.Start(ArrangeMode.All);
         Assert.Equal(BatchStatus.Busy, busy.Status);
+        Assert.Equal(1, fixture.Displays.Reads);
         Assert.Equal(progress.BatchId, busy.BatchId);
         Assert.Equal(OperationStatus.Unavailable,
             (await fixture.Engine.CancelAsync(Guid.Empty, CancellationToken.None)).Status);
@@ -216,17 +226,37 @@ public sealed class ArrangementTests
     }
 
     [Fact]
-    public async Task TopologyIsRevalidatedBeforeStartingAndBetweenEffects()
+    public async Task R2_05_TopologyChangeOnlyAffectsTheNextCommand()
     {
         using var fixture = new Fixture([1, 2]);
+        fixture.Displays.ReadLimit = 1;
         var running = fixture.Start(ArrangeMode.New);
         fixture.Displays.Publish(S06);
-        var stale = await fixture.Clock.Complete(running);
+        var completed = await fixture.Clock.Complete(running);
+        Assert.Equal(2, completed.Counts.Completed);
+        Assert.Equal(1, fixture.Displays.Reads);
+        Assert.All(fixture.Windows.Captures, observed => Assert.Same(S01, observed));
+        Assert.Equal(4, fixture.Windows.Effects.Count);
+        fixture.Displays.ReadLimit = 2;
+        var stale = await fixture.Run(ArrangeMode.All);
         Assert.Equal(BatchStatus.Failed, stale.Status);
-        Assert.All(stale.Windows, result => Assert.Equal(OperationStatus.Stale, result.Status));
-        Assert.Equal("1:move", Assert.Single(fixture.Windows.Effects).Label);
-        Assert.Empty((await fixture.Run(ArrangeMode.All)).Windows);
+        Assert.Empty(stale.Windows);
+        Assert.Equal(2, fixture.Displays.Reads);
+        Assert.Equal(4, fixture.Windows.Effects.Count);
         Assert.Equal(2, fixture.Engine.ReadState().Assignments.Length);
+    }
+
+    [Fact]
+    public async Task R2_05_FailedCaptureDoesNotDispatchOrReserve()
+    {
+        using var fixture = new Fixture([1]);
+        fixture.Displays.ReadLimit = 0;
+        var failed = await fixture.Run(ArrangeMode.All);
+        Assert.True(failed.DisplayReadFailed);
+        Assert.Equal(BatchStatus.Failed, failed.Status);
+        Assert.Equal(1, fixture.Displays.Reads);
+        Assert.Empty(fixture.Engine.ReadState().Assignments);
+        Assert.Empty(fixture.Windows.Effects);
     }
 
     [Fact]
@@ -315,6 +345,7 @@ public sealed class ArrangementTests
         private readonly Dictionary<WindowIdentity, WindowDescriptor> _windows = [];
         private event Action<WindowEvent>? Changed;
         public List<(string Label, TimeSpan Time)> Effects { get; } = [];
+        public List<DisplaySnapshot> Captures { get; } = [];
         public WindowIdentity? Foreground { get; private set; }
         public WindowIdentity? IgnoreMovesFor { get; set; }
         public bool IgnoreActivation { get; set; }
@@ -322,16 +353,17 @@ public sealed class ArrangementTests
         public bool ChangeBeforeMove { get; set; }
         public bool RejectMove { get; set; }
 
-        public Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveUnchangedAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
             DesktopRect expectedSource, CancellationToken token)
         {
+            Captures.Add(context.Snapshot);
             if (ChangeBeforeMove || _windows[identity].VisibleBounds != expectedSource)
                 return Task.FromResult(new OperationResult<WindowObservation>(OperationStatus.Released, EvidenceKind.Simulated,
                     null, "The source frame changed."));
             if (RejectMove)
                 return Task.FromResult(new OperationResult<WindowObservation>(OperationStatus.Failed, EvidenceKind.Simulated,
                     null, "The move was rejected."));
-            return MoveAsync(identity, target, token);
+            return MoveAsync(identity, context, target, token);
         }
 
         public void Add(int serial)
@@ -371,6 +403,7 @@ public sealed class ArrangementTests
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            Captures.Add(context.Snapshot);
             var window = _windows[identity];
             if (identity == Foreground)
                 window = window with { State = window.State | WindowState.Foreground };
@@ -390,7 +423,7 @@ public sealed class ArrangementTests
             return ObserveAsync(identity, context, token);
         }
 
-        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
@@ -403,7 +436,7 @@ public sealed class ArrangementTests
                     VisibleBounds = new DesktopRect(bounds.X, bounds.Y, bounds.Width + RightEdgeOffset, bounds.Height, bounds.Space)
                 };
             }
-            return ObserveAsync(identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+            return ObserveAsync(identity, context, token);
         }
 
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,

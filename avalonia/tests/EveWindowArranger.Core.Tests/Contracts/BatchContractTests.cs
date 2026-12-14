@@ -57,16 +57,20 @@ public sealed class BatchContractTests
         var client = S08Window with { VisibleBounds = new(0, 0, originalWidth, 739, Pixels) };
         var settled = new DesktopRect(800, 0, 1026, 739, Pixels);
         var stack = new StackObservation([new(Client, WindowBand.Normal)], Client);
-        var script = new ScriptedBatchBackend(S01, client, settled, stack, stack);
+        var displays = new ScriptedDisplays(S01, []) { ReadLimit = 1 };
+        var capture = await displays.GetSnapshotAsync(token);
+        var script = new ScriptedBatchBackend(capture, client, settled, stack, stack);
         IBatchWindowBackend backend = script;
         ResolvedTarget Frame(int left, int width) => new("right", Left, new(left, 0, width, 739, Pixels), S07Unknown,
             true, new("A", 1), SizingPolicy.Resizable, HorizontalAnchor.Right);
         var intended = Frame(800, 800);
         var adjusted = Frame(574, 1026);
-        var resized = await backend.ResizeWithoutActivationOrReorderAsync(S01, Client, intended, token);
+        var resized = await backend.ResizeWithoutActivationOrReorderAsync(capture, Client, intended, token);
+        displays.Publish(S06);
         Assert.Equal(settled, resized.Value!.Window.VisibleBounds);
-        Assert.Equal(OperationStatus.Stale, (await backend.CorrectPositionAsync(S01, Client, adjusted, intended.Bounds, token)).Status);
-        var correction = await backend.CorrectPositionAsync(S01, Client, adjusted, settled, token);
+        Assert.Equal(OperationStatus.Stale, (await backend.CorrectPositionAsync(capture, Client, adjusted, intended.Bounds, token)).Status);
+        var correction = await backend.CorrectPositionAsync(capture, Client, adjusted, settled, token);
+        Assert.Equal(1, displays.Reads);
         Assert.Equal(2, script.Effects);
         Assert.Equal(intended.AnchorX, adjusted.AnchorX);
         var result = new WindowResult(Client, correction.Status, intended.Bounds, correction.Value!.Window.VisibleBounds,

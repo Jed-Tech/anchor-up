@@ -197,6 +197,16 @@ schema or partial consumer cutover. Check off only with evidence.
   preview subscriptions from mutating active work. Prove R2-05 at workflow and
   engine boundaries, including actual existing MoveOnly wiring with safe spies,
   initial failure, later source mutation and a second independent command.
+  - Lead implementation verified; independent R5/R6 review pending before R7.
+    Source audit: only the engine acquires for an admitted command. Both
+    startup reads, Refresh/Identify and subscriber polling are independent.
+    Neither Windows backend receives a display source. Tests cover busy and
+    failed admissions, a preview update during capture, stale next command,
+    MoveOnly source guards and scripted correction after topology changes.
+  - TRX: Contracts 116 (`contracts-13f1d5cc32e94463b83016d3ce0d8f17`),
+    Headless 42 (`headless-fbcd398cbd2744e69658a7157a57d397`), Windows 48
+    (`windows-db938eb9db124525966e37b03793e6b8`) passed; zero failures.
+    Active desktop discovery and native fixture movement skipped (opt-in).
 - [ ] **R7 — Complete the consumer cutover.** Adapt `WorkflowFixtureComposition`,
   `WindowsPrivateComposition`, `WorkflowShellAdapter`, both workflow views and
   their view models. Separate private/fixture execution recipes from persisted

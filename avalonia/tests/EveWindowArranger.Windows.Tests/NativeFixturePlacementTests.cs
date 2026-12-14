@@ -74,7 +74,7 @@ public sealed class NativeFixturePlacementTests
             for (var i = 0; i < launches.Length; i++)
                 launches[i] = await StartFixtureAsync(interpreter!, script!, root, i + 1, children, token);
             using var api = RunScopedFixtureApi.AttachWindowsFixtures(runId, interpreter!, launches);
-            using var backend = new FixtureWindowBackend(api, source, runId, api.Keys, Path.GetFileName(interpreter!),
+            using var backend = new FixtureWindowBackend(api, runId, api.Keys, Path.GetFileName(interpreter!),
                 "AutoHotkeyGUI", interpreter);
             using var observer = api.CreateObserver();
             try
@@ -111,7 +111,7 @@ public sealed class NativeFixturePlacementTests
                 evidence["Before"] = observer.Capture();
                 for (var i = 0; i < keys.Length; i++)
                 {
-                    var move = await backend.MoveAsync(keys[i].Token, targets[i], token);
+                    var move = await backend.MoveAsync(keys[i].Token, new(snapshot, display.Id), targets[i], token);
                     Assert.True(move.Status == OperationStatus.Succeeded, move.Reason);
                     var key = keys[i];
                     var target = targets[i];
@@ -136,7 +136,7 @@ public sealed class NativeFixturePlacementTests
 
                 await GrantForegroundAsync();
 
-                var context = new WindowOperationContext(display.Id, work.Space, snapshot.Revision);
+                var context = new WindowOperationContext(snapshot, display.Id);
                 for (var i = 0; i < keys.Length; i++)
                 {
                     var key = keys[i];
@@ -397,10 +397,10 @@ public sealed class NativeFixturePlacementTests
             CancellationToken token) => backend.ActivateAsync(id, context, token);
         public IDisposable Subscribe(Action<WindowEvent> onEvent) => backend.Subscribe(onEvent);
 
-        public async Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, ResolvedTarget target,
+        public async Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
-            var result = await backend.MoveAsync(id, target, token);
+            var result = await backend.MoveAsync(id, context, target, token);
             if (result.Status == OperationStatus.Succeeded)
                 OnAcceptedMove?.Invoke();
             return result;

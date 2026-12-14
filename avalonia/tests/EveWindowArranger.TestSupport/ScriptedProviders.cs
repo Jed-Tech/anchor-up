@@ -117,9 +117,9 @@ public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor w
     public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken) => Effect(nameof(RestoreAsync), identity, context, cancellationToken);
 
-    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+    public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         CancellationToken cancellationToken) =>
-        Effect(nameof(MoveAsync), identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), cancellationToken);
+        Effect(nameof(MoveAsync), identity, context, cancellationToken);
 
     public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken) => Effect(nameof(ActivateAsync), identity, context, cancellationToken);

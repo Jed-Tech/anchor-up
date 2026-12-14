@@ -11,7 +11,7 @@ public sealed class FixtureWindowBackendTests
     private static readonly DisplayId Display = new("fixture-display");
     private static readonly FixtureWindowKey First = new(Run, 102, DateTimeOffset.UnixEpoch, new("fixture-1"));
     private static readonly FixtureWindowKey Second = new(Run, 103, DateTimeOffset.UnixEpoch.AddSeconds(1), new("fixture-2"));
-    private static readonly WindowOperationContext Context = new(Display, CoordinateSpace.WindowsPhysicalPixels, 1);
+    private static readonly WindowOperationContext Context = new(Capture(1), Display);
     private static readonly WindowConstraints Minimum = new(ConstraintState.Known,
         new(160, 90, Context.Space), Display, Context.Space, 1, ConstraintEvidenceSource.Simulated, "Fixture only.");
     private static readonly ResolvedTarget Target = new("fixture-position", Display, Rect(-1500, 0, 800, 880), Minimum, true, new("fixture", 0));
@@ -42,7 +42,7 @@ public sealed class FixtureWindowBackendTests
             _ => throw new ArgumentException("Invalid fixture case.", nameof(failure))
         };
         Assert.Empty((await backend.DiscoverAsync(Token)).Value);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Context, Target, Token)).Status);
         Assert.Empty(api.Effects);
     }
 
@@ -75,7 +75,7 @@ public sealed class FixtureWindowBackendTests
     {
         var api = new FixtureApi(First);
         using var backend = Open(api, First);
-        var result = await backend.MoveAsync(First.Token, Target, Token);
+        var result = await backend.MoveAsync(First.Token, Context, Target, Token);
         Assert.Equal(OperationStatus.Succeeded, result.Status);
         Assert.Equal(EvidenceKind.Simulated, result.Evidence);
         Assert.Equal(Rect(-1508, -3, 816, 890), api.LastOuter);
@@ -87,15 +87,15 @@ public sealed class FixtureWindowBackendTests
     public async Task ContextAndWorkAreaAreCheckedBeforeEffects()
     {
         var api = new FixtureApi(First);
-        var displays = new FixtureDisplays();
-        using var backend = Open(api, displays, First);
+        using var backend = Open(api, First);
         var outside = new ResolvedTarget("outside", Display, Rect(-1500, 0, 800, 901), Minimum, true, Target.Slot);
-        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, outside, Token)).Status);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, Context, outside, Token)).Status);
         var smaller = new ResolvedTarget("undersize", Display, Rect(-1500, 0, 159, 90), Minimum, true, Target.Slot);
-        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, smaller, Token)).Status);
-        displays.Revision = 2;
-        Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Target, Token)).Status);
-        Assert.Equal(OperationStatus.Stale, (await backend.ActivateAsync(First.Token, Context, Token)).Status);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, Context, smaller, Token)).Status);
+        var later = new WindowOperationContext(Capture(2), Display);
+        Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, later, Target, Token)).Status);
+        var missing = new WindowOperationContext(new(2, []), Display);
+        Assert.Equal(OperationStatus.Stale, (await backend.ActivateAsync(First.Token, missing, Token)).Status);
         Assert.Empty(api.Effects);
     }
 
@@ -108,7 +108,7 @@ public sealed class FixtureWindowBackendTests
         var constraints = await backend.GetConstraintsAsync(First.Token, Context, Token);
         Assert.Equal(ConstraintState.Unknown, constraints.Value?.State);
         Assert.Null(constraints.Value?.Minimum);
-        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Equal(OperationStatus.Failed, (await backend.MoveAsync(First.Token, Context, Target, Token)).Status);
         Assert.Empty(api.Effects);
         var restore = await backend.RestoreAsync(First.Token, Context, Token);
         Assert.Equal(WindowState.Normal, restore.Value?.Window.State);
@@ -154,7 +154,7 @@ public sealed class FixtureWindowBackendTests
         using var backend = Open(api, First);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => backend.MoveAsync(First.Token, Target, cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => backend.MoveAsync(First.Token, Context, Target, cancellation.Token));
         var changes = new List<WindowEvent>();
         using (backend.Subscribe(changes.Add))
         {
@@ -164,30 +164,17 @@ public sealed class FixtureWindowBackendTests
             Assert.Equal(new[] { WindowEventKind.ManuallyAdjusted, WindowEventKind.Closed }, changes.Select(change => change.Kind));
         }
         Assert.Empty((await backend.DiscoverAsync(Token)).Value);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Target, Token)).Status);
+        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Context, Target, Token)).Status);
         Assert.Empty(api.Effects);
     }
 
     private static FixtureWindowBackend Open(FixtureApi api, params FixtureWindowKey[] keys) =>
-        Open(api, new FixtureDisplays(), keys);
+        new(api, Run, keys, "fixture.exe", "Fixture", @"C:\Fixture\fixture.exe");
 
-    private static FixtureWindowBackend Open(FixtureApi api, FixtureDisplays displays, params FixtureWindowKey[] keys) =>
-        new(api, displays, Run, keys, "fixture.exe", "Fixture", @"C:\Fixture\fixture.exe");
+    private static DesktopRect Rect(int x, int y, int w, int h) => new(x, y, w, h, CoordinateSpace.WindowsPhysicalPixels);
 
-    private static DesktopRect Rect(int x, int y, int w, int h) => new(x, y, w, h, Context.Space);
-
-    private sealed class FixtureDisplays : IDisplaySource
-    {
-        public long Revision { get; set; } = 1;
-        public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            return Task.FromResult(new DisplaySnapshot(Revision,
-                [new(Display, new(), Rect(-1600, 0, 1600, 940), Rect(-1600, 0, 1600, 900), new(1600, 940), 1.5, true)]));
-        }
-
-        public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => throw new NotSupportedException();
-    }
+    private static DisplaySnapshot Capture(long revision) => new(revision,
+        [new(Display, new(), Rect(-1600, 0, 1600, 940), Rect(-1600, 0, 1600, 900), new(1600, 940), 1.5, true)]);
 
     private sealed class FixtureApi(params FixtureWindowKey[] keys) : IFixtureWindowApi
     {
