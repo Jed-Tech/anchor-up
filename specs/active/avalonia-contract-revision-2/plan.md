@@ -233,9 +233,10 @@ schema or partial consumer cutover. Check off only with evidence.
     compositions. Desktop project build (SDK 10.0.405) passed with zero
     warnings/errors, including compiled bindings, in
     `.tools/avalonia/r7-desktop-19e3344271924974ae3315bb2e565ab4`.
-  - Pending integration: worker owns `Scenarios.cs` and `CheckWorkflowUi.ps1`
-    on `t3/r7-fixture-assertions` from `c498f0a`. Verify the combined changes
-    before marking R7 complete; desktop build alone does not cover tests.
+  - Integrated worker `9933a48` as `5aec43f` after lead checkpoint `cb4832e`.
+    Locked solution build passed with zero warnings/errors. Suites and isolated
+    UI verification are pending; see [R7 handoff](r7-handoff.md). Do not mark
+    R7 complete on build evidence alone.
 - [ ] **R8 — Verify and hand off.** Run the final matrix below. Audit remaining
   display reads and deleted symbols. Link R2-01 through R2-10 to tests and
   distinguish validated guards from scripted examples. Record commit, command,
