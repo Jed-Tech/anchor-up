@@ -63,6 +63,64 @@ function Measure-NativePlacement($State) {
         StackPositions = @($windows | ForEach-Object StackPosition); FinalForeground = $windows[1].Target.ProcessId }
 }
 
+function Assert-OptionalChord($Chord, [string]$Name) {
+    if ($null -eq $Chord) { return }
+    $fields = @($Chord.PSObject.Properties.Name)
+    $modifiers = @($Chord.modifiers)
+    $allowed = @('Control', 'Alt', 'Shift')
+    if ($fields -notcontains 'modifiers' -or $fields -notcontains 'key' -or
+        @($fields | Where-Object { $_ -notin @('modifiers', 'key') }).Count -or
+        $null -eq $Chord.modifiers -or
+        @($modifiers | Where-Object { $_ -notin $allowed }).Count -or
+        $modifiers.Count -ne @($modifiers | Select-Object -Unique).Count -or
+        [string]::IsNullOrWhiteSpace([string]$Chord.key)) {
+        throw "Fixture preferences.$Name is not a valid shortcut object or null."
+    }
+}
+
+function Assert-Schema2Settings($Saved) {
+    $root = @($Saved.PSObject.Properties.Name)
+    if ($Saved.schemaVersion -ne 2) {
+        throw 'Fixture settings did not round-trip schema 2 to the isolated root.'
+    }
+    if ($root -contains 'monitors') {
+        throw 'Fixture settings persisted monitors instead of omitting them.'
+    }
+    $obsolete = @($root | Where-Object { $_ -in @('game', 'layout') -or $_ -notin @('schemaVersion', 'preferences') })
+    if ($obsolete) {
+        throw "Fixture settings contained obsolete or unexpected fields: $($obsolete -join ', ')."
+    }
+    $prefs = $Saved.preferences
+    if ($null -eq $prefs) {
+        throw 'Fixture settings did not persist preferences.'
+    }
+    $names = @($prefs.PSObject.Properties.Name)
+    foreach ($required in @('arrangeAll', 'arrangeNew', 'trayAction', 'startWithWindows', 'detailedLogging')) {
+        if ($names -notcontains $required) {
+            throw "Fixture preferences omitted $required."
+        }
+    }
+    $unexpected = @($names | Where-Object {
+        $_ -notin @('arrangeAll', 'arrangeNew', 'trayAction', 'startWithWindows', 'detailedLogging')
+    })
+    if ($unexpected) {
+        throw "Fixture preferences contained unexpected fields: $($unexpected -join ', ')."
+    }
+    Assert-OptionalChord $prefs.arrangeAll 'arrangeAll'
+    Assert-OptionalChord $prefs.arrangeNew 'arrangeNew'
+    if ($null -ne $prefs.arrangeAll -and $null -ne $prefs.arrangeNew) {
+        $all = "$(@($prefs.arrangeAll.modifiers) -join '+')|$([string]$prefs.arrangeAll.key)"
+        $next = "$(@($prefs.arrangeNew.modifiers) -join '+')|$([string]$prefs.arrangeNew.key)"
+        if ($all -eq $next) {
+            throw 'Fixture preferences used the same chord for All and New.'
+        }
+    }
+    if ($prefs.trayAction -ne 'OpenPanel' -or $prefs.detailedLogging -ne $false -or
+        $prefs.startWithWindows -isnot [bool]) {
+        throw 'Fixture preferences did not persist OpenPanel, a boolean startup flag, and detailed logging false.'
+    }
+}
+
 function Wait-WorkflowState([scriptblock]$Condition) {
     do {
         if ($app.HasExited) { throw "Workflow fixture exited early with code $($app.ExitCode)." }
@@ -174,10 +232,7 @@ public static class WorkflowForeground {
     $null = Invoke-WorkflowUi @('invoke', 'SaveSettings', '--action', 'invoke')
     $summary.Observed.Saved = Wait-WorkflowState { param($state) $state.SettingsSaved }
     $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-    $expectedExecutable = if ($NativeFixtures) { Split-Path -Leaf $AutoHotkeyPath } else { 'anchor-up-fixture.exe' }
-    if ($saved.schemaVersion -ne 1 -or $saved.game.executable -ne $expectedExecutable) {
-        throw 'Fixture settings did not round-trip to the isolated root.'
-    }
+    Assert-Schema2Settings $saved
 
     $null = Invoke-WorkflowUi @('invoke', 'LoadSettings', '--action', 'invoke')
     $summary.Observed.Reloaded = Wait-WorkflowState {

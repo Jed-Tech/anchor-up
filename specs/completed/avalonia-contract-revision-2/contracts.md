@@ -1,6 +1,6 @@
 # Contract Revision 2 — shared reference
 
-**Planned, not shipped.** This is the cross-phase agreement for the
+**Shipped checkpoint (December 14, 2026).** This is the cross-phase agreement for the
 [approved scope](avalonia-contract-revision-2_spec.md). The [plan](plan.md)
 defines what to build now. The phase requests linked from the spec explain
 the decisions; they are not additional APIs. If a numbered decision conflicts
@@ -17,9 +17,9 @@ frame conversions and registration tokens out of Core.
 | Producer → consumer | Contract after revision | Delivery |
 | --- | --- | --- |
 | Settings codec → workflow | `SettingsJson.Read/Write`, `AppSettingsV2`, `SettingsResult` | Shared codec now; Phase 5 owns disk recovery and publication |
-| Discovery → resolver | `IDisplaySource.GetSnapshotAsync(token)`, `IMonitorBindingResolver.Resolve(bindings, snapshot)` | Shapes and scripted facts now; Phase 2 native mapping |
-| Workflow → engine | `IArrangementEngine.StartAsync(ArrangeRequest, token)` takes mode and immutable committed intent, not a preview `LayoutRequest` | Single acquisition and adapters now; Phase 3 scheduling |
-| Selection → layout | `LayoutRequest` carries one snapshot, ordered effective selections and explicit sizing policy; `ILayoutResolver.Resolve` returns `LayoutResolution` | Validate boundary now; Phase 4 projects all presets |
+| Discovery → resolver | `IDisplaySource.GetSnapshotAsync(token)`, `IMonitorBindingResolver.Resolve(ImmutableArray<EvidenceBinding>, snapshot)` and `MonitorMatchResult.ValidateFor` | Shapes, diagnostic evidence and supplied-match validation now; Phase 2 native saved-bounds mapping |
+| Workflow → engine | `IArrangementEngine.StartAsync(ArrangeRequest, token)` takes mode and immutable `ArrangementIntent` (`MonitorIntent` or `ExplicitLayoutIntent`), not a preview `LayoutRequest` | Single acquisition and explicit adapters now; Phase 3 scheduling |
+| Selection → layout | `MonitorSelection.Select` (`SelectionStatus`, `EffectiveMonitor`) and `LayoutResolution.ValidateProjection`; `LayoutRequest` retains the transient fixture/private `LayoutDefinition` shape | Validate boundary now; Phase 4 projects all presets |
 | Engine → backend | `WindowOperationContext` carries captured snapshot and selected display; derive space and revision from it | Adapt existing operations now; Phase 3 implements optional batch effects |
 | Engine → workflow | `BatchProgress`, `BatchOutcome`, `WindowResult`, `ArrangementState` | Scripted outcomes now; Phase 3 verification, Phase 5 presentation |
 
@@ -72,7 +72,7 @@ Example supported document (A and C are stable app-owned keys, not monitor names
 - Preferences default to Ctrl+Alt+A/N, `ArrangeAll`, false, false. Tray choices:
   `ArrangeAll`, `ArrangeNew`, `OpenPanel`. Both shortcut fields are required;
   null means deliberately cleared. Normalize modifier order and key case for
-  equality. Validate distinct chords per [5.5b–d](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
+  equality. Validate distinct chords per [5.5b–d](../../active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
   Registration availability is runtime-only. No configurable game matching.
 
 ### Read and write outcomes
@@ -103,9 +103,10 @@ publish a candidate or reset assignments. No recovery operation arranges clients
 ## Snapshot and selection
 
 `DisplaySnapshot` has a positive revision and unique runtime surface IDs.
-Each descriptor carries label, current number, primary flag, bounds, work area,
-scale, and availability with a reason if unavailable. Multiple outputs form one
-surface only with explicit native confirmation. Coincidence alone is not proof.
+Each `DisplayDescriptor` carries `FriendlyName` (label), nullable `Number`,
+`IsPrimary`, `Bounds`, `WorkArea`, `UiScale`, and `UnavailableReason`
+(`IsAvailable` computed). Multiple outputs form one surface only with explicit
+native confirmation. Coincidence alone is not proof.
 Uncertain mapping stays unavailable in a readable snapshot; an acquisition
 failure is not an empty successful inventory.
 
@@ -187,7 +188,8 @@ Reject invisible anchors, not overlap, occlusion or non-anchored overhang.
   revision is evidence, not identity. Closing leaves a gap. New does not refill
   gaps, move existing clients on reconnect or discard retry reservations. All
   restarts allocation. A manual adjustment releases that client for the batch.
-- Commit notification carries `None`, `Local(binding keys)` or `Global`.
+- `SessionReset.AfterCommit(previous, committed)` classifies `ResetScope`:
+  `None`, `Local` (with `Bindings`) or `Global`.
   Only successful commits count. Size or same-capacity preset changes restart
   affected monitors at slot one; capacity, enabled membership or priority changes
   reset all. Global wins. Preferences, metadata, drafts, failed writes and
@@ -196,7 +198,7 @@ Reject invisible anchors, not overlap, occlusion or non-anchored overhang.
   identity, with attempts, terminal status, evidence and reason. Accept stable
   larger dimensions without claiming a clamp, never an undershoot beyond
   tolerance or wrong anchor. No minimum probing or cache. Phase 3 retains
-  its [verification budgets](../avalonia-03-placement-parity/plan.md#validation-strategy),
+  its [verification budgets](../../active/avalonia-03-placement-parity/plan.md#validation-strategy),
   final order and foreground checks. Publish counts in assignment order, keep
   partial movement visible and never turn failed verification into success.
 - Phase 5 consumes one actionable summary per failed or blocked command, not

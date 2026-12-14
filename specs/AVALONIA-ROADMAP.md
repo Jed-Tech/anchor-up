@@ -1,8 +1,8 @@
 # Anchor Up: Avalonia roadmap
 
-Phase 1 is archived. Phases 2–5 have Revision 1 evidence, not production
-acceptance. Phase 5 product decisions are recorded. **Next: review the
-Contract Revision 2 implementation plan.** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
+Phase 1 and Contract Revision 2 are archived. Phases 2–5 have Revision 1
+evidence, not production acceptance. Phase 5 product decisions are recorded.
+**Next: reconcile and execute Phase 2 (Monitor Discovery).** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
 for execution. The [foundation handoff](completed/avalonia-01-foundation/handoff.md)
 and [original contracts](completed/avalonia-01-foundation/contracts.md) remain evidence.
 
@@ -38,7 +38,7 @@ The following are planned assignments, not launches or permission to start.
 
 | Step | Assistance | Why and where to draw the line |
 | --- | --- | --- |
-| Revision 2 | Per [task decisions](active/avalonia-contract-revision-2/plan.md#staffing-decisions) | Keep shared contracts and wiring with the lead. |
+| Revision 2 | Per [task decisions](completed/avalonia-contract-revision-2/plan.md#staffing-decisions) | Keep shared contracts and wiring with the lead. |
 | 2 Discovery | Higher-reasoning review | Challenge false matches, mirror uncertainty and reconnect behavior before supervised hardware checks. |
 | 4 Layout | Worker | Expand preset and edge-case fixtures from independent expected values. Lead owns solver and rounding. |
 | 3 Placement | Higher-reasoning review | Trace identity reuse, cancellation, partial effects and session resets before native verification. |
@@ -60,10 +60,11 @@ Confirm the execution environment separately from model availability.
 
 ## Contract Revision 2
 
-One shared checkpoint, not an eighth phase. The [Revision 2 spec](active/avalonia-contract-revision-2/avalonia-contract-revision-2_spec.md)
-defines scope. Use the [contract reference](active/avalonia-contract-revision-2/contracts.md)
-for shared semantics and the [implementation plan](active/avalonia-contract-revision-2/plan.md)
-as the only execution checklist. No production features ship in this checkpoint.
+One shared checkpoint, not an eighth phase (completed and archived; see
+[handoff](completed/avalonia-contract-revision-2/handoff.md)). The [Revision 2 spec](completed/avalonia-contract-revision-2/avalonia-contract-revision-2_spec.md)
+defines scope. Use the [contract reference](completed/avalonia-contract-revision-2/contracts.md)
+for shared semantics and the [implementation plan](completed/avalonia-contract-revision-2/plan.md)
+as the archived execution record. No production features ship in this checkpoint.
 The four requests are supporting inputs:
 
 - [Phase 2 surface facts](active/avalonia-02-monitor-discovery/integration-request.md)

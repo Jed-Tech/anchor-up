@@ -18,6 +18,27 @@ public sealed class WindowsDisplaySourceTests
     private static readonly WindowsDisplayObservations Topology = new([Portrait, Third, Left], [PortraitIdentity, LeftIdentity]);
 
     [Fact]
+    public async Task AvailabilityChangesInvalidatePlacementWithoutDroppingOtherSurfaces()
+    {
+        var observed = Topology;
+        var source = new WindowsDisplaySource(_ => observed);
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+        const SurfaceUnavailableReason reason = SurfaceUnavailableReason.UncertainMapping;
+        observed = new([Portrait, Third, Left with { Number = 3, UnavailableReason = reason }], Topology.Identities);
+        var next = await source.GetSnapshotAsync(token);
+        Assert.Equal(initial.Revision + 1, next.Revision);
+        var blocked = Assert.Single(next.Displays, display => !display.IsAvailable);
+        Assert.Equal(3, blocked.Number);
+        Assert.Equal(reason, blocked.UnavailableReason);
+        Assert.Equal(2, next.Displays.Count(display => display.IsAvailable));
+        var resolver = new WindowsMonitorBindingResolver();
+        var result = Assert.Single(resolver.Resolve([new("A", LeftIdentity.Evidence)], next));
+        Assert.Equal(MonitorMatchStatus.Unavailable, result.Status);
+        Assert.Equal(reason, result.UnavailableReason);
+    }
+
+    [Fact]
     public async Task JoinsEvidenceAndPreservesPhysicalPixelsAtMixedScale()
     {
         IDisplaySource source = new WindowsDisplaySource(_ => Topology);

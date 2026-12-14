@@ -8,6 +8,20 @@ namespace EveWindowArranger.Core.Tests.Contracts;
 public sealed class ConsumerTests
 {
     [Fact]
+    public async Task DisplayReadLimitCountsRejectedReadsButNotPublications()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var provider = new ScriptedDisplays(S01, []) { ReadLimit = 1 };
+        Assert.Equal(S01, await provider.GetSnapshotAsync(token));
+        provider.Publish(S06);
+        Assert.Equal(1, provider.Reads);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.GetSnapshotAsync(token));
+        Assert.Equal(2, provider.Reads);
+        provider.ReadLimit = provider.Reads + 1;
+        Assert.Equal(S06, await provider.GetSnapshotAsync(token));
+    }
+
+    [Fact]
     public async Task A_ReadsDisplaysAndGetsAmbiguousBindingAndChangedRevision()
     {
         var provider = new ScriptedDisplays(S01, [S05]);
@@ -35,23 +49,25 @@ public sealed class ConsumerTests
         var token = TestContext.Current.CancellationToken;
         var provider = new ScriptedWindows(S01, S08Window, S07Unknown) { EffectStatus = OperationStatus.Failed };
         IWindowBackend backend = provider;
-        var context = new WindowOperationContext(Left, Pixels, 1);
+        var context = new WindowOperationContext(S01, Left);
         var observation = await backend.ObserveAsync(Client, context, token);
         Assert.Equal(Client, observation.Value!.Window.Identity);
         Assert.Equal(EvidenceKind.Simulated, observation.Evidence);
         Assert.Null((await backend.GetConstraintsAsync(Client, context, token)).Value!.Minimum);
 
-        var failure = await backend.MoveAsync(Client, S02Expected.Targets[0], token);
+        var failure = await backend.MoveAsync(Client, context, S02Expected.Targets[0], token);
         Assert.Equal(OperationStatus.Failed, failure.Status);
         Assert.Equal(EvidenceKind.Simulated, failure.Evidence);
-        var stale = await backend.ActivateAsync(Client, context with { SnapshotRevision = 2 }, token);
+        var stale = await backend.ActivateAsync(Client, context with { Snapshot = S06 }, token);
         Assert.Equal(OperationStatus.Stale, stale.Status);
         Assert.Equal(2, provider.Operations);
+        Assert.Equal((nameof(IWindowBackend.MoveAsync), Client, context), provider.Effects[0]);
+        Assert.Equal((nameof(IWindowBackend.ActivateAsync), Client, context with { Snapshot = S06 }), provider.Effects[1]);
 
         foreach (var scripted in new[] { S08Failed, S08Released, S08Completed })
         {
             IArrangementEngine engine = new ScriptedEngine(scripted);
-            var result = await engine.StartAsync(new(ArrangeMode.All, S02), token);
+            var result = await engine.StartAsync(new(ArrangeMode.All, S02.ExplicitIntent()), token);
             Assert.Equal(scripted.Status, result.Status);
             Assert.Equal(EvidenceKind.Simulated, result.Evidence);
         }
@@ -77,7 +93,7 @@ public sealed class ConsumerTests
     {
         var token = TestContext.Current.CancellationToken;
         const string root = "fixture-d";
-        var store = new ScriptedSettings(root, SettingsJson.Write(S09));
+        var store = new ScriptedSettings(root, SettingsJson.Write(AppSettingsV2.Default));
         Assert.Equal(SettingsStatus.Valid, (await ((ISettingsStore)store).LoadAsync(root, token)).Status);
 
         var fake = new ScriptedEngine(S08Completed, waitForCancel: true);
@@ -86,7 +102,7 @@ public sealed class ConsumerTests
         Assert.Equal(0, fake.Starts);
         BatchProgress? progress = null;
         using var listening = engine.Subscribe(value => progress = value, _ => { });
-        var pending = engine.StartAsync(new(ArrangeMode.New, S02), token);
+        var pending = engine.StartAsync(new(ArrangeMode.New, S02.ExplicitIntent()), token);
         Assert.Equal(BatchStatus.Busy, progress!.Status);
         Assert.Equal(OperationStatus.Succeeded, (await engine.CancelAsync(progress.BatchId, token)).Status);
         Assert.Equal(BatchStatus.Cancelled, (await pending).Status);

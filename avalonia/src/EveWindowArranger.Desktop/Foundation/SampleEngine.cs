@@ -28,7 +28,8 @@ internal sealed class SampleEngine : IArrangementEngine
         {
             Progress?.Invoke(_active);
             await Task.Delay(TimeSpan.FromMilliseconds(800), cancel.Token);
-            result = request.Layout.Matches.Any(match => match.Status == MonitorMatchStatus.Missing)
+            result = request.Intent is not ExplicitLayoutIntent intent ||
+                intent.Matches.Any(match => match.Status != MonitorMatchStatus.Resolved)
                 ? new(batchId, BatchStatus.Failed, EvidenceKind.Simulated, new(0, 0, 1, 0, 0), [], "Sample monitor is unavailable.")
                 : new(batchId, BatchStatus.Completed, EvidenceKind.Simulated, new(0, 1, 0, 0, 0), []);
         }

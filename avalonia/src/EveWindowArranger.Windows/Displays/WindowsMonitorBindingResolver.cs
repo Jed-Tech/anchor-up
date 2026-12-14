@@ -19,10 +19,12 @@ public sealed record MonitorEvidenceCandidate(DisplayId DisplayId, MonitorEviden
 /// <summary>Inspects monitor evidence for review while automatic restoration policy is pending.</summary>
 public sealed class WindowsMonitorBindingResolver : IMonitorBindingResolver
 {
-    public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+    public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot) =>
         bindings.Select(binding =>
         {
             var candidates = InspectEvidence(binding, snapshot);
+            if (candidates.Length == 1 && snapshot.RequireDisplay(candidates[0].DisplayId).UnavailableReason is { } reason)
+                return new MonitorMatchResult(binding.Id, MonitorMatchStatus.Unavailable, [candidates[0].DisplayId], reason);
             // Revision 1 represents a singleton only as resolved. Keep review candidates in InspectEvidence.
             return candidates.Length >= 2
                 ? new MonitorMatchResult(binding.Id, MonitorMatchStatus.Ambiguous,
@@ -30,7 +32,7 @@ public sealed class WindowsMonitorBindingResolver : IMonitorBindingResolver
                 : new MonitorMatchResult(binding.Id, MonitorMatchStatus.Missing, []);
         }).ToImmutableArray();
 
-    public ImmutableArray<MonitorEvidenceCandidate> InspectEvidence(MonitorBinding binding, DisplaySnapshot snapshot)
+    public ImmutableArray<MonitorEvidenceCandidate> InspectEvidence(EvidenceBinding binding, DisplaySnapshot snapshot)
     {
         var candidates = ImmutableArray.CreateBuilder<MonitorEvidenceCandidate>();
         foreach (var display in snapshot.Displays.OrderBy(display => display.Id.Value, StringComparer.Ordinal))

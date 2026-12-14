@@ -13,7 +13,7 @@ public sealed class MoveOnlyTargetTests
     public void PreservesDimensionsAndRejectsOversizedOrMissingWindows()
     {
         var snapshot = S01;
-        var target = new ResolvedTarget("slot", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true);
+        var target = new ResolvedTarget("slot", Left, new(0, 0, 1040, 1040, Pixels), InstallationMinimum, true, new("m1", 0));
         var planned = MoveOnlyTarget.Plan(target, snapshot, new(50, 60, 800, 700, Pixels));
         Assert.Equal(OperationStatus.Succeeded, planned.Status);
         Assert.Equal(new DesktopRect(0, 0, 800, 700, Pixels), planned.Value);

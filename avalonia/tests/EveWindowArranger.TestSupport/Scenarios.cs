@@ -28,7 +28,7 @@ public static class Scenarios
     public static readonly LayoutRequest S02 = new(Definition(new LayoutPosition("m1-left", "m1", new(0, 0, .5, 1))),
         S01, [new("m1", MonitorMatchStatus.Resolved, [Left])], [InstallationMinimum]);
     public static readonly LayoutResolution S02Expected = new(LayoutStatus.Ready, 1,
-        [new("m1-left", Left, new(0, 0, 1040, 739, Pixels), InstallationMinimum, true)],
+        [new("m1-left", Left, new(0, 0, 1040, 739, Pixels), InstallationMinimum, true, new("m1", 0))],
         [new(FitFindingKind.Overlap, "m1-left", "Explicitly permitted by the fixture.")]);
 
     public static readonly DisplaySnapshot S03 = new(1,
@@ -41,7 +41,7 @@ public static class Scenarios
         Display(Left, -2560, 0, 2560, 1440, 1400, 1.5, false),
         Display(Right, 0, 0, 1920, 1080, 1040, 1, true)
     ]);
-    public static readonly MonitorBinding SameModel = new("same", new(Manufacturer: "Fixture", Product: "Twin"));
+    public static readonly EvidenceBinding SameModel = new("same", new(Manufacturer: "Fixture", Product: "Twin"));
     public static readonly MonitorMatchResult S05 = new("same", MonitorMatchStatus.Ambiguous, [Left, Right]);
 
     public static readonly DisplaySnapshot S06 = new(2, [S01.RequireDisplay(Left)]);
@@ -70,10 +70,8 @@ public static class Scenarios
         new(0, 1, 0, 0, 0), [new(Client, OperationStatus.Succeeded, new(0, 0, 1040, 739, Pixels),
             new(0, 0, 1040, 739, Pixels), 1)]);
 
-    public static readonly AppSettingsV1 S09 = new(1, Compatibility,
-        [new("m1", S01.Displays[0].Identity), new("m2", S01.Displays[1].Identity)],
-        new("synthetic-client.exe", "Fixture", null), [new(ShortcutAction.ArrangeAll, ShortcutModifiers.Control, "F8")],
-        TrayAction.OpenPanel, DiagnosticPreference.Normal);
+    public static readonly AppSettingsV2 S09 = new(null,
+        new(new(ShortcutModifiers.Control, "F8"), null, TrayAction.OpenPanel, false, false));
 
     private static DisplayDescriptor Display(DisplayId id, int x, int y, int width, int height, int workHeight, double scale, bool primary) =>
         new(id, new(Manufacturer: "Fixture", Product: "Twin"),

@@ -88,37 +88,14 @@
             <TextBlock Text="Default tray action" />
             <ComboBox ItemsSource="{Binding TrayActions}" SelectedItem="{Binding DefaultTrayAction}"
                       AutomationProperties.AutomationId="DefaultTrayAction" AutomationProperties.Name="Default tray action" />
-            <TextBlock Text="Diagnostics" />
-            <ComboBox ItemsSource="{Binding DiagnosticPreferences}" SelectedItem="{Binding Diagnostics}"
-                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Diagnostics" />
-            <TextBlock Text="Game matching" FontWeight="SemiBold" />
-            <TextBlock Text="Executable" />
-            <TextBox Text="{Binding GameExecutable}" AutomationProperties.AutomationId="GameExecutable"
-                     AutomationProperties.Name="Game executable" />
-            <TextBlock Text="Window class" />
-            <TextBox Text="{Binding GameClass}" AutomationProperties.AutomationId="GameClass"
-                     AutomationProperties.Name="Game window class" />
-            <TextBlock Text="Exact executable path" />
-            <TextBox Text="{Binding GamePath}" AutomationProperties.AutomationId="GamePath"
-                     AutomationProperties.Name="Exact executable path" />
+            <CheckBox Content="Detailed logging" IsChecked="{Binding DetailedLogging}"
+                      AutomationProperties.AutomationId="Diagnostics" AutomationProperties.Name="Detailed logging" />
             <TextBlock Text="Shortcuts" FontWeight="SemiBold" />
             <SelectableTextBlock Text="{Binding ShortcutSummary}" TextWrapping="Wrap" />
             <Button Content="Activate tray and shortcuts" Command="{Binding ActivateShellCommand}"
                     AutomationProperties.AutomationId="ActivateShell" />
             <TextBlock Text="{Binding ShellStatus}" TextWrapping="Wrap" AutomationProperties.AutomationId="ShellStatus"
                        AutomationProperties.LiveSetting="Polite" />
-            <TextBlock Text="Legacy settings" FontWeight="SemiBold" />
-            <TextBox Text="{Binding LegacyIni}" AcceptsReturn="True" MinHeight="72" MaxHeight="160"
-                     PlaceholderText="Paste legacy INI text" AutomationProperties.AutomationId="LegacyIni"
-                     AutomationProperties.Name="Legacy INI text" />
-            <WrapPanel ItemSpacing="8">
-              <Button Content="Review import" Command="{Binding ReviewImportCommand}"
-                      AutomationProperties.AutomationId="ReviewImport" />
-              <Button Content="Use reviewed settings" Command="{Binding UseImportCommand}"
-                      AutomationProperties.AutomationId="UseImport" />
-            </WrapPanel>
-            <SelectableTextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap"
-                                 AutomationProperties.AutomationId="ImportSummary" />
             <WrapPanel ItemSpacing="8">
               <Button Content="Load settings" Command="{Binding LoadSettingsCommand}"
                       AutomationProperties.AutomationId="LoadSettings" />

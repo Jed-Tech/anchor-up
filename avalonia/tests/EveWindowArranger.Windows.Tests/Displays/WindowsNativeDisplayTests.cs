@@ -48,7 +48,7 @@ public sealed class WindowsNativeDisplayTests
         Assert.Equal(new MonitorIdentityEvidence(), desktop.Identity);
         Assert.Null(desktop.FriendlyName);
         var resolver = new WindowsMonitorBindingResolver();
-        var binding = new MonitorBinding("original", original.Identity);
+        var binding = new EvidenceBinding("original", original.Identity);
         Assert.Empty(resolver.InspectEvidence(binding, cloned));
         Assert.Equal(MonitorMatchStatus.Missing, Assert.Single(resolver.Resolve([binding], cloned)).Status);
 
@@ -148,7 +148,7 @@ public sealed class WindowsNativeDisplayTests
             Assert.Equal(display.Bounds.Width, display.ActivePixels.Width);
             Assert.Equal(display.Bounds.Height, display.ActivePixels.Height);
             Assert.True(display.UiScale > 0);
-            var binding = new MonitorBinding($"display-{index + 1}", display.Identity);
+            var binding = new EvidenceBinding($"display-{index + 1}", display.Identity);
             var result = Assert.Single(resolver.Resolve([binding], snapshot));
             Assert.Null(result.ResolvedDisplay);
             return new

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using EveWindowArranger.Windows.Displays;
 using EveWindowArranger.Windows.WindowControl;
 
 namespace EveWindowArranger.Desktop.Composition;
@@ -22,7 +21,7 @@ internal sealed class NativeWorkflowFixtures : IDisposable
         _observer = api.CreateObserver();
     }
 
-    internal static NativeWorkflowFixtures Start(WindowsDisplaySource displays, string root, string interpreter, string script)
+    internal static NativeWorkflowFixtures Start(string root, string interpreter, string script)
     {
         if (!Path.IsPathFullyQualified(interpreter) || !Path.IsPathFullyQualified(script) ||
             !File.Exists(interpreter) || !File.Exists(script) || Path.GetFileName(script) != "Fixture.ahk")
@@ -38,7 +37,7 @@ internal sealed class NativeWorkflowFixtures : IDisposable
                 launched[index] = Launch(root, interpreter, script, index + 1, children);
             var runId = Guid.NewGuid();
             api = RunScopedFixtureApi.AttachWindowsFixtures(runId, interpreter, launched);
-            backend = new FixtureWindowBackend(api, displays, runId, api.Keys, Path.GetFileName(interpreter),
+            backend = new FixtureWindowBackend(api, runId, api.Keys, Path.GetFileName(interpreter),
                 "AutoHotkeyGUI", interpreter);
             return new(children, api, backend);
         }

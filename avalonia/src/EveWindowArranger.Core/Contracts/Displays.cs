@@ -64,17 +64,25 @@ public sealed record MonitorIdentityEvidence(
     string? DevicePath = null, string? Manufacturer = null, string? Product = null,
     string? Serial = null, string? Connector = null, string? LegacyDeviceName = null);
 
+public enum SurfaceUnavailableReason { UncertainMapping = 1, UnsupportedSurface }
+
 public sealed record DisplayDescriptor
 {
     public DisplayDescriptor(DisplayId id, MonitorIdentityEvidence identity, DesktopRect bounds,
-        DesktopRect workArea, PixelSize activePixels, double uiScale, bool isPrimary, string? friendlyName = null)
+        DesktopRect workArea, PixelSize activePixels, double uiScale, bool isPrimary, string? friendlyName = null,
+        int? number = null, SurfaceUnavailableReason? unavailableReason = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(identity);
         if (!Enum.IsDefined(bounds.Space) || !bounds.Contains(workArea) ||
             bounds.Width <= 0 || bounds.Height <= 0 || activePixels.Width <= 0 || activePixels.Height <= 0 ||
-            !double.IsFinite(uiScale) || uiScale <= 0)
+            workArea.Width <= 0 || workArea.Height <= 0 || !double.IsFinite(uiScale) || uiScale <= 0)
             throw new ArgumentException("Display bounds, work area, raster size, or scale is invalid.");
+
+        if (number is <= 0 || unavailableReason is { } reason && !Enum.IsDefined(reason))
+            throw new ArgumentException("Invalid display number or unavailability reason.");
+        Number = number;
+        UnavailableReason = unavailableReason;
 
         (Id, Identity, Bounds, WorkArea, ActivePixels, UiScale, IsPrimary, FriendlyName) =
             (id, identity, bounds, workArea, activePixels, uiScale, isPrimary, friendlyName);
@@ -88,6 +96,9 @@ public sealed record DisplayDescriptor
     public double UiScale { get; }
     public bool IsPrimary { get; }
     public string? FriendlyName { get; }
+    public int? Number { get; }
+    public SurfaceUnavailableReason? UnavailableReason { get; }
+    public bool IsAvailable => UnavailableReason is null;
     public CoordinateSpace Space => Bounds.Space;
 }
 
@@ -112,19 +123,51 @@ public sealed record DisplaySnapshot
         throw new ArgumentException("Display is absent from the snapshot.", nameof(id));
 }
 
-public sealed record MonitorBinding(string Id, MonitorIdentityEvidence Evidence);
-public enum MonitorMatchStatus { Resolved, Missing, Ambiguous }
+public sealed record EvidenceBinding(string Id, MonitorIdentityEvidence Evidence);
+public sealed record MonitorBinding
+{
+    public MonitorBinding(string id, DesktopRect bounds)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ValidateBounds(bounds);
+        Id = id;
+        Bounds = bounds;
+    }
+
+    internal static void ValidateBounds(DesktopRect bounds)
+    {
+        if (bounds.X + bounds.Width <= bounds.X || bounds.Y + bounds.Height <= bounds.Y)
+            throw new ArgumentException("Saved desktop bounds must have positive extents.", nameof(bounds));
+    }
+
+    public string Id { get; }
+    public DesktopRect Bounds { get; }
+
+    public static void ValidateCollection(IEnumerable<MonitorBinding> bindings)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var rectangles = new HashSet<DesktopRect>();
+        foreach (var binding in bindings)
+            if (binding is null || !keys.Add(binding.Id) || !rectangles.Add(binding.Bounds))
+                throw new ArgumentException("Monitor bindings require unique keys and desktop bounds.", nameof(bindings));
+    }
+}
+
+public enum MonitorMatchStatus { Resolved, Missing, Ambiguous, Unavailable }
 
 public sealed record MonitorMatchResult
 {
-    public MonitorMatchResult(string bindingId, MonitorMatchStatus status, ImmutableArray<DisplayId> candidates)
+    public MonitorMatchResult(string bindingId, MonitorMatchStatus status, ImmutableArray<DisplayId> candidates,
+        SurfaceUnavailableReason? unavailableReason = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bindingId);
-        if (candidates.IsDefault || candidates.Any(id => id is null) ||
+        if ((status == MonitorMatchStatus.Unavailable) != unavailableReason.HasValue ||
+            unavailableReason is { } reason && !Enum.IsDefined(reason) ||
+            candidates.IsDefault || candidates.Any(id => id is null) ||
             candidates.Distinct().Count() != candidates.Length ||
             status switch
             {
-                MonitorMatchStatus.Resolved => candidates.Length != 1,
+                MonitorMatchStatus.Resolved or MonitorMatchStatus.Unavailable => candidates.Length != 1,
                 MonitorMatchStatus.Missing => candidates.Length != 0,
                 MonitorMatchStatus.Ambiguous => candidates.Length < 2,
                 _ => true
@@ -132,12 +175,23 @@ public sealed record MonitorMatchResult
             throw new ArgumentException("Monitor match status and candidates disagree.", nameof(candidates));
 
         (BindingId, Status, Candidates) = (bindingId, status, candidates);
+        UnavailableReason = unavailableReason;
     }
 
     public string BindingId { get; }
     public MonitorMatchStatus Status { get; }
+    public SurfaceUnavailableReason? UnavailableReason { get; }
     public ImmutableArray<DisplayId> Candidates { get; }
     public DisplayId? ResolvedDisplay => Status == MonitorMatchStatus.Resolved ? Candidates[0] : null;
+
+    public void ValidateFor(MonitorBinding binding, DisplaySnapshot snapshot)
+    {
+        var exact = snapshot.Displays.Where(display => display.Bounds == binding.Bounds).ToArray();
+        if (binding.Id != BindingId || exact.Length != Candidates.Length ||
+            exact.Any(display => !Candidates.Contains(display.Id)) ||
+            exact.Length == 1 && exact[0].UnavailableReason != UnavailableReason)
+            throw new ArgumentException("Match does not describe the supplied binding and snapshot.");
+    }
 }
 
 public interface IDisplaySource
@@ -148,5 +202,5 @@ public interface IDisplaySource
 
 public interface IMonitorBindingResolver
 {
-    ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot);
+    ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot);
 }

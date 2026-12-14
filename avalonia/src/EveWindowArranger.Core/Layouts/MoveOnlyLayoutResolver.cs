@@ -15,8 +15,10 @@ public sealed class MoveOnlyLayoutResolver : ILayoutResolver
             var match = request.Matches.Single(item => item.BindingId == position.BindingId);
             if (match.ResolvedDisplay is not { } id)
             {
-                findings.Add(new(match.Status == MonitorMatchStatus.Missing ? FitFindingKind.MissingMonitor :
-                    FitFindingKind.AmbiguousMonitor, position.Id, "Select a destination display."));
+                findings.Add(match.Status == MonitorMatchStatus.Unavailable
+                    ? new(FitFindingKind.UnavailableMonitor, position.Id, $"Surface unavailable: {match.UnavailableReason}.")
+                    : new(match.Status == MonitorMatchStatus.Missing ? FitFindingKind.MissingMonitor :
+                        FitFindingKind.AmbiguousMonitor, position.Id, "Select a destination display."));
                 continue;
             }
             var display = request.Displays.RequireDisplay(id);
@@ -37,7 +39,7 @@ public sealed class MoveOnlyLayoutResolver : ILayoutResolver
                 request.Displays.Revision, ConstraintEvidenceSource.Unavailable,
                 "Window size is checked when arranging; windows are not resized.");
             targets.Add(new(position.Id, id, new(work.X + x, work.Y + y, right - x, bottom - y, work.Space),
-                evidence, request.Definition.Overlap == OverlapPolicy.Allow));
+                evidence, request.Definition.Overlap == OverlapPolicy.Allow, request.SlotFor(position), SizingPolicy.MoveOnly));
         }
         for (var i = 0; i < targets.Count; i++)
         for (var j = i + 1; j < targets.Count; j++)

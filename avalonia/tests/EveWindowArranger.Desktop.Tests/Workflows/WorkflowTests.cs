@@ -25,6 +25,107 @@ namespace EveWindowArranger.Desktop.Tests.Workflows;
 public sealed class WorkflowTests
 {
     [AvaloniaFact]
+    public async Task LoggingOnlySaveDoesNotResetUnloadedTrayOrShortcutPreferences()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var store = new JsonSettingsStore();
+        var token = TestContext.Current.CancellationToken;
+        var preferences = AppPreferences.Default with { ArrangeAll = null, ArrangeNew = null };
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([], preferences), token)).Status);
+        fixture.Model.DetailedLogging = true;
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var saved = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Empty(saved.Monitors!.Value);
+        Assert.Equal(preferences with { DetailedLogging = true }, saved.Preferences);
+    }
+
+    [AvaloniaFact]
+    public async Task PanelSavePreservesMonitorIntentAndUneditedPreferences()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var store = new JsonSettingsStore();
+        var monitor = new MonitorSettings(new("saved", S01.Displays[0].Bounds), false, MonitorPreset.Corners, 1040, 739);
+        var preferences = AppPreferences.Default with { ArrangeNew = null, StartWithWindows = true };
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([monitor], preferences), token)).Status);
+        fixture.Model.DefaultTrayAction = TrayAction.ArrangeNew;
+        fixture.Model.DetailedLogging = true;
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("Settings saved.", fixture.Model.SettingsFeedback);
+        var saved = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(saved.Monitors!.Value));
+        Assert.Equal(preferences with { TrayAction = TrayAction.ArrangeNew, DetailedLogging = true }, saved.Preferences);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveAfterExternalDeletePreservesLoadedExplicitMonitorsAndMergedBaseline()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var store = new JsonSettingsStore();
+        var path = Path.Combine(fixture.Root, JsonSettingsStore.FileName);
+        var monitor = new MonitorSettings(new("saved", S01.Displays[0].Bounds), true, MonitorPreset.Corners, 1040, 739);
+        var preferences = AppPreferences.Default with { ArrangeNew = null, TrayAction = TrayAction.ArrangeAll, StartWithWindows = true };
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([monitor], preferences), token)).Status);
+
+        fixture.Model.DetailedLogging = true;
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var merged = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(merged.Monitors!.Value));
+        Assert.Equal(preferences with { DetailedLogging = true }, merged.Preferences);
+
+        File.Delete(path);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("Settings saved.", fixture.Model.SettingsFeedback);
+        var recreated = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.Equal(monitor, Assert.Single(recreated.Monitors!.Value));
+        Assert.Equal(preferences with { DetailedLogging = true }, recreated.Preferences);
+
+        Assert.Equal(SettingsStatus.Valid, (await store.SaveAsync(fixture.Root, new([], preferences), token)).Status);
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        File.Delete(path);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        var explicitEmpty = (await store.LoadAsync(fixture.Root, token)).Settings!;
+        Assert.NotNull(explicitEmpty.Monitors);
+        Assert.Empty(explicitEmpty.Monitors.Value);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(SettingsStatus.RepairRequired)]
+    [InlineData(SettingsStatus.Invalid)]
+    [InlineData(SettingsStatus.UnsupportedSchema)]
+    [InlineData(SettingsStatus.Unavailable)]
+    public async Task ProtectedSettingsLeaveFileAndDraftUntouched(SettingsStatus expected)
+    {
+        using var fixture = new Fixture(S08Completed);
+        var token = TestContext.Current.CancellationToken;
+        var path = Path.Combine(fixture.Root, JsonSettingsStore.FileName);
+        Directory.CreateDirectory(fixture.Root);
+        var json = expected switch
+        {
+            SettingsStatus.RepairRequired => """{"monitors":[null],""" + SettingsJson.Write(AppSettingsV2.Default)[1..],
+            SettingsStatus.UnsupportedSchema => """{"schemaVersion":1}""",
+            SettingsStatus.Invalid => "{",
+            _ => null
+        };
+        if (json is null) Directory.CreateDirectory(path);
+        else await File.WriteAllTextAsync(path, json, token);
+        fixture.Model.DefaultTrayAction = TrayAction.ArrangeNew;
+        var draft = fixture.Model.Draft;
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.StartsWith(expected.ToString(), fixture.Model.SettingsFeedback);
+        Assert.Same(draft, fixture.Model.Draft);
+        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        Assert.StartsWith(expected.ToString(), fixture.Model.SettingsFeedback);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.Equal(0, fixture.Engine.Starts);
+        if (json is null) Assert.True(Directory.Exists(path));
+        else Assert.Equal(json, await File.ReadAllTextAsync(path, token));
+    }
+
+    [AvaloniaFact]
     public void SelectionOrderingKeyboardIdentifyAndSettingsEditsLeaveArrangementIdle()
     {
         using var fixture = new Fixture(S08Completed);
@@ -36,9 +137,9 @@ public sealed class WorkflowTests
 
         var presets = Find<ComboBox>(window, "PresetSelection");
         presets.SelectedIndex = 1;
-        Assert.Equal("fixture-order", fixture.Model.Draft.Layout.PresetId);
+        Assert.Equal("fixture-order", fixture.Model.Recipe.Layout.PresetId);
         Click(window, Find<Button>(window, "MoveLater"));
-        Assert.Equal("m1-left", fixture.Model.Draft.Layout.Positions[1].Id);
+        Assert.Equal("m1-left", fixture.Model.Recipe.Layout.Positions[1].Id);
         var summary = Find<SelectableTextBlock>(window, "PreviewSummary");
         Assert.Contains("Overlap", summary.Text);
         Assert.Contains("1. second-position", summary.Text);
@@ -58,50 +159,54 @@ public sealed class WorkflowTests
         OpenSettings(window);
         var tray = Find<ComboBox>(window, "DefaultTrayAction");
         tray.SelectedItem = TrayAction.ArrangeNew;
-        Assert.Equal(TrayAction.ArrangeNew, fixture.Model.Draft.DefaultTrayAction);
+        Assert.Equal(TrayAction.ArrangeNew, fixture.Model.Draft.Preferences.TrayAction);
         Assert.Equal(0, fixture.Engine.Starts);
         Assert.Equal(0, fixture.Host.Registrations);
         Assert.False(Directory.Exists(fixture.Root));
     }
 
     [AvaloniaFact]
-    public async Task ReviewedImportExistsOnlyInDraftUntilSave()
+    public async Task R2_01_SettingsAreIndependentOfExplicitExecutionAndShellActivation()
     {
         using var fixture = new Fixture(S08Completed);
+        var model = fixture.Model;
+        model.SelectedPreset = model.Presets[1];
+        model.LaterCommand.Execute(null);
+        var recipe = model.Recipe;
+        Assert.Same(S09, model.Draft);
         OpenSettings(fixture.Window);
-        var ini = Find<TextBox>(fixture.Window, "LegacyIni");
-        ini.Text = """
-            [Monitors]
-            First=legacy-one
-            Second=legacy-two
-            [Game]
-            Executable=reviewed.exe
-            [Hotkeys]
-            ArrangeNew=
-            ArrangeAll=unsupported up
-            [Preferences]
-            DefaultAction=new
-            """;
-
-        await fixture.Model.ReviewImportCommand.ExecuteAsync(null);
-        var review = Find<SelectableTextBlock>(fixture.Window, "ImportSummary");
-        Assert.Contains("reviewed.exe", review.Text);
-        Assert.Contains("unsupported up", review.Text);
-        Assert.Contains("legacy-two", review.Text);
-        Assert.Equal(S09.Game.Executable, fixture.Model.Draft.Game.Executable);
+        Assert.DoesNotContain(fixture.Window.GetVisualDescendants().OfType<TextBox>(), box => box.TemplatedParent is null);
+        var logging = Find<CheckBox>(fixture.Window, "Diagnostics");
+        logging.IsChecked = true;
+        Assert.True(model.DetailedLogging);
         Assert.False(Directory.Exists(fixture.Root));
-
-        fixture.Model.UseImportCommand.Execute(null);
-        Assert.Equal("reviewed.exe", fixture.Model.GameExecutable);
-        Assert.Empty(fixture.Model.Draft.Shortcuts);
-        Assert.False(Directory.Exists(fixture.Root));
-
-        await fixture.Model.SaveSettingsCommand.ExecuteAsync(null);
+        await model.SaveSettingsCommand.ExecuteAsync(null);
         var stored = await new JsonSettingsStore().LoadAsync(fixture.Root, TestContext.Current.CancellationToken);
         Assert.Equal(SettingsStatus.Valid, stored.Status);
-        Assert.Equal("reviewed.exe", stored.Settings!.Game.Executable);
-        Assert.Equal(TrayAction.ArrangeNew, stored.Settings.DefaultTrayAction);
+        Assert.Null(stored.Settings!.Monitors);
+        Assert.Equal(S09.Preferences with { DetailedLogging = true }, stored.Settings.Preferences);
+        model.DetailedLogging = false;
+        await model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.True(logging.IsChecked);
+        Assert.Same(recipe, model.Recipe);
         Assert.Equal(0, fixture.Engine.Starts);
+        Assert.Equal(0, fixture.Host.Registrations);
+        Assert.Equal(0, fixture.Host.OverlaysShown);
+    }
+
+    [AvaloniaFact]
+    public async Task R2_05_MonitorPreferencesCannotReplaceAnExplicitCommandRecipe()
+    {
+        using var fixture = new Fixture(S08Completed);
+        var model = fixture.Model;
+        var preview = model.Preview;
+        model.Draft = new([new(new("unused", S01.Displays[0].Bounds), true, MonitorPreset.Full, 800, 600)],
+            AppPreferences.Default);
+        Assert.Same(preview, model.Preview);
+        await model.ArrangeAllCommand.ExecuteAsync(null);
+        var intent = Assert.IsType<ExplicitLayoutIntent>(fixture.Engine.LastRequest!.Intent);
+        Assert.Same(Compatibility, intent.Definition);
+        Assert.DoesNotContain(intent.Matches, match => match.BindingId == "unused");
     }
 
     [AvaloniaTheory]
@@ -160,9 +265,13 @@ public sealed class WorkflowTests
         Assert.True(arrange.IsEffectivelyEnabled);
         Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
+        Assert.Equal(0, fixture.Displays.Topology.Reads);
+        fixture.Displays.Topology.ReadLimit = 1;
 
         Click(fixture.Window, arrange);
         await fixture.Model.ArrangeAllCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(1, fixture.Displays.Topology.Reads);
+        Assert.Same(S01, Assert.Single(fixture.Windows.Effects).Context.Snapshot);
         Assert.StartsWith("Simulated: Released.", fixture.Model.Status);
         Assert.Equal(1, fixture.Windows.Operations);
         Assert.True(Assert.Single(fixture.Engine.ReadState().Assignments).Released);
@@ -171,22 +280,19 @@ public sealed class WorkflowTests
         var json = await File.ReadAllTextAsync(Path.Combine(fixture.Root, JsonSettingsStore.FileName),
             TestContext.Current.CancellationToken);
         Assert.DoesNotContain(Left.Value, json);
+        var reads = fixture.Windows.Reads;
         await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.Equal(reads, fixture.Windows.Reads);
+        Assert.Equal(1, fixture.Windows.Operations);
         Assert.False(arrange.IsEffectivelyEnabled);
     }
 
     [AvaloniaFact]
-    public void RevisedTopologyAndGameFilterRequireCurrentSizing()
+    public void RevisedTopologyRequiresCurrentSizing()
     {
         using var fixture = new IntegratedFixture();
         var arrange = Find<Button>(fixture.Window, "ArrangeAll");
         Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
-        Assert.True(arrange.IsEffectivelyEnabled);
-
-        fixture.Model.GameExecutable = "different.exe";
-        Assert.False(arrange.IsEffectivelyEnabled);
-        Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
-        fixture.Model.GameExecutable = S09.Game.Executable;
         Assert.True(arrange.IsEffectivelyEnabled);
 
         fixture.Displays.Topology.Publish(new(S01.Revision + 1, S01.Displays));
@@ -196,6 +302,21 @@ public sealed class WorkflowTests
         Assert.False(arrange.IsEffectivelyEnabled);
         Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
         Assert.Equal(0, fixture.Windows.Operations);
+    }
+
+    [AvaloniaFact]
+    public async Task R2_05_PreviewUpdateDuringCaptureDoesNotReplaceActiveIntent()
+    {
+        using var fixture = new IntegratedFixture();
+        Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
+        fixture.Displays.Topology.ReadLimit = 1;
+        fixture.Displays.AfterCapture = () => fixture.Displays.Topology.Publish(S06);
+        await fixture.Model.ArrangeNewCommand.ExecuteAsync(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, fixture.Displays.Topology.Reads);
+        Assert.Same(S01, Assert.Single(fixture.Windows.Effects).Context.Snapshot);
+        Assert.Same(S06, fixture.Model.Snapshot);
+        Assert.False(fixture.Model.ArrangeAllCommand.CanExecute(null));
     }
 
     [AvaloniaFact]
@@ -273,6 +394,27 @@ public sealed class WorkflowTests
             Assert.Contains(reason, report.Text);
     }
 
+    [AvaloniaTheory]
+    [InlineData("Check window positions and focus.", "Check window positions and focus.")]
+    [InlineData(null, "Wrong final anchor.")]
+    public async Task R2_10_PartialFailureProducesOneSummaryAndRetainsIndividualEvidence(string? reason, string expected)
+    {
+        var outcome = S08Failed with
+        {
+            Counts = new(0, 10, 2, 0, 0),
+            Reason = reason,
+            Windows = [.. Enumerable.Range(1, 12).Select(index => (index <= 10 ? S08Completed : S08Failed).Windows[0] with
+            {
+                Identity = new($"client-{index}"),
+                Reason = index switch { 11 => "Wrong final anchor.", 12 => "Focus denied.", _ => null }
+            })]
+        };
+        using var fixture = new Fixture(outcome);
+        await fixture.Model.ArrangeNewCommand.ExecuteAsync(null);
+        Assert.Equal($"Simulated: Failed. 10 completed, 2 failed. {expected}", fixture.Model.Status);
+        Assert.Equal(1, fixture.Engine.Starts);
+    }
+
     [AvaloniaFact]
     public async Task ShellRequiresActivationShowsConflictAndCleansUpOwnedLeases()
     {
@@ -293,7 +435,7 @@ public sealed class WorkflowTests
         await fixture.Model.ActivateShellCommand.ExecuteAsync(null);
         Assert.True(hide.IsEffectivelyEnabled);
         Assert.Equal(2, host.Registrations);
-        Assert.Equal(TrayAction.ArrangeNew, host.Settings!.DefaultTrayAction);
+        Assert.Equal(TrayAction.ArrangeNew, host.Settings!.TrayAction);
         Assert.Equal(0, fixture.Engine.Starts);
         await fixture.Model.IdentifyCommand.ExecuteAsync(null);
         await fixture.Model.IdentifyCommand.ExecuteAsync(null);
@@ -356,7 +498,7 @@ public sealed class WorkflowTests
                 S02.Definition.Overflow, S02.Definition.Overlap);
             Engine = new(outcome, waitForCancel);
             var bindings = new FixtureBindings(finding);
-            Model = new(S09 with { Layout = Compatibility }, S01,
+            Model = new(S09, new(Compatibility, [new("m1", new()), new("m2", new())]), S01,
                 [new("Compatibility", Compatibility), new("Fixture order", alternative)],
                 Displays, bindings, new ScriptedLayout(request =>
                 {
@@ -372,8 +514,8 @@ public sealed class WorkflowTests
                         FitFindingKind.CannotFit => S07CannotFit,
                         _ => S02Expected
                     };
-                }), (_, snapshot) => snapshot.Revision == 1 ? [InstallationMinimum] : [], Engine,
-                new JsonSettingsStore(), new LegacyIniImporter(bindings), Root, new WorkflowShellAdapter(Host));
+                }), snapshot => snapshot.Revision == 1 ? [InstallationMinimum] : [], Engine,
+                new JsonSettingsStore(), Root, new WorkflowShellAdapter(Host));
             Window = new(Model);
             Window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -390,17 +532,16 @@ public sealed class WorkflowTests
     private sealed class FixtureBindings(FitFindingKind? finding) : IMonitorBindingResolver
     {
         public System.Collections.Immutable.ImmutableArray<MonitorMatchResult> Resolve(
-            System.Collections.Immutable.ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot) =>
+            System.Collections.Immutable.ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot) =>
             [.. bindings.Select(binding => Match(binding, snapshot))];
 
-        private MonitorMatchResult Match(MonitorBinding binding, DisplaySnapshot snapshot)
+        private MonitorMatchResult Match(EvidenceBinding binding, DisplaySnapshot snapshot)
         {
             if (binding.Id == "m1")
                 return new(binding.Id, MonitorMatchStatus.Resolved, [Left]);
             if (finding == FitFindingKind.AmbiguousMonitor)
                 return new(binding.Id, MonitorMatchStatus.Ambiguous, [Left, Right]);
-            if (finding == FitFindingKind.MissingMonitor || snapshot.Revision > 1 ||
-                binding.Evidence.LegacyDeviceName == "legacy-two")
+            if (finding == FitFindingKind.MissingMonitor || snapshot.Revision > 1)
                 return new(binding.Id, MonitorMatchStatus.Missing, []);
 
             return new(binding.Id, MonitorMatchStatus.Resolved, [Right]);
@@ -425,9 +566,10 @@ public sealed class WorkflowTests
             var bindings = new WindowsMonitorBindingResolver();
             var layouts = new AdaptiveLayoutResolver();
             Engine = new ArrangementEngine(Displays, Windows, layouts);
-            Model = new(S09 with { Layout = S02.Definition }, S01, [new("Single position", S02.Definition)],
-                Displays, bindings, layouts, (game, _) => game == S09.Game ? [InstallationMinimum] : [], Engine,
-                new JsonSettingsStore(), new LegacyIniImporter(bindings), Root,
+            Model = new(S09, new(S02.Definition, [new("m1", S01.Displays[0].Identity)]), S01,
+                [new("Single position", S02.Definition)],
+                Displays, bindings, layouts, _ => [InstallationMinimum], Engine,
+                new JsonSettingsStore(), Root,
                 new WorkflowShellAdapter(new ShellHost()));
             Window = new(Model);
             Window.Show();
@@ -448,9 +590,16 @@ public sealed class WorkflowTests
         public ScriptedDisplays Topology { get; } = new(S01, []);
         public bool Fails { get; set; }
 
-        public Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken) => Fails
-            ? Task.FromException<DisplaySnapshot>(new Win32Exception("Synthetic topology read error."))
-            : Topology.GetSnapshotAsync(cancellationToken);
+        public Action? AfterCapture { get; set; }
+
+        public async Task<DisplaySnapshot> GetSnapshotAsync(CancellationToken cancellationToken)
+        {
+            if (Fails)
+                throw new Win32Exception("Synthetic topology read error.");
+            var capture = await Topology.GetSnapshotAsync(cancellationToken);
+            AfterCapture?.Invoke();
+            return capture;
+        }
 
         public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => Topology.Subscribe(onChanged);
     }
@@ -462,12 +611,12 @@ public sealed class WorkflowTests
         public int OverlaysShown { get; private set; }
         public int OverlaysClosed { get; private set; }
         public bool Conflict { get; set; }
-        public AppSettingsV1? Settings { get; private set; }
+        public AppPreferences? Settings { get; private set; }
         public DisplaySnapshot? Identified { get; private set; }
         public Action? TriggerTray { get; private set; }
         public Action<AppShellRequest>? TriggerRequest { get; private set; }
 
-        public OperationResult<IDisposable> Register(AppSettingsV1 settings, Action onDefaultTrayAction,
+        public OperationResult<IDisposable> Register(AppPreferences settings, Action onDefaultTrayAction,
             Action<AppShellRequest> onRequest)
         {
             Registrations++;

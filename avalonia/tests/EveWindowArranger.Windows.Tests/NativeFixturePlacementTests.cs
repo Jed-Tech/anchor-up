@@ -74,7 +74,7 @@ public sealed class NativeFixturePlacementTests
             for (var i = 0; i < launches.Length; i++)
                 launches[i] = await StartFixtureAsync(interpreter!, script!, root, i + 1, children, token);
             using var api = RunScopedFixtureApi.AttachWindowsFixtures(runId, interpreter!, launches);
-            using var backend = new FixtureWindowBackend(api, source, runId, api.Keys, Path.GetFileName(interpreter!),
+            using var backend = new FixtureWindowBackend(api, runId, api.Keys, Path.GetFileName(interpreter!),
                 "AutoHotkeyGUI", interpreter);
             using var observer = api.CreateObserver();
             try
@@ -105,12 +105,13 @@ public sealed class NativeFixturePlacementTests
                 var minimum = new WindowConstraints(ConstraintState.Known, new(1200, 850, work.Space), display.Id,
                     work.Space, snapshot.Revision, ConstraintEvidenceSource.Simulated, "Explicit synthetic fixture extent.");
                 var targets = keys.Select((_, i) => new ResolvedTarget($"fixture-{i + 1}", display.Id,
-                    new(work.X + 10 + i * 20, work.Y + 10 + i * 10, 1200, 850, work.Space), minimum, true)).ToArray();
+                    new(work.X + 10 + i * 20, work.Y + 10 + i * 10, 1200, 850, work.Space), minimum, true,
+                    new("fixture-display", i))).ToArray();
                 evidence["Targets"] = targets.Select((target, index) => new { Target = keys[index], target.Bounds }).ToArray();
                 evidence["Before"] = observer.Capture();
                 for (var i = 0; i < keys.Length; i++)
                 {
-                    var move = await backend.MoveAsync(keys[i].Token, targets[i], token);
+                    var move = await backend.MoveAsync(keys[i].Token, new(snapshot, display.Id), targets[i], token);
                     Assert.True(move.Status == OperationStatus.Succeeded, move.Reason);
                     var key = keys[i];
                     var target = targets[i];
@@ -135,7 +136,7 @@ public sealed class NativeFixturePlacementTests
 
                 await GrantForegroundAsync();
 
-                var context = new WindowOperationContext(display.Id, work.Space, snapshot.Revision);
+                var context = new WindowOperationContext(snapshot, display.Id);
                 for (var i = 0; i < keys.Length; i++)
                 {
                     var key = keys[i];
@@ -234,7 +235,7 @@ public sealed class NativeFixturePlacementTests
             Assert.Equal(blocked.Status, preview.Status);
             Assert.Contains(preview.Findings, finding => finding.Kind == blocked.Finding);
             var expectedNoEffectAfter = observer.Capture();
-            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input), token);
+            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input.ExplicitIntent()), token);
             var unchanged = observer.Capture();
             var events = observer.ReadEvents().Where(change => change.Sequence > expectedNoEffectAfter.Sequence).ToArray();
             evidence[blocked.Name] = new { Before = expectedNoEffectAfter, After = unchanged, Events = events, Preview = preview, Outcome = result };
@@ -262,7 +263,7 @@ public sealed class NativeFixturePlacementTests
         Assert.Equal(2, resolution.Findings.Count(finding => finding.Kind == FitFindingKind.Overlap));
 
         await grantForeground();
-        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed), token);
+        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed.ExplicitIntent()), token);
         var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
         var observed = observer.Capture();
         evidence["Placement"] = placement;
@@ -348,7 +349,7 @@ public sealed class NativeFixturePlacementTests
         using var engine = new ArrangementEngine(source, intercepted, new FixedTargets(targets));
         intercepted.OnAcceptedMove = () => cancel ??= engine.CancelAsync(batchId, token);
         using var subscription = engine.Subscribe(progress => batchId = progress.BatchId, _ => { });
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), token);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), token);
         Assert.NotNull(cancel);
         Assert.Equal(OperationStatus.Succeeded, (await cancel).Status);
         return result;
@@ -396,10 +397,10 @@ public sealed class NativeFixturePlacementTests
             CancellationToken token) => backend.ActivateAsync(id, context, token);
         public IDisposable Subscribe(Action<WindowEvent> onEvent) => backend.Subscribe(onEvent);
 
-        public async Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, ResolvedTarget target,
+        public async Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
-            var result = await backend.MoveAsync(id, target, token);
+            var result = await backend.MoveAsync(id, context, target, token);
             if (result.Status == OperationStatus.Succeeded)
                 OnAcceptedMove?.Invoke();
             return result;
@@ -408,6 +409,8 @@ public sealed class NativeFixturePlacementTests
 
     private sealed class FixedTargets(ImmutableArray<ResolvedTarget> targets) : ILayoutResolver
     {
-        public LayoutResolution Resolve(LayoutRequest request) => new(LayoutStatus.Ready, request.Displays.Revision, targets, []);
+        public LayoutResolution Resolve(LayoutRequest request) => new(LayoutStatus.Ready, request.Displays.Revision,
+            [.. targets.Select((target, index) => new ResolvedTarget(target.PositionId, target.Display, target.Bounds,
+                target.Constraints, target.PermitsOverlap, request.SlotFor(request.Definition.Positions[index])))], []);
     }
 }

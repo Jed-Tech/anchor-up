@@ -21,9 +21,13 @@ public sealed class AdaptiveLayoutResolver : ILayoutResolver
             var match = matches[position.BindingId];
             if (match.ResolvedDisplay is not { } displayId)
             {
-                findings.Add(match.Status == MonitorMatchStatus.Missing
-                    ? new(FitFindingKind.MissingMonitor, position.Id, "The saved monitor is missing.")
-                    : new(FitFindingKind.AmbiguousMonitor, position.Id, "The saved monitor matches multiple displays."));
+                findings.Add(match.Status switch
+                {
+                    MonitorMatchStatus.Unavailable => new(FitFindingKind.UnavailableMonitor, position.Id,
+                        $"Surface unavailable: {match.UnavailableReason}."),
+                    MonitorMatchStatus.Missing => new(FitFindingKind.MissingMonitor, position.Id, "The saved monitor is missing."),
+                    _ => new(FitFindingKind.AmbiguousMonitor, position.Id, "The saved monitor matches multiple displays.")
+                });
                 continue;
             }
 
@@ -71,7 +75,7 @@ public sealed class AdaptiveLayoutResolver : ILayoutResolver
                 overlapReasons[position.Id] = "Meeting the minimum window size extends beyond the requested slot.";
 
             var bounds = new DesktopRect(workArea.X + x, workArea.Y + y, width, height, workArea.Space);
-            targets.Add(new(position.Id, displayId, bounds, constraint, permitsOverlap));
+            targets.Add(new(position.Id, displayId, bounds, constraint, permitsOverlap, request.SlotFor(position)));
         }
 
         for (var index = 0; index < targets.Count; index++)

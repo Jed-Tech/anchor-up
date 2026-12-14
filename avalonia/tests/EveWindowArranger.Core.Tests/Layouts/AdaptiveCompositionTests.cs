@@ -147,14 +147,14 @@ public sealed class AdaptiveCompositionTests
         var clock = new ManualPlacementTime();
         using var engine = new ArrangementEngine(new ScriptedDisplays(Observed, []), windows,
             new AdaptiveLayoutResolver(), clock);
-        return await clock.Complete(engine.StartAsync(new(ArrangeMode.All, request), TestContext.Current.CancellationToken));
+        return await clock.Complete(engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), TestContext.Current.CancellationToken));
     }
 
     private static async Task AssertBlockedAsync(LayoutRequest request, DisplaySnapshot current, string reason)
     {
         var windows = new ScriptedWindows(current, FixtureWindow("first", 1), FittingSize);
         using var engine = new ArrangementEngine(new ScriptedDisplays(current, []), windows, new AdaptiveLayoutResolver());
-        var result = await engine.StartAsync(new(ArrangeMode.All, request), TestContext.Current.CancellationToken);
+        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), TestContext.Current.CancellationToken);
 
         Assert.Equal(BatchStatus.Failed, result.Status);
         Assert.Equal(reason, result.Reason);
@@ -189,12 +189,12 @@ public sealed class AdaptiveCompositionTests
         public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken token) =>
             Succeeded(frames.Select(frame => frame.Window).ToImmutableArray(), token);
 
-        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity window, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity window, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             Moves.Add((window, target));
-            return ObserveAsync(window, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+            return ObserveAsync(window, context, token);
         }
 
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity window, WindowOperationContext context,

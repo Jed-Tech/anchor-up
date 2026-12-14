@@ -18,6 +18,10 @@ public sealed class JsonSettingsStore : ISettingsStore
             using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
             return SettingsJson.Read(await reader.ReadToEndAsync(cancellationToken));
         }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new(SettingsStatus.Absent, null, []);
+        }
         catch (DecoderFallbackException error)
         {
             return new(SettingsStatus.Invalid, null, [error.Message]);
@@ -28,14 +32,12 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
     }
 
-    public async Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV1 settings,
+    public async Task<SettingsResult> SaveAsync(string storageRoot, AppSettingsV2 settings,
         CancellationToken cancellationToken)
     {
         var path = SettingsPath(storageRoot);
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(settings);
-        if (settings.SchemaVersion != 1)
-            return new(SettingsStatus.UnsupportedSchema, null, [$"Unsupported schema version {settings.SchemaVersion}."]);
 
         string json;
         try
@@ -47,6 +49,9 @@ public sealed class JsonSettingsStore : ISettingsStore
             return new(SettingsStatus.Invalid, null, [error.Message]);
         }
 
+        var existing = await LoadAsync(storageRoot, cancellationToken);
+        if (existing.Status is not (SettingsStatus.Valid or SettingsStatus.Absent))
+            return existing;
         var temporary = Path.Combine(Path.GetDirectoryName(path)!, $".settings-{Guid.NewGuid():N}.tmp");
         try
         {
@@ -60,7 +65,7 @@ public sealed class JsonSettingsStore : ISettingsStore
 
             cancellationToken.ThrowIfCancellationRequested();
             // A sibling rename publishes the complete file without truncating the previous settings.
-            File.Move(temporary, path, overwrite: true);
+            File.Move(temporary, path, overwrite: existing.Status == SettingsStatus.Valid);
             return new(SettingsStatus.Valid, settings, []);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

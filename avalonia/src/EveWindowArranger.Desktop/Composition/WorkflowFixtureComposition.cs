@@ -43,23 +43,21 @@ internal static class WorkflowFixtureComposition
 
         var interpreter = Environment.GetEnvironmentVariable("EVE_NATIVE_WORKFLOW_INTERPRETER") ?? "";
         var script = Environment.GetEnvironmentVariable("EVE_NATIVE_WORKFLOW_SCRIPT") ?? "";
-        var game = useNative ? new GameMatch(Path.GetFileName(interpreter), "AutoHotkeyGUI", interpreter)
-            : new GameMatch("anchor-up-fixture.exe", "FixtureWindow", null);
         var positions = useNative
             ? ImmutableArray.Create(new LayoutPosition("fixture-left", "fixture-display", new(0, 0, 0.5, 1)),
                 new LayoutPosition("fixture-right", "fixture-display", new(0.5, 0, 0.5, 1)))
             : ImmutableArray.Create(new LayoutPosition("fixture-position", "fixture-display", new(0, 0, 1, 1)));
         var layout = new LayoutDefinition(useNative ? "fixture-halves" : "fixture-full", ImmutableDictionary<string, double>.Empty,
             positions, OverflowPolicy.ReportCapacity, useNative ? OverlapPolicy.Allow : OverlapPolicy.Disallow);
-        var settings = new AppSettingsV1(1, layout, [new("fixture-display", new())], game,
-            [], TrayAction.OpenPanel, DiagnosticPreference.Normal);
+        var recipe = new WorkflowRecipe(layout, [new("fixture-display", new())]);
+        var settings = new AppSettingsV2(null, AppPreferences.Default with { TrayAction = TrayAction.OpenPanel });
         var store = new JsonSettingsStore();
         var bindings = new WindowsMonitorBindingResolver();
         var resolver = new AdaptiveLayoutResolver();
         var settingsRoot = Path.Combine(root, "workflow-settings");
 
         var simulation = useNative ? null : new SimulatedFixtureWindow(new(30, 40, 1200, 850, space));
-        var native = useNative ? NativeWorkflowFixtures.Start(displays, root, interpreter, script) : null;
+        var native = useNative ? NativeWorkflowFixtures.Start(root, interpreter, script) : null;
         ArrangementEngine? engine = null;
         WorkflowViewModel? model = null;
         IDisposable? evidenceSubscription = null;
@@ -69,13 +67,13 @@ internal static class WorkflowFixtureComposition
             IWindowBackend backend = native is null ? simulation! : native.Backend;
             engine = new ArrangementEngine(displays, backend, resolver);
             evidenceSubscription = engine.Subscribe(_ => { }, outcome => Volatile.Write(ref lastOutcome, outcome));
-            model = new WorkflowViewModel(settings, snapshot, [new(useNative ? "Fixture halves" : "Full work area", layout)],
-                displays, bindings, resolver, (filter, current) => filter == game && current.Revision == snapshot.Revision
+            model = new WorkflowViewModel(settings, recipe, snapshot, [new(useNative ? "Fixture halves" : "Full work area", layout)],
+                displays, bindings, resolver, current => current.Revision == snapshot.Revision
                     ? [new(ConstraintState.Known, new(1200, 850, space), display.Id, space, current.Revision,
                         useNative ? ConstraintEvidenceSource.Measured : ConstraintEvidenceSource.Simulated,
                         "Fixture envelope for this display and revision.")]
                     : [],
-                engine, store, new LegacyIniImporter(bindings), settingsRoot, new WorkflowShellAdapter(new DisabledShell()));
+                engine, store, settingsRoot, new WorkflowShellAdapter(new DisabledShell()));
             model.SelectedDisplay = model.DisplayChoices.Single(choice => choice.Display.Id == display.Id);
 
             var evidence = new WorkflowFixtureEvidence(root);
@@ -138,7 +136,7 @@ internal static class WorkflowFixtureComposition
 
     private sealed class DisabledShell : IWorkflowShellHost
     {
-        public OperationResult<IDisposable> Register(AppSettingsV1 settings, Action onDefaultTrayAction,
+        public OperationResult<IDisposable> Register(AppPreferences settings, Action onDefaultTrayAction,
             Action<AppShellRequest> onRequest) => Unavailable();
         public OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot) => Unavailable();
 
@@ -163,13 +161,13 @@ internal static class WorkflowFixtureComposition
                 EvidenceKind.Simulated, [Descriptor()]));
         }
 
-        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, ResolvedTarget target,
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
             CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             Moves++;
             _bounds = target.Bounds;
-            return ObserveAsync(identity, new(target.Display, target.Bounds.Space, target.SnapshotRevision), token);
+            return ObserveAsync(identity, context, token);
         }
 
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,

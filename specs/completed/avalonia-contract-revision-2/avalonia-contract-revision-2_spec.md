@@ -20,13 +20,13 @@ provide a single testable agreement between settings, preview and placement.
 Reconcile the numbered decisions with these inputs, which are supporting
 references rather than independent contract authorities:
 
-- [Phase 2](../avalonia-02-monitor-discovery/integration-request.md): current
+- [Phase 2](../../active/avalonia-02-monitor-discovery/integration-request.md): current
   surfaces, exact saved bounds and distinct match and availability outcomes.
-- [Phase 4](../avalonia-04-adaptive-layouts/integration-request.md): ordered
+- [Phase 4](../../active/avalonia-04-adaptive-layouts/integration-request.md): ordered
   slots, sizing and anchor rules shared by preview and placement.
-- [Phase 3](../avalonia-03-placement-parity/handoff.md#b1-shared-change-request-contract-revision-2):
+- [Phase 3](../../active/avalonia-03-placement-parity/handoff.md#b1-shared-change-request-contract-revision-2):
   one snapshot per command, eligibility, session changes and observed outcomes.
-- [Phase 5](../avalonia-05-workflows-settings/integration-request.md): versioned
+- [Phase 5](../../active/avalonia-05-workflows-settings/integration-request.md): versioned
   per-monitor intent, absent versus explicitly empty configuration, independent
   preferences and separation of drafts from committed requests.
 
@@ -83,7 +83,7 @@ is not a command snapshot and cannot cause placement.
   not Missing. An unavailable required target still blocks the entire command;
   an unrelated unavailable group does not.
 - Q53: Fixtures suffice for this checkpoint, not Phase 2 acceptance. Require
-  the [supervised two-display check](../avalonia-02-monitor-discovery/plan.md#validation-strategy)
+  the [supervised two-display check](../../active/avalonia-02-monitor-discovery/plan.md#validation-strategy)
   on Jeff's computer. Jeff changes display modes; the application only observes.
 - Q54 (Option A): For resizable presets, test the assigned anchor point against
   the selected work area, including all four boundaries. Preview, preflight,
@@ -115,4 +115,4 @@ is not a command snapshot and cannot cause placement.
 
 ## Open Questions
 
-None remaining for checkpoint scope. Implementation requires separate approval.
+None remaining. Checkpoint implemented, verified, and archived.

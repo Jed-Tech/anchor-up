@@ -15,7 +15,7 @@ public sealed class WindowsMonitorBindingResolverTests
     [Fact]
     public void InspectsCorroboratingFieldsAndExcludesConflictingHardware()
     {
-        var binding = new MonitorBinding("saved", Saved);
+        var binding = new EvidenceBinding("saved", Saved);
         var corroborated = Display(Left, new(" OLD-PATH ", "FIXTURE", "Twin", "serial-a", "DOCK-A", LegacyName));
         var conflicting = Display(Right, Saved with { Serial = "serial-b" });
         var snapshot = new DisplaySnapshot(1, [conflicting, corroborated]);
@@ -30,7 +30,7 @@ public sealed class WindowsMonitorBindingResolverTests
     public void DuplicateModelsRemainAmbiguousRegardlessOfEnumerationOrder()
     {
         var model = new MonitorIdentityEvidence(Manufacturer: "Fixture", Product: "Twin");
-        var binding = new MonitorBinding("twins", model);
+        var binding = new EvidenceBinding("twins", model);
         var left = Display(Left, model);
         var right = Display(Right, model);
 
@@ -50,7 +50,7 @@ public sealed class WindowsMonitorBindingResolverTests
         var replacement = new MonitorIdentityEvidence(DevicePath: "old-path", Manufacturer: "Fixture", Product: "Replacement",
             LegacyDeviceName: LegacyName);
         var snapshot = new DisplaySnapshot(1, [Display(Left, moved), Display(Right, replacement)]);
-        var binding = new MonitorBinding("moved", Saved);
+        var binding = new EvidenceBinding("moved", Saved);
 
         Assert.Equal(new MonitorEvidenceCandidate(Left, MonitorEvidenceMatch.Model | MonitorEvidenceMatch.Serial),
             Assert.Single(Resolver.InspectEvidence(binding, snapshot)));
@@ -60,8 +60,8 @@ public sealed class WindowsMonitorBindingResolverTests
     [Fact]
     public void ExposesLegacyNameAsReviewEvidenceAndIgnoresAnUncorroboratedConnector()
     {
-        var legacy = new MonitorBinding("import", new(LegacyDeviceName: LegacyName));
-        var connector = new MonitorBinding("port", new(Connector: "dock-a"));
+        var legacy = new EvidenceBinding("import", new(LegacyDeviceName: LegacyName));
+        var connector = new EvidenceBinding("port", new(Connector: "dock-a"));
         var snapshot = new DisplaySnapshot(1, [Display(Left, Saved)]);
 
         Assert.Equal(new MonitorEvidenceCandidate(Left, MonitorEvidenceMatch.LegacyDeviceName),
@@ -75,8 +75,8 @@ public sealed class WindowsMonitorBindingResolverTests
     public void ReportsMissingWhenTheSavedMonitorDisappearsOrEvidenceIsAbsent()
     {
         var snapshot = new DisplaySnapshot(2, [Display(Right, new(DevicePath: " ", Manufacturer: "Fixture", Product: "Other"))]);
-        var missing = new MonitorBinding("missing", Saved);
-        var blank = new MonitorBinding("blank", new(DevicePath: " "));
+        var missing = new EvidenceBinding("missing", Saved);
+        var blank = new EvidenceBinding("blank", new(DevicePath: " "));
 
         Assert.Empty(Resolver.InspectEvidence(missing, snapshot));
         Assert.Empty(Resolver.InspectEvidence(blank, snapshot));
@@ -90,7 +90,7 @@ public sealed class WindowsMonitorBindingResolverTests
         });
     }
 
-    private static MonitorMatchResult AssertUnresolved(MonitorBinding binding, DisplaySnapshot snapshot, MonitorMatchStatus status)
+    private static MonitorMatchResult AssertUnresolved(EvidenceBinding binding, DisplaySnapshot snapshot, MonitorMatchStatus status)
     {
         var match = Assert.Single(((IMonitorBindingResolver)Resolver).Resolve([binding], snapshot));
         Assert.Equal(binding.Id, match.BindingId);

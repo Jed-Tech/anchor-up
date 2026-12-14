@@ -73,8 +73,7 @@ internal static class WindowsNativeDisplayReader
                 throw ChangedDuringRead();
 
             var mirrorRoutes = routes
-                .Concat(routes.Where(route => route.CloneGroup.HasValue).SelectMany(route => cloneGroups[route.CloneGroup!.Value]))
-                .Concat(coincident[monitor.Bounds].SelectMany(other => pathsBySource[other.Name]));
+                .Concat(routes.Where(route => route.CloneGroup.HasValue).SelectMany(route => cloneGroups[route.CloneGroup!.Value]));
             var targets = mirrorRoutes.Select(route => $"{route.TargetKey}@{route.Identity?.DevicePath?.ToUpperInvariant()}")
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             var key = $"{monitor.Name.ToUpperInvariant()}|{string.Join(',', targets)}";
