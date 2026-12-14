@@ -1,8 +1,18 @@
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $AvaloniaRoot = Join-Path $RepoRoot 'avalonia'
 $LocalSdkRoot = Join-Path $RepoRoot '.tools/dotnet'
-$LocalSdk = Join-Path $LocalSdkRoot 'dotnet.exe'
 $DesktopReservation = 'Local\EveWindowArranger.DesktopTests'
+
+function Get-LocalDotnet {
+    $windows = Join-Path $LocalSdkRoot 'dotnet.exe'
+    $unix = Join-Path $LocalSdkRoot 'dotnet'
+    if (Test-Path -LiteralPath $windows -PathType Leaf) { return $windows }
+    if (Test-Path -LiteralPath $unix -PathType Leaf) { return $unix }
+    if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) { return $unix }
+    return $windows
+}
+
+$LocalSdk = Get-LocalDotnet
 
 function New-FoundationRun([string]$Kind) {
     $id = "$Kind-" + [Guid]::NewGuid().ToString('N')
@@ -20,7 +30,11 @@ function Join-ProcessArguments([string[]]$Values) {
 
 function New-FoundationProcess([string]$File, [string[]]$CommandArgs, $Run) {
     $start = [Diagnostics.ProcessStartInfo]::new($File)
-    $start.Arguments = Join-ProcessArguments $CommandArgs
+    if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
+        foreach ($value in @($CommandArgs)) { [void]$start.ArgumentList.Add($value) }
+    } else {
+        $start.Arguments = Join-ProcessArguments $CommandArgs
+    }
     $start.UseShellExecute = $false
     $start.WorkingDirectory = $AvaloniaRoot
     $start.EnvironmentVariables['DOTNET_ROOT'] = $LocalSdkRoot
@@ -45,7 +59,12 @@ function Invoke-FoundationProcess($Start, [int]$TimeoutMs, [string]$Log) {
     $Start.CreateNoWindow = $true
     $Start.RedirectStandardOutput = $true
     $Start.RedirectStandardError = $true
-    Add-Content -LiteralPath $Log -Value "$($Start.FileName) $($Start.Arguments)"
+    $rendered = if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows -and $Start.ArgumentList.Count -gt 0) {
+        ($Start.ArgumentList -join ' ')
+    } else {
+        $Start.Arguments
+    }
+    Add-Content -LiteralPath $Log -Value "$($Start.FileName) $rendered"
     $process = [Diagnostics.Process]::Start($Start)
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()

@@ -27,3 +27,31 @@ Failure handling:
   Keep desktop tests sequential. Rebuild the EXE only when needed for the task.
 - Report what passed, failed, or was skipped. Default `RunTests.ps1` runs all
   source suites; releases also need the compiled smoke test.
+
+# Cursor Cloud specific instructions
+
+Grok Build Linux VMs install pinned PowerShell 7 and the workspace SDK 10.0.405
+via `.cursor/environment.json` (`baseInstall` and `install` run
+`avalonia/tools/InstallLinuxToolchain.sh`). Wrappers resolve `.tools/dotnet/dotnet`
+on Linux and `.tools/dotnet/dotnet.exe` on Windows.
+
+Linux cloud agents can run the Avalonia rewrite with the repo wrappers:
+
+```powershell
+pwsh ./avalonia/tools/Dotnet.ps1 --version
+pwsh ./avalonia/tools/Dotnet.ps1 build EveWindowArranger.sln --artifacts-path .tools/avalonia/build '-p:RestoreLockedMode=true' --disable-build-servers
+pwsh ./avalonia/tools/Test.ps1 -Suite Contracts
+pwsh ./avalonia/tools/Test.ps1 -Suite Headless
+```
+
+Windows-only (do not run on Linux): `Test.ps1 -Suite Windows`,
+`NativeFixtures`, and `NativeAdaptiveFixtures`; `CheckUi.ps1`,
+`CheckWorkflowUi.ps1`, `Preview.ps1`, `TestDesktopReservation.ps1`,
+`TestFixtureHandshake.ps1`; and the legacy AutoHotkey suites in
+`./tests/RunTests.ps1`. Those need Win32, an interactive desktop, AutoHotkey,
+and/or WinApp CLI.
+
+On Linux, Contracts and Headless skip tests that exercise Windows file-share
+replacement. One Contracts arrangement-cancellation count currently fails on
+Linux (`ActiveBatchRejectsAnotherStartAndCancellationReleasesPendingReservations`);
+do not change that product test from this infrastructure work.

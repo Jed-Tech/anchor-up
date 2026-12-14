@@ -1,0 +1,5 @@
+{
+  "user": "ubuntu",
+  "baseInstall": "[ ! -d '/agent/repos/anchor-up' ] || cd '/agent/repos/anchor-up' || exit $?\nbash ./avalonia/tools/InstallLinuxToolchain.sh",
+  "install": "[ ! -d '/agent/repos/anchor-up' ] || cd '/agent/repos/anchor-up' || exit $?\nbash ./avalonia/tools/InstallLinuxToolchain.sh"
+}

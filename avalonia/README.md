@@ -8,10 +8,12 @@ for private build evidence and remaining release work.
 ## Build and run
 
 Run these commands from the repository root in PowerShell. The wrappers select
-the workspace SDK from `.tools/dotnet/` and run it with `avalonia/` as its working
-directory. On a fresh workspace, provision the pinned Windows x64 SDK using
-Microsoft’s release metadata and verify the published SHA-512 before extraction.
-See the [toolchain evidence](../specs/completed/avalonia-01-foundation/handoff.md#toolchain-and-coverage).
+the workspace SDK from `.tools/dotnet/` (`dotnet.exe` on Windows, `dotnet` on
+Linux) and run it with `avalonia/` as its working directory. On a fresh Windows
+workspace, provision the pinned Windows x64 SDK using Microsoft’s release
+metadata and verify the published SHA-512 before extraction. Grok Build Linux
+VMs install the same SDK 10.0.405 plus PowerShell 7 through
+`.cursor/environment.json`. See the [toolchain evidence](../specs/completed/avalonia-01-foundation/handoff.md#toolchain-and-coverage).
 
 ```powershell
 ./avalonia/tools/Dotnet.ps1 --version
@@ -33,6 +35,10 @@ per-run data root for the state evidence.
 ./avalonia/tools/CheckUi.ps1
 ./avalonia/tools/Preview.ps1
 ```
+
+Contracts and Headless are the Linux cloud-agent suites. Windows,
+NativeFixtures, NativeAdaptiveFixtures, CheckUi, CheckWorkflowUi, Preview,
+desktop reservation, and fixture handshake stay Windows-only.
 
 Each check writes a `summary.json` and, where applicable, `commands.log`, TRX, or
 a PNG under `.tools/avalonia/<run-id>/`. Tests have separate data, binaries, and
