@@ -125,8 +125,9 @@ suites with an attended desktop.
 ## R7 test-fix verification (December 13, 2026)
 
 R7 test-fix worker at assertion-fix commit `d96065f` (on `6e00a52`), SDK
-10.0.405. Headless and simulated UI check now pass. Native fixture suites were
-not run. Do not check off R7 until those attended suites complete.
+10.0.405. Headless, simulated UI check, and attended native fixture suites
+now pass. Remaining gaps are visual settings inspection and one missed UI
+evidence snapshot.
 
 - Headless: passed, 45/0/0 (artifacts
   `.tools/avalonia/headless-20f5a52974f040698a2a294e7c114992`). No skips.
@@ -146,10 +147,34 @@ not run. Do not check off R7 until those attended suites complete.
   evidence snapshot was missed ("Access to the path is denied.");
   `MissedEvidenceWrites` = 1. Outcome still Passed.
 - Assertion-fix commit: `d96065f`.
-- NativeFixtures and NativeAdaptiveFixtures: not run (Jeff must be at the
-  desktop). Previous attended runs at `7e4f888` were BLOCKED.
+- NativeFixtures (attended, Jeff at desktop): passed, 1/0/0. Artifacts
+  `.tools/avalonia/nativefixtures-e281e7f804f24c12b33ecf9ffd8370d8`.
+  Fixture evidence `data/native-fixture.json`. No skips. Foreground
+  controller granted. A first attempt without AutoHotkey was BLOCKED
+  (`nativefixtures-fba9bcf9689145ec8c34e2eb5a249349`: interactive desktop
+  requires AutoHotkey v2). A junction path to the lead
+  `.tools/AutoHotkey` then FAILED handshake
+  (`nativefixtures-43d5b546b94e436badf1e7e1c920c56d`: "The handshake
+  window did not match the expected synthetic fixture") because
+  `QueryFullProcessImageName` returns the real executable, not the
+  junction. The passing run used
+  `-AutoHotkeyPath C:\Users\jedde\GithubRepos\eve-window-distributor\.tools\AutoHotkey\AutoHotkey64.exe`.
+- NativeAdaptiveFixtures (attended, same AutoHotkey path): passed, 1/0/0.
+  Artifacts
+  `.tools/avalonia/nativeadaptivefixtures-52e7374a13c34f8c8cb5feedb9e8efdd`.
+  Fixture evidence `data/native-fixture.json`. No skips.
 
-**Next to close R7:** run the native fixture suites with an attended desktop.
+Required R7 suite reruns after the test-fix commits are now green
+(Contracts 117/0/0, Headless 45/0/0, simulated CheckWorkflowUi Passed,
+NativeFixtures 1/0/0, NativeAdaptiveFixtures 1/0/0). Windows remains
+50/0/2 from the `7e4f888` checker (opt-in skips only). Remaining
+recorded gaps: CheckWorkflowUi missed one evidence snapshot (access
+denied); settings surfaces were not visually inspected (Preview wrapper
+targets Foundation). Do not treat those gaps as suite failures.
+
+**Next to close R7:** lead judgment on the remaining visual/settings
+inspection gap and the UI evidence warning; required attended native
+suites are complete.
 
 ## Environment
 
