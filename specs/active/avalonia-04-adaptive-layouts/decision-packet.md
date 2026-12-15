@@ -1,6 +1,11 @@
 # Phase 4 decision packet — answers needed from Jeff
 
 **Status:** Decision packet only. No Phase 4 implementation has started.
+Jeff walked through Q1–Q8 on 2026-12-15; decisions recorded below are
+Q1 = A, Q2 = skipped (pending Dev manager discussion), Q3 = skipped,
+Q4 = A, Q5 = A, Q6 = skipped, Q7 = A, Q8 = A. Q2, Q3, and Q6 remain
+open. Recording these answers does not start Phase 4 and does not edit
+`plan.md` or the spec (see checklist item 2).
 **Baseline:** `integration/2026-12-15` at `eace110` (tip or later).
 **Inputs read:** [reconciliation.md](reconciliation.md) (14-row mismatch
 table, rows 1–14, and 8 open questions), [plan.md](plan.md),
@@ -32,6 +37,13 @@ exactly as reconciled — this packet does not edit them. Product
 decisions 4.1–4.8 in the spec are settled and are not reopened here;
 Q1–Q8 are seams the merged Revision 2 contracts leave to Phase 4/3/5
 wiring (reconciliation.md, closing note).
+
+**Recorded 2026-12-15 (walkthrough, one question at a time):**
+Q1 = A, Q2 = skipped pending Dev manager discussion, Q3 = skipped,
+Q4 = A, Q5 = A, Q6 = skipped, Q7 = A, Q8 = A. Each question section
+below carries its recorded decision under its recommendation. Skipped
+questions keep their recommendation as a proposal only — not a
+decision — until Jeff answers.
 
 ## What the shipped Revision 2 contracts already decide
 
@@ -82,18 +94,18 @@ this branch, not proposals:
   consumes them; it must not design a second settings model
   (reconciliation row 11).
 
-## Summary of recommendations
+## Summary of recommendations and recorded decisions
 
-| # | Question (short) | Recommendation in one line | Gate effect |
-| --- | --- | --- | --- |
-| Q1 | Absent-intent natural size | Derive ephemerally per command/preview; materialize only on explicit customization/save (Phase 5) | Needs Jeff confirm before Phase 4 sizing tests |
-| Q2 | Resizable constraints | Phase 4 projection synthesizes one `Unknown` record per surface | Needs Jeff confirm; Phase 3 must not re-synthesize silently |
-| Q3 | Blocked preview | Separate presentation-only outlines; dispatch only on `Ready`; no frames for blocked surfaces | Needs Jeff confirm; Phase 5 rendering follows later |
-| Q4 | Mac scope | Phase 4 production projection is Windows-physical-pixels only; Mac deferred to Phase 7 | Scope guard |
-| Q5 | Completion boundary | Merge gate = pure projection + replay; native correction evidence counted at Phase 3; merge ≠ acceptance | Wording fix in spec/plan after Jeff answers |
-| Q6 | Replay test location | Split: Core.Tests owns solver vs vectors; Windows.Tests owns downstream replay to projection | Both suites reported separately |
-| Q7 | Staffing | Roadmap default: lead owns solver/rounding/wiring; worker expands fixtures; record at start | Recorded in plan at Phase 4 start |
-| Q8 | Q53 gate | Start only after P2-08 passes on Jeff's PC, P2-09 accepted, P2-10 retain + merged-main verification | Checklist item 1; blocks all implementation |
+| # | Question (short) | Recommendation in one line | Jeff decision (2026-12-15) | Gate effect |
+| --- | --- | --- | --- | --- |
+| Q1 | Absent-intent natural size | Derive ephemerally per command/preview; materialize only on explicit customization/save (Phase 5) | **A — decided** | Confirmed; still gated by checklist item 1 |
+| Q2 | Resizable constraints | Phase 4 projection synthesizes one `Unknown` record per surface | **Skipped — pending Dev manager discussion** (recommendation not decided) | Open; needs Jeff answer before Phase 4 implementation |
+| Q3 | Blocked preview | Separate presentation-only outlines; dispatch only on `Ready`; no frames for blocked surfaces | **Skipped** (recommendation not decided) | Open; needs Jeff answer; Phase 5 rendering follows later |
+| Q4 | Mac scope | Phase 4 production projection is Windows-physical-pixels only; Mac deferred to Phase 7 | **A — decided** | Scope guard confirmed |
+| Q5 | Completion boundary | Merge gate = pure projection + replay; native correction evidence counted at Phase 3; merge ≠ acceptance | **A — decided** | Wording fix in spec/plan after all answers complete |
+| Q6 | Replay test location | Split: Core.Tests owns solver vs vectors; Windows.Tests owns downstream replay to projection | **Skipped** (recommendation not decided) | Open; needs Jeff answer; both suites reported separately if A later chosen |
+| Q7 | Staffing | Roadmap default: lead owns solver/rounding/wiring; worker expands fixtures; record at start | **A — decided** | Recorded in plan at Phase 4 start |
+| Q8 | Q53 gate | Start only after P2-08 passes on Jeff's PC, P2-09 accepted, P2-10 retain + merged-main verification | **A — decided** | Checklist item 1; blocks all implementation |
 
 ---
 
@@ -143,6 +155,11 @@ becomes a saved value. Fixed axes do not need it (effective size is
   ephemeral `default:…` key that must never be saved intent.
 
 ### Recommendation: A
+
+**Jeff decision (2026-12-15): A — decided.** Derive the absent-intent
+natural size ephemerally from the current work area on each
+command/preview; materialize `MonitorSettings` only on explicit
+customization/save (Phase 5).
 
 Reasoning: A is the only option consistent with all three shipped
 rules at once — 5.7b's "defaults are derived from the current snapshot
@@ -239,6 +256,10 @@ not name the synthesizer for the production path.
 
 ### Recommendation: A
 
+**Jeff decision (2026-12-15): Skipped — pending discussion with the
+Dev manager.** No decision recorded for Q2 yet; the recommendation
+below remains a proposal only until Jeff answers.
+
 Reasoning: A matches the shipped precedent exactly — the fixture
 `MoveOnlyLayoutResolver` already synthesizes its per-display record
 inside the resolver (`State = MoveOnly`, `Source = Unavailable`,
@@ -322,6 +343,10 @@ presentation-only channel separate from dispatchable `ResolvedTarget[]`.
   Phase 3/5 boundary where different code consumes the result.
 
 ### Recommendation: A
+
+**Jeff decision (2026-12-15): Skipped.** No decision recorded for Q3
+yet; the recommendation below remains a proposal only until Jeff
+answers.
 
 Reasoning: A honors both shipped rules simultaneously — dispatch stays
 all-or-nothing on `Ready` (Q54 anchor visibility, whole-command
@@ -408,6 +433,10 @@ as unspecified for the production projection.
 
 ### Recommendation: A
 
+**Jeff decision (2026-12-15): A — decided.** Phase 4 production
+projection is Windows-physical-pixels only; Mac fractional geometry
+deferred to Phase 7.
+
 Reasoning: The roadmap's sequential order (Rev2 → 2 → 4 → 3 → 5 → 6,
 Mac last) and Phase 7's explicit deferral already answer the scope
 question; A just makes Phase 4 say so in code instead of by accident.
@@ -486,6 +515,10 @@ would be circular.
   (Q54/Q55) would never be required of anyone.
 
 ### Recommendation: A
+
+**Jeff decision (2026-12-15): A — decided.** Two-level boundary:
+Phase 4 merge gate = pure projection + replay evidence; native
+correction evidence counted at Phase 3; merge ≠ acceptance.
 
 Reasoning: A is what the roadmap already prescribes for every phase —
 verify and merge the step, retain only after required evidence — applied
@@ -566,6 +599,10 @@ tests consuming Windows fixtures as-is.
 
 ### Recommendation: A
 
+**Jeff decision (2026-12-15): Skipped.** No decision recorded for Q6
+yet; the recommendation below remains a proposal only until Jeff
+answers.
+
 Reasoning: The two suites answer different questions — "is the math
 right?" (vectors, anywhere) vs. "does the real Phase 2 pipeline feed
 the math the surfaces we think it does?" (replay, Windows only). A
@@ -643,6 +680,10 @@ automatically carry over.
   merge surface the reconciliation just cleaned up.
 
 ### Recommendation: A
+
+**Jeff decision (2026-12-15): A — decided.** Roadmap staffing:
+lead owns solver/rounding/shared wiring; bounded worker expands
+fixtures; actual role/model/environment recorded at Phase 4 start.
 
 Reasoning: Rounding and distribution are the one place a subtle
 divergence (step-accumulation vs. cumulative rounding, half-tie
@@ -726,6 +767,11 @@ Phase 4 waits for all of it.
 
 ### Recommendation: A
 
+**Jeff decision (2026-12-15): A — decided.** Phase 4 implementation
+starts only after P2-08 passes on Jeff's PC, P2-09 is accepted, and
+P2-10 retain + merged-`main` verification complete — not merely
+after the Q53 code merges to `integration/2026-12-15`.
+
 Reasoning: A is the roadmap's own rule restated for this boundary,
 and the Phase 2 records already define its steps precisely (P2-09
 draft: "Separate gates follow: Jeff's acceptance, then `spar-retain`
@@ -784,6 +830,10 @@ unrecorded assumptions.
   or superseded; `plan.md` and the spec updated in a follow-up docs
   change reflecting the answers (not before). Product decisions
   4.1–4.8 unchanged unless Jeff explicitly reopens one.
+  *As of the 2026-12-15 walkthrough: Q1, Q4, Q5, Q7, Q8 decided (A);
+  Q2 skipped pending Dev manager discussion, Q3 skipped, Q6 skipped —
+  this item stays unchecked until Q2, Q3, and Q6 are answered and the
+  plan/spec follow-up is made.*
 - [ ] **3. Baseline re-verified on the branch point.** Lead reconciles
   the Phase 4 plan against the verified `main` SHA (not `eace110` by
   assumption), re-confirms the Revision 2 contract surface actually
