@@ -8,11 +8,15 @@ govern production work. Close [L2–L4](../../completed/avalonia-contract-revisi
 and Q53 before acceptance. Jeff approved implementation on December 14, 2026.
 Supervised hardware, retention and merge remain separate gates.
 
-**Current status: P2-00 through P2-07 complete; P2-08 blocked at Duplicate.**
-Start with the [dev-manager handoff](dev-manager-handoff.md). The
+**Current status: P2-00 through P2-07 merged to main in PR #11 (`0c534ba`);
+P2-08 Q53 fix implemented on Linux (`be58433`, docs `89f4021`), pending
+verification on Jeff's Windows PC.** Start with the
+[dev-manager handoff](dev-manager-handoff.md). The
 [Q53 fix note](q53-virtual-clone-fix.md) separates the implemented guard
-from the proposed query change. Jeff has not approved that change yet.
-No Phase 2 acceptance, retention or merge has occurred.
+from the query change Jeff approved on December 15, 2026.
+No Phase 2 acceptance or retention has occurred; the Q53 fix is not yet
+on main. Today's fixes target `integration/2026-12-15`; that branch
+merges to main only on Jeff's explicit end-of-day approval.
 
 ## Approach
 
@@ -225,6 +229,27 @@ production arrangement in the private fixture engine.
   Documentation checkpoint: lead verified the 113 journal entries and wrote
   the fix note. Local Copy-writer (Grok 4.6 High) drafted the manager brief;
   lead reconciled staffing, approval boundaries and verification steps.
+  Jeff approved the Q53 virtual-aware query fix on December 15, 2026. Skilled
+  Worker (Muse Ember 1.1 Max 300K), Grok Build cloud (Linux), implemented it
+  on branch `cursor/q53-virtual-clone-fix`: the guarded join now uses
+  `QDC_DATABASE_CURRENT | QDC_VIRTUAL_MODE_AWARE` (0x14) for both database
+  buffer sizing and query, between the two active-route reads, with all live
+  checks and exact distinct target matching unchanged and no shared-contract
+  change. The post-rejection diagnostic is now an explicitly labeled
+  standard-mode comparison (`StandardDatabase`), never a fallback. Added a
+  query-boundary fixture (standard Clone mismatches the exact active set;
+  virtual-aware matches and joins one surface) and retained the existing
+  cross-view counterexamples. Linux locked build: 0 warnings, 0 errors; all
+  projects including Windows and Windows.Tests compiled. Linux suites:
+  Contracts `contracts-69731222b1f14e7b9521d2e12fd61084` 120 passed, 0 failed,
+  1 skipped (Windows file-share replacement); Headless
+  `headless-b6cdf03004624b4fa9ee16a296af122f` 46 passed, 0 failed, 1 skipped
+  (same). A read-only Grok 4.5 checker passed the fix with one Low finding
+  (stale fix note), corrected in `89f4021`. Still requiring Jeff's Windows
+  PC: (1) the Windows suite, including the new query-boundary fixture,
+  which has not run anywhere yet; (2) a fresh independent Skilled Worker
+  review; and (3) the supervised Q53 Duplicate retry, where Jeff switches
+  modes by hand. Q53 remains open until then.
 - [ ] **P2-09 — Acceptance.** Fast Checker collects final build, suite and diff
   evidence. Lead maps each criterion to tests or hardware records, distinguishes
   skipped checks from passes and reports unresolved gaps to Jeff.

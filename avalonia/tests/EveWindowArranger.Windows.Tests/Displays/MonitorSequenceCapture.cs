@@ -57,7 +57,7 @@ internal sealed class MonitorSequenceCapture
     {
         try
         {
-            return ReadCurrentTopology().Id switch
+            return ReadCurrentTopology(virtualAware: false).Id switch
             {
                 1 => "Internal",
                 2 => "Clone",
@@ -129,7 +129,7 @@ internal sealed class MonitorSequenceCapture
                 ErrorCode = error?.NativeErrorCode,
                 Operation = detail?.Operation,
                 CloneRejection = detail?.Rejection,
-                VirtualDatabase = error?.Data[typeof(DatabaseComparison)] as DatabaseComparison,
+                StandardDatabase = error?.Data[typeof(DatabaseComparison)] as DatabaseComparison,
                 Revision = candidate?.Snapshot.Revision,
                 Views = candidate?.Displays.Length ?? detail?.Views,
                 Routes = candidate?.Displays.Sum(display => display.RouteCount) ?? detail?.Routes,
