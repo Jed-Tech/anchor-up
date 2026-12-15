@@ -277,10 +277,17 @@ isolates target-set mismatch, not a geometry or timing failure. The following
 references explain how to interpret the trace:
 
 - [QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig)
-  distinguishes the current database from active paths. Compare the exact
-  in-join database target counts and membership with a subsequent virtual-aware
-  database query after rejection. That later sample is not simultaneous and
-  cannot authorize a join, even when the target set matches.
+  distinguishes the current database from active paths. Historical
+  diagnosis (run `windows-76cb93f6af704eefab1fc6ddc71c4fb6`): the in-join
+  standard database set mismatched the active routes, and a subsequent
+  virtual-aware database query after rejection matched Clone plus both
+  exact targets in 113/113 samples. That later, non-simultaneous sample
+  explained the bug but could not authorize a join. For post-fix supervised
+  runs, do not repeat a subsequent virtual-aware query as a run step: the
+  in-join rejection now carries the virtual-aware facts in
+  `CloneRejection`, and the subsequent journal sample is the standard-mode
+  `StandardDatabase` diagnostic only — never a fallback and never a basis
+  to authorize a join.
 - [Desktop image information](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_desktop_image_info)
   distinguishes path source size, region and clip. Compare these with each
   source's physical bounds and the GDI desktop. The recorded source bounds

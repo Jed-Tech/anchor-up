@@ -1,7 +1,8 @@
 # Q53: Match Windows virtual clone targets consistently
 
 **Status: approved by Jeff on Dec 15, 2026; implemented at be58433; Windows
-suite and supervised Q53 retry pending.** The guarded cross-view join and
+suite, fresh independent Skilled Worker review, and supervised Q53 retry
+pending.** The guarded cross-view join and
 redacted diagnostics are in the working tree. The supervised test has not
 passed.
 
@@ -28,7 +29,18 @@ before timeout. The final stable pair still had revision 1 because the reader
 never published Duplicate. That is **not** proof of restoration.
 
 Local evidence: `.tools/avalonia/windows-76cb93f6af704eefab1fc6ddc71c4fb6/data/duplicate.jsonl`.
-Inspect `CloneRejection` and `StandardDatabase` on Clone rows. The final
+Inspect `CloneRejection` and `VirtualDatabase` on Clone rows in that
+historical file. It was produced before `be58433`, so its `VirtualDatabase`
+label holds the virtual-aware comparison (Clone with both exact targets,
+113/113) that could not authorize a join. Post-fix journals instead write
+the renamed `StandardDatabase` property: a standard-mode
+(`QDC_DATABASE_CURRENT`, 0x04) diagnostic only, never a fallback. In the
+observed shape its set is expected not to match the virtual-aware active
+routes (`MatchesActive` false, where the historical virtual-aware
+comparison was true). That is a meaning change, not a pure rename — do
+not read post-fix `StandardDatabase` rows as if they were the historical
+`VirtualDatabase`
+rows. The final
 `duplicate.json` describes the last observed state, not the entire attempt.
 These ignored artifacts may not exist in a fresh checkout.
 
