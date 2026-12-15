@@ -50,17 +50,81 @@ public sealed class VirtualCloneDiagnosticTests
     }
 
     [Fact]
-    public void VirtualComparisonReportsOnlyCountsMembershipAndNativeErrors()
+    public void StandardComparisonReportsOnlyCountsMembershipAndNativeErrors()
     {
         var first = new ActivePath("view", "source", "first", null, true, null, null);
         var second = first with { TargetKey = "second" };
         Assert.Equal(new DatabaseComparison(2, 2, true, null),
-            CompareVirtualDatabase([first, second], () => new(2, ["second", "first"])));
+            CompareStandardDatabase([first, second], () => new(2, ["second", "first"])));
         Assert.Equal(new DatabaseComparison(2, 1, false, null),
-            CompareVirtualDatabase([first, second], () => new(2, ["first"])));
+            CompareStandardDatabase([first, second], () => new(2, ["first"])));
         Assert.Equal(new DatabaseComparison(2, 2, false, null),
-            CompareVirtualDatabase([first, second], () => new(2, ["first", "other"])));
+            CompareStandardDatabase([first, second], () => new(2, ["first", "other"])));
         Assert.Equal(new DatabaseComparison(null, null, null, 87),
-            CompareVirtualDatabase([first, second], () => throw new Win32Exception(87, "private")));
+            CompareStandardDatabase([first, second], () => throw new Win32Exception(87, "private")));
+    }
+
+    private readonly List<uint> bufferSizesFlags = [];
+    private readonly List<uint> databaseQueryFlags = [];
+
+    [Fact]
+    public void VirtualAwareDatabaseQueryUsesVirtualFlagsForSizingAndQueryAndMatchesTheActiveTargets()
+    {
+        var primary = new DesktopMonitor(@"\\.\DISPLAY1", new(0, 0, 1920, 1080),
+            new(0, 0, 1920, 1040), 100, true);
+        var visible = new ActivePath(primary.Name, "adapter:source-a", "0000000000000001:00000001",
+            primary.Bounds, true, null, null, SupportsVirtualMode: true);
+        var shadow = new ActivePath(@"\\.\DISPLAY2", "adapter:source-b", "0000000000000001:00000002",
+            primary.Bounds, true, null, null, SupportsVirtualMode: true);
+
+        var standard = ReadCurrentTopology(virtualAware: false, FakeBufferSizes, FakeDatabaseQuery);
+        var virtualAware = ReadVirtualAwareDatabaseTopology(FakeBufferSizes, FakeDatabaseQuery);
+
+        Assert.Equal(new uint[] { 4u, 4u | VirtualModeAware }, bufferSizesFlags.ToArray());
+        Assert.Equal(new uint[] { 4u, 4u | VirtualModeAware }, databaseQueryFlags.ToArray());
+        Assert.Equal(2u, standard.Id);
+        Assert.Equal(["0000000000000001:00000001", "0000000000000001:00000003"],
+            standard.TargetKeys.OrderBy(target => target, StringComparer.Ordinal).ToArray());
+        Assert.Equal(2u, virtualAware.Id);
+        Assert.Equal([visible.TargetKey, shadow.TargetKey],
+            virtualAware.TargetKeys.OrderBy(target => target, StringComparer.Ordinal).ToArray());
+
+        var rejection = Assert.Throws<Win32Exception>(() => JoinWithProof([primary], [visible, shadow], standard));
+        var failure = Assert.IsType<ReadFailure>(rejection.Data[typeof(ReadFailure)]);
+        Assert.Equal("UnmatchedView", failure.Operation);
+        Assert.Equal(["TargetSetMismatch"], Assert.IsType<CloneRejection>(failure.Rejection).Reasons);
+
+        var joined = JoinWithProof([primary], [visible, shadow], virtualAware);
+        Assert.True(joined.CrossViewClone);
+        var geometry = Assert.Single(joined.Observations.Geometry);
+        Assert.Null(geometry.UnavailableReason);
+        Assert.Equal(1, geometry.Number);
+        var proof = Assert.Single(joined.Proof);
+        Assert.Equal(2, proof.RouteCount);
+        Assert.Equal(2, proof.DistinctSourceCount);
+    }
+
+    private int FakeBufferSizes(uint flags, out uint pathCount, out uint modeCount)
+    {
+        bufferSizesFlags.Add(flags);
+        pathCount = 2;
+        modeCount = 0;
+        return 0;
+    }
+
+    private int FakeDatabaseQuery(uint flags, ref uint pathCount, PathInfo[] paths,
+        ref uint modeCount, ModeInfo[] modes, out uint currentTopology)
+    {
+        databaseQueryFlags.Add(flags);
+        currentTopology = 2;
+        pathCount = 2;
+        modeCount = 0;
+        paths[0].Target = new() { Adapter = new(1, 0), Id = 1 };
+        paths[1].Target = new()
+        {
+            Adapter = new(1, 0),
+            Id = (flags & VirtualModeAware) != 0 ? 2u : 3u
+        };
+        return 0;
     }
 }
