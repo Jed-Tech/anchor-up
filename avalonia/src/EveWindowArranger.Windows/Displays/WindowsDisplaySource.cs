@@ -11,10 +11,11 @@ public sealed class WindowsDisplaySource : IDisplaySource
     private readonly TimeSpan? pollInterval;
     private readonly object gate = new();
     private readonly List<Subscription> subscribers = [];
-    private readonly Queue<(DisplaySnapshot Snapshot, Subscription[] Recipients)> notifications = new();
+    private readonly Queue<(DisplaySnapshot? Snapshot, Subscription[] Recipients)> notifications = new();
     private Dictionary<string, DisplayDescriptor> activeDisplays = new(StringComparer.Ordinal);
     private DisplaySnapshot? current;
     private bool publishing;
+    private bool unavailable;
     private Timer? timer;
     private int pollRunning;
 
@@ -43,8 +44,9 @@ public sealed class WindowsDisplaySource : IDisplaySource
 
     private DisplaySnapshot? Refresh(CancellationToken cancellationToken, bool watching)
     {
-        DisplaySnapshot snapshot;
-        bool publish;
+        DisplaySnapshot? snapshot = null;
+        Exception? failure = null;
+        var publish = false;
         lock (gate)
         {
             if (watching && subscribers.Count == 0)
@@ -56,48 +58,108 @@ public sealed class WindowsDisplaySource : IDisplaySource
             {
                 observed = readObservations(cancellationToken).Map(activeDisplays);
             }
-            catch (Exception exception) when (watching)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                if (current is null || current.Displays.Length > 0)
-                    Trace.TraceError("Windows display observation unavailable: {0}", exception);
-                // Invalidate old placement targets while the desktop cannot be read reliably.
-                observed = new(StringComparer.Ordinal);
+                failure = exception;
+                observed = activeDisplays;
+                if (!unavailable)
+                {
+                    unavailable = true;
+                    var recipients = FailureRecipientsLocked();
+                    if (recipients.Length > 0)
+                        notifications.Enqueue((null, recipients));
+                }
             }
-            var ordered = observed.OrderBy(entry => entry.Key, StringComparer.Ordinal)
-                .Select(entry => entry.Value).ToImmutableArray();
-            cancellationToken.ThrowIfCancellationRequested();
-            if (current is { } existing && ordered.SequenceEqual(existing.Displays))
-                return existing;
 
-            var previous = current;
-            var placementChanged = previous is not null && PlacementChanged(activeDisplays, observed);
-            var revision = previous?.Revision ?? 1;
-            snapshot = new DisplaySnapshot(placementChanged ? checked(revision + 1) : revision, ordered);
-            activeDisplays = observed;
-            current = snapshot;
+            if (failure is null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var wasUnavailable = unavailable;
+                unavailable = false;
+                var ordered = observed.OrderBy(entry => entry.Key, StringComparer.Ordinal)
+                    .Select(entry => entry.Value).ToImmutableArray();
+                if (current is { } existing && ordered.SequenceEqual(existing.Displays))
+                {
+                    snapshot = existing;
+                    if (wasUnavailable)
+                    {
+                        var recipients = FailureRecipientsLocked();
+                        if (recipients.Length > 0)
+                            notifications.Enqueue((snapshot, recipients));
+                    }
+                }
+                else
+                {
+                    var previous = current;
+                    var placementChanged = previous is not null && PlacementChanged(activeDisplays, observed);
+                    var revision = previous?.Revision ?? 1;
+                    snapshot = new DisplaySnapshot(placementChanged ? checked(revision + 1) : revision, ordered);
+                    activeDisplays = observed;
+                    current = snapshot;
+                    Subscription[]? recipients = null;
+                    if (placementChanged)
+                        recipients = subscribers.ToArray();
+                    else if (wasUnavailable)
+                        recipients = FailureRecipientsLocked();
+                    if (recipients is { Length: > 0 })
+                        notifications.Enqueue((snapshot, recipients));
+                }
+            }
 
-            if (placementChanged && subscribers.Count > 0)
-                notifications.Enqueue((snapshot, subscribers.ToArray()));
-            publish = !publishing && notifications.Count > 0;
-            if (publish)
-                publishing = true;
+            publish = BeginPublishingLocked();
         }
 
         if (publish)
             PublishChanges();
+        if (failure is not null)
+        {
+            if (watching)
+                return null;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
         return snapshot;
     }
 
-    public IDisposable Subscribe(Action<DisplaySnapshot> onChanged)
+    private Subscription[] FailureRecipientsLocked() =>
+        subscribers.Where(subscriber => subscriber.HasUnavailable).ToArray();
+
+    private bool BeginPublishingLocked()
+    {
+        if (publishing || notifications.Count == 0)
+            return false;
+        publishing = true;
+        return true;
+    }
+
+    public IDisposable Subscribe(Action<DisplaySnapshot> onChanged) => SubscribeCore(onChanged, null);
+
+    public IDisposable Subscribe(Action<DisplaySnapshot> onChanged, Action onUnavailable)
     {
         ArgumentNullException.ThrowIfNull(onChanged);
-        var subscription = new Subscription(this, onChanged);
+        ArgumentNullException.ThrowIfNull(onUnavailable);
+        return SubscribeCore(onChanged, onUnavailable);
+    }
+
+    private IDisposable SubscribeCore(Action<DisplaySnapshot> onChanged, Action? onUnavailable)
+    {
+        ArgumentNullException.ThrowIfNull(onChanged);
+        var subscription = new Subscription(this, onChanged, onUnavailable);
+        var publish = false;
         lock (gate)
         {
             subscribers.Add(subscription);
             if (timer is null && pollInterval is { } interval)
                 timer = new Timer(static state => ((WindowsDisplaySource)state!).Poll(), this, TimeSpan.Zero, interval);
+            if (unavailable && onUnavailable is not null)
+            {
+                notifications.Enqueue((null, [subscription]));
+                publish = BeginPublishingLocked();
+            }
         }
+
+        if (publish)
+            PublishChanges();
         return subscription;
     }
 
@@ -136,7 +198,7 @@ public sealed class WindowsDisplaySource : IDisplaySource
         // Callbacks may refresh the source. Queue the resulting revisions behind the one being delivered.
         while (true)
         {
-            (DisplaySnapshot Snapshot, Subscription[] Recipients) notification;
+            (DisplaySnapshot? Snapshot, Subscription[] Recipients) notification;
             lock (gate)
             {
                 if (!notifications.TryDequeue(out notification))
@@ -147,14 +209,23 @@ public sealed class WindowsDisplaySource : IDisplaySource
             }
 
             foreach (var recipient in notification.Recipients)
-                recipient.Notify(notification.Snapshot);
+            {
+                if (notification.Snapshot is { } snapshot)
+                    recipient.Notify(snapshot);
+                else
+                    recipient.NotifyUnavailable();
+            }
         }
     }
 
-    private sealed class Subscription(WindowsDisplaySource source, Action<DisplaySnapshot> onChanged) : IDisposable
+    private sealed class Subscription(WindowsDisplaySource source, Action<DisplaySnapshot> onChanged,
+        Action? onUnavailable) : IDisposable
     {
         private readonly object gate = new();
         private Action<DisplaySnapshot>? callback = onChanged;
+        private Action? unavailableCallback = onUnavailable;
+
+        public bool HasUnavailable { get; } = onUnavailable is not null;
 
         public void Notify(DisplaySnapshot snapshot)
         {
@@ -165,10 +236,22 @@ public sealed class WindowsDisplaySource : IDisplaySource
             }
         }
 
+        public void NotifyUnavailable()
+        {
+            lock (gate)
+            {
+                try { unavailableCallback?.Invoke(); }
+                catch (Exception exception) { Trace.TraceError("Display revision subscriber failed: {0}", exception); }
+            }
+        }
+
         public void Dispose()
         {
             lock (gate)
+            {
                 callback = null;
+                unavailableCallback = null;
+            }
             source.Unsubscribe(this);
         }
     }

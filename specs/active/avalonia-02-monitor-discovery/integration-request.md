@@ -1,7 +1,10 @@
 # Phase 2 display-surface integration request
 
-Input to the [single Revision 2 checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
-The Phase 2 implementation follows its merge.
+> **Historical proposal, not the shipped API.** Revision 2 is merged and archived.
+> Follow the [surface contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
+> and [Phase 2 plan](plan.md). `DisplayDescriptor.UnavailableReason` already exists.
+> Phase 2 still owes native mapping, numbering, confirmed mirror grouping, exact
+> restoration and failure reporting. The coordination requests below are historical.
 
 ## Contract proposal
 

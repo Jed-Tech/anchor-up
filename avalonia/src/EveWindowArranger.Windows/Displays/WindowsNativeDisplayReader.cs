@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using EveWindowArranger.Core.Contracts;
@@ -17,10 +18,40 @@ internal static class WindowsNativeDisplayReader
     internal sealed record DesktopMonitor(string Name, WindowsPixelEdges Bounds, WindowsPixelEdges WorkArea,
         int ScalePercent, bool Primary);
 
-    internal sealed record ActivePath(string SourceName, string TargetKey, WindowsPixelEdges? SourceBounds,
-        ushort? CloneGroup, MonitorIdentityEvidence? Identity, string? FriendlyName);
+    internal sealed record ActivePath(string SourceName, string SourceKey, string TargetKey,
+        WindowsPixelEdges? SourceBounds, bool TargetAvailable, MonitorIdentityEvidence? Identity,
+        string? FriendlyName, bool SupportsVirtualMode = false, DesktopImage? Image = null);
 
-    internal static WindowsDisplayObservations Read(CancellationToken cancellationToken)
+    internal sealed record DesktopImage(int Width, int Height, WindowsPixelEdges Region, WindowsPixelEdges Clip,
+        bool MatchesSource, bool MatchesTarget);
+
+    internal sealed record ViewProof(string ViewName, int RouteCount, int DistinctSourceCount,
+        string GeometrySourceKey);
+
+    internal sealed record JoinResult(WindowsDisplayObservations Observations,
+        ImmutableArray<ViewProof> Proof, bool CrossViewClone = false);
+
+    internal sealed record DatabaseTopology(uint Id, ImmutableArray<string> TargetKeys);
+
+    internal sealed record RouteCheck(WindowsPixelEdges? SourceBounds, bool TargetAvailable,
+        bool NamesDesktop, bool InDatabase, bool VirtualMode, DesktopImage? Image);
+
+    internal sealed record DatabaseComparison(uint? TopologyId, int? Targets, bool? MatchesActive, int? ErrorCode);
+
+    internal sealed record CloneRejection(string[] Reasons, uint? DatabaseTopologyId,
+        int? DatabaseTargets, int? DistinctDatabaseTargets, int DistinctActiveTargets,
+        WindowsPixelEdges? DesktopBounds, bool? IsPrimary, RouteCheck[] ActiveRoutes);
+
+    internal sealed record ReadFailure(string Operation, int? Routes = null, int? Sources = null,
+        int? Views = null, int? Monitors = null, int? MissingModes = null, CloneRejection? Rejection = null);
+
+    internal static WindowsDisplayObservations Read(CancellationToken cancellationToken) =>
+        ReadCore(cancellationToken, diagnostics: false).Observations;
+
+    internal static JoinResult ReadWithProof(CancellationToken cancellationToken) =>
+        ReadCore(cancellationToken, diagnostics: true);
+
+    private static JoinResult ReadCore(CancellationToken cancellationToken, bool diagnostics)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063))
             throw new PlatformNotSupportedException("Native display discovery requires Windows 10 version 1703 or later.");
@@ -36,11 +67,24 @@ internal static class WindowsNativeDisplayReader
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    var paths = ReadPaths(cancellationToken);
+                    var paths = ReadPaths(cancellationToken, diagnostics);
                     var monitors = ReadMonitors(paths.Select(path => path.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase));
-                    if (!paths.SequenceEqual(ReadPaths(cancellationToken)))
-                        throw ChangedDuringRead();
-                    return Join(monitors, paths);
+                    var topology = monitors.Length == 1 && paths.Length > 1 &&
+                        paths.Any(path => !StringComparer.OrdinalIgnoreCase.Equals(path.SourceName, monitors[0].Name))
+                        ? ReadCurrentTopology() : null;
+                    if (!SameRoutes(paths, ReadPaths(cancellationToken, diagnostics: false)))
+                        throw ChangedDuringRead("RoutesChanged", paths, monitors);
+                    try
+                    {
+                        return JoinWithProof(monitors, paths, topology);
+                    }
+                    catch (Win32Exception error) when (diagnostics && attempt == Attempts &&
+                        error.Data[typeof(ReadFailure)] is ReadFailure { Rejection: not null })
+                    {
+                        error.Data[typeof(DatabaseComparison)] = CompareVirtualDatabase(paths,
+                            () => ReadCurrentTopology(virtualAware: true));
+                        throw;
+                    }
                 }
                 catch (Win32Exception failure) when (failure.NativeErrorCode == Retry && attempt < Attempts)
                 {
@@ -55,42 +99,216 @@ internal static class WindowsNativeDisplayReader
         }
     }
 
-    internal static WindowsDisplayObservations Join(ImmutableArray<DesktopMonitor> monitors, ImmutableArray<ActivePath> paths)
+    internal static WindowsDisplayObservations Join(ImmutableArray<DesktopMonitor> monitors, ImmutableArray<ActivePath> paths) =>
+        JoinWithProof(monitors, paths).Observations;
+
+    private static CloneRejection? CheckCrossViewClone(ImmutableArray<DesktopMonitor> monitors,
+        ImmutableArray<ActivePath> paths, DatabaseTopology? topology)
     {
+        const uint clone = 2;
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        var desktop = monitors.Length == 1 ? monitors[0] : null;
+        var targets = paths.Select(path => path.TargetKey).ToHashSet(comparer);
+        var reasons = new List<string>();
+        HashSet<string>? databaseTargets = null;
+        if (topology is null || topology.TargetKeys.IsDefault)
+            reasons.Add("NoDatabaseEvidence");
+        else
+        {
+            databaseTargets = topology.TargetKeys.ToHashSet(comparer);
+            if (topology.Id != clone)
+                reasons.Add("NotClone");
+            if (topology.TargetKeys.Length != paths.Length)
+                reasons.Add("TargetCountMismatch");
+            if (databaseTargets.Count != topology.TargetKeys.Length)
+                reasons.Add("DuplicateDatabaseTarget");
+            if (!targets.SetEquals(databaseTargets))
+                reasons.Add("TargetSetMismatch");
+        }
+        if (desktop is null)
+            reasons.Add("ExpectedSingleMonitor");
+        else
+        {
+            if (!desktop.Primary)
+                reasons.Add("NotPrimary");
+            if (!paths.Any(path => comparer.Equals(path.SourceName, desktop.Name)))
+                reasons.Add("NoMatchingView");
+            if (paths.Any(path => path.SourceBounds is { } bounds && bounds != desktop.Bounds))
+                reasons.Add("SourceBoundsMismatch");
+        }
+        if (paths.Length < 2)
+            reasons.Add("InsufficientRoutes");
+        if (targets.Count != paths.Length)
+            reasons.Add("DuplicateActiveTarget");
+        if (paths.Any(path => !path.TargetAvailable))
+            reasons.Add("TargetUnavailable");
+        if (paths.Any(path => path.SourceBounds is null))
+            reasons.Add("MissingSourceMode");
+        if (paths.GroupBy(path => path.SourceKey, comparer)
+            .Any(group => group.DistinctBy(path => path.SourceName, comparer).Count() > 1))
+            reasons.Add("ConflictingSourceOwnership");
+        if (reasons.Count == 0)
+            return null;
+
+        return new([.. reasons], topology?.Id, databaseTargets is null ? null : topology!.TargetKeys.Length,
+            databaseTargets?.Count, targets.Count, desktop?.Bounds, desktop?.Primary,
+            [.. paths.Select(path => new RouteCheck(path.SourceBounds, path.TargetAvailable,
+                comparer.Equals(path.SourceName, desktop?.Name), databaseTargets?.Contains(path.TargetKey) == true,
+                path.SupportsVirtualMode, path.Image))]);
+    }
+
+    internal static JoinResult JoinWithProof(ImmutableArray<DesktopMonitor> monitors, ImmutableArray<ActivePath> paths,
+        DatabaseTopology? topology = null)
+    {
+        if (monitors.IsDefault || paths.IsDefault)
+            throw new ArgumentException("Display monitors and paths are required.", nameof(monitors));
+
         var pathsBySource = paths.ToLookup(path => path.SourceName, StringComparer.OrdinalIgnoreCase);
-        var cloneGroups = paths.Where(path => path.CloneGroup.HasValue).ToLookup(path => path.CloneGroup!.Value);
         var coincident = monitors.ToLookup(monitor => monitor.Bounds);
         var monitorNames = monitors.Select(monitor => monitor.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (monitorNames.Count != monitors.Length || pathsBySource.Any(group => !monitorNames.Contains(group.Key)))
-            throw ChangedDuringRead();
+        if (monitorNames.Count != monitors.Length)
+            throw ChangedDuringRead("DuplicateMonitorName", paths, monitors);
+        var crossViewClone = pathsBySource.Any(group => !monitorNames.Contains(group.Key));
+        if (crossViewClone && CheckCrossViewClone(monitors, paths, topology) is { } rejection)
+            throw ChangedDuringRead("UnmatchedView", paths, monitors, rejection);
+
+        var duplicateTargets = paths.GroupBy(path => path.TargetKey, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).SelectMany(group => group);
+        var conflictingSources = paths.GroupBy(path => path.SourceKey, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.DistinctBy(path => path.SourceName, StringComparer.OrdinalIgnoreCase).Count() > 1)
+            .SelectMany(group => group);
+        var contradictoryViews = duplicateTargets.Concat(conflictingSources)
+            .Select(path => path.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var numbersByView = new Dictionary<string, int?>(StringComparer.Ordinal);
+        foreach (var monitor in monitors)
+            numbersByView[monitor.Name.ToUpperInvariant()] = TryParseViewNumber(monitor.Name);
+        var collidingNumbers = numbersByView.Values.Where(number => number is { })
+            .GroupBy(number => number!.Value).Where(group => group.Count() > 1)
+            .Select(group => group.Key).ToArray();
+        foreach (var number in collidingNumbers)
+            foreach (var view in numbersByView.Where(entry => entry.Value == number).Select(entry => entry.Key).ToArray())
+                numbersByView[view] = null;
 
         var geometry = ImmutableArray.CreateBuilder<WindowsDisplayGeometry>();
         var identities = ImmutableArray.CreateBuilder<WindowsDisplayIdentity>();
+        var proof = ImmutableArray.CreateBuilder<ViewProof>();
         foreach (var monitor in monitors)
         {
-            var routes = pathsBySource[monitor.Name].ToArray();
-            if (routes.Length == 0 || routes.Any(route => route.SourceBounds is { } bounds && bounds != monitor.Bounds))
-                throw ChangedDuringRead();
+            var routes = crossViewClone ? paths.ToArray() : pathsBySource[monitor.Name].ToArray();
+            if (routes.Length == 0)
+                throw ChangedDuringRead("UnmatchedMonitor", paths, monitors);
+            if (routes.Any(route => route.SourceBounds is { } bounds && bounds != monitor.Bounds))
+                throw ChangedDuringRead("SourceBoundsMismatch", paths, monitors);
 
-            var mirrorRoutes = routes
-                .Concat(routes.Where(route => route.CloneGroup.HasValue).SelectMany(route => cloneGroups[route.CloneGroup!.Value]));
-            var targets = mirrorRoutes.Select(route => $"{route.TargetKey}@{route.Identity?.DevicePath?.ToUpperInvariant()}")
+            var view = monitor.Name.ToUpperInvariant();
+            var distinctSources = routes.Select(route => route.SourceKey.ToUpperInvariant())
+                .Distinct(StringComparer.Ordinal).ToArray();
+            var members = routes.Select(route =>
+                    $"{route.SourceKey.ToUpperInvariant()}={route.TargetKey.ToUpperInvariant()}@{route.Identity?.DevicePath?.ToUpperInvariant()}")
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-            var key = $"{monitor.Name.ToUpperInvariant()}|{string.Join(',', targets)}";
+            var key = $"{view}|{string.Join(',', members)}";
+            SurfaceUnavailableReason? unavailable = contradictoryViews.Contains(view) ||
+                    routes.Any(route => !route.TargetAvailable || route.SourceBounds is null)
+                ? SurfaceUnavailableReason.UncertainMapping
+                : null;
+
             var width = checked(monitor.Bounds.Right - monitor.Bounds.Left);
             var height = checked(monitor.Bounds.Bottom - monitor.Bounds.Top);
             geometry.Add(new(key, monitor.Bounds, monitor.WorkArea, new PixelSize(width, height),
-                monitor.ScalePercent * 96d / 100, monitor.Primary));
+                monitor.ScalePercent * 96d / 100, monitor.Primary, numbersByView[view], unavailable));
 
-            if (routes.Length == 1 && targets.Length == 1 && coincident[monitor.Bounds].Count() == 1 &&
-                routes[0].Identity is { } identity)
+            if (unavailable is null && routes.Length == 1 && distinctSources.Length == 1 &&
+                coincident[monitor.Bounds].Count() == 1 && routes[0].Identity is { } identity)
                 identities.Add(new(key, identity with { LegacyDeviceName = monitor.Name }, routes[0].FriendlyName));
+
+            proof.Add(new(monitor.Name, routes.Length, distinctSources.Length, key));
         }
 
-        return new(geometry.ToImmutable(), identities.ToImmutable());
+        return new(new(geometry.ToImmutable(), identities.ToImmutable()), proof.ToImmutable(), crossViewClone);
     }
 
-    private static ImmutableArray<ActivePath> ReadPaths(CancellationToken cancellationToken)
+    private static int? TryParseViewNumber(string viewName)
+    {
+        const string prefix = @"\\.\DISPLAY";
+        if (viewName.Length <= prefix.Length ||
+            !viewName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var suffix = viewName.AsSpan(prefix.Length);
+        foreach (var character in suffix)
+            if (character is < '0' or > '9')
+                return null;
+
+        return int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0
+            ? number
+            : null;
+    }
+
+    private static string TargetKey(PathTarget target) =>
+        $"{target.Adapter.High:X8}{target.Adapter.Low:X8}:{target.Id:X8}";
+
+    internal static DatabaseComparison CompareVirtualDatabase(ImmutableArray<ActivePath> paths,
+        Func<DatabaseTopology> query)
+    {
+        try
+        {
+            var database = query();
+            var targets = paths.Select(path => path.TargetKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return new(database.Id, database.TargetKeys.Length, targets.Count == paths.Length &&
+                database.TargetKeys.Length == paths.Length && targets.SetEquals(database.TargetKeys), null);
+        }
+        catch (Win32Exception error)
+        {
+            return new(null, null, null, error.NativeErrorCode);
+        }
+    }
+
+    internal static DatabaseTopology ReadCurrentTopology(bool virtualAware = false)
+    {
+        var databaseCurrent = 4u | (virtualAware ? VirtualModeAware : 0u);
+        CheckStatus(GetDisplayConfigBufferSizes(databaseCurrent, out var pathCount, out var modeCount),
+            "DatabaseBufferSizes");
+        var paths = new PathInfo[Math.Max(pathCount, 1)];
+        var modes = new ModeInfo[Math.Max(modeCount, 1)];
+        var status = QueryDatabaseTopology(databaseCurrent, ref pathCount, paths, ref modeCount, modes, out var topology);
+        if (status == InsufficientBuffer)
+            throw ChangedDuringRead("DatabaseBufferResized");
+        CheckStatus(status, nameof(QueryDatabaseTopology));
+        return new(topology, [.. paths.Take(checked((int)pathCount)).Select(path => TargetKey(path.Target))]);
+    }
+
+    internal static bool SameRoutes(ImmutableArray<ActivePath> first, ImmutableArray<ActivePath> second)
+    {
+        if (first.Length != second.Length)
+            return false;
+        for (var index = 0; index < first.Length; index++)
+        {
+            var route = first[index];
+            if (route.Image != second[index].Image)
+                route = route with { Image = second[index].Image };
+            if (route != second[index])
+                return false;
+        }
+        return true;
+    }
+
+    internal static DesktopImage? ReadDesktopImage(PathInfo path, ReadOnlySpan<ModeInfo> modes)
+    {
+        var index = (ushort)path.Target.ModeIndex;
+        if ((path.Flags & VirtualMode) == 0 || index == ushort.MaxValue || index >= modes.Length ||
+            modes[index].InfoType != DesktopImageType)
+            return null;
+        var mode = modes[index];
+        var matchesSource = mode.Adapter == path.Source.Adapter && mode.Id == path.Source.Id;
+        var matchesTarget = mode.Adapter == path.Target.Adapter && mode.Id == path.Target.Id;
+        if (!matchesSource && !matchesTarget)
+            return null;
+        return new(mode.PathSourceWidth, mode.PathSourceHeight, mode.DesktopImageRegion.Edges,
+            mode.DesktopImageClip.Edges, matchesSource, matchesTarget);
+    }
+
+    private static ImmutableArray<ActivePath> ReadPaths(CancellationToken cancellationToken, bool diagnostics)
     {
         CheckStatus(GetDisplayConfigBufferSizes(ActiveVirtualPaths, out var pathCount, out var modeCount),
             nameof(GetDisplayConfigBufferSizes));
@@ -99,7 +317,7 @@ internal static class WindowsNativeDisplayReader
         var modes = new ModeInfo[Math.Max(modeCount, 1)];
         var status = QueryDisplayConfig(ActiveVirtualPaths, ref pathCount, paths, ref modeCount, modes, 0);
         if (status == InsufficientBuffer)
-            throw ChangedDuringRead();
+            throw ChangedDuringRead("BufferResized");
         CheckStatus(status, nameof(QueryDisplayConfig));
 
         var result = ImmutableArray.CreateBuilder<ActivePath>(checked((int)pathCount));
@@ -110,35 +328,39 @@ internal static class WindowsNativeDisplayReader
             var source = new SourceName { Header = Header<SourceName>(GetSourceName, path.Source.Adapter, path.Source.Id) };
             CheckStatus(DisplayConfigGetDeviceInfo(ref source), "DisplayConfigGetDeviceInfo (source name)");
             if (string.IsNullOrWhiteSpace(source.Name))
-                throw ChangedDuringRead();
+                throw ChangedDuringRead("EmptySourceName");
 
             var target = new TargetName { Header = Header<TargetName>(GetTargetName, path.Target.Adapter, path.Target.Id) };
-            var hasTarget = path.Target.Available != 0 && DisplayConfigGetDeviceInfo(ref target) == 0;
-            var hasEdid = hasTarget && (target.Flags & EdidIdsValid) != 0;
-            var identity = hasTarget ? new MonitorIdentityEvidence(NonBlank(target.DevicePath),
+            var targetAvailable = path.Target.Available != 0;
+            var hasTargetName = targetAvailable && DisplayConfigGetDeviceInfo(ref target) == 0;
+            var hasEdid = hasTargetName && (target.Flags & EdidIdsValid) != 0;
+            var identity = hasTargetName ? new MonitorIdentityEvidence(NonBlank(target.DevicePath),
                 hasEdid ? $"{target.Manufacturer:X4}" : null, hasEdid ? $"{target.Product:X4}" : null,
                 Connector: $"{target.OutputTechnology:X8}:{target.ConnectorInstance}") : null;
-            var targetKey = $"{path.Target.Adapter.High:X8}{path.Target.Adapter.Low:X8}:{path.Target.Id:X8}";
+            var sourceKey = $"{path.Source.Adapter.High:X8}{path.Source.Adapter.Low:X8}:{path.Source.Id:X8}";
+            var targetKey = TargetKey(path.Target);
             var virtualMode = (path.Flags & VirtualMode) != 0;
             var index = virtualMode ? path.Source.ModeIndex >> 16 : path.Source.ModeIndex;
             var missingMode = index == (virtualMode ? ushort.MaxValue : uint.MaxValue);
-            var cloneId = (ushort)path.Source.ModeIndex;
-            ushort? cloneGroup = virtualMode && missingMode && cloneId != ushort.MaxValue ? cloneId : null;
             WindowsPixelEdges? sourceBounds = null;
             if (!missingMode)
             {
-                if (index >= modeCount || modes[index].InfoType != SourceModeType ||
-                    modes[index].Adapter != path.Source.Adapter || modes[index].Id != path.Source.Id)
-                    throw ChangedDuringRead();
+                if (index >= modeCount || modes[index].InfoType != SourceModeType)
+                    throw ChangedDuringRead("InvalidSourceMode");
+                if (modes[index].Adapter != path.Source.Adapter || modes[index].Id != path.Source.Id)
+                    throw ChangedDuringRead("SourceModeOwnerMismatch");
                 var mode = modes[index];
                 sourceBounds = new(mode.X, mode.Y, checked(mode.X + (int)mode.Width), checked(mode.Y + (int)mode.Height));
             }
 
-            result.Add(new(source.Name, targetKey, sourceBounds, cloneGroup, identity,
-                hasTarget ? NonBlank(target.FriendlyName) : null));
+            result.Add(new(source.Name, sourceKey, targetKey, sourceBounds, targetAvailable, identity,
+                hasTargetName ? NonBlank(target.FriendlyName) : null, virtualMode,
+                diagnostics ? ReadDesktopImage(path, modes.AsSpan(0, checked((int)modeCount))) : null));
         }
 
-        return [.. result.OrderBy(path => path.SourceName, StringComparer.Ordinal).ThenBy(path => path.TargetKey, StringComparer.Ordinal)];
+        return [.. result.OrderBy(path => path.SourceName, StringComparer.Ordinal)
+            .ThenBy(path => path.SourceKey, StringComparer.Ordinal)
+            .ThenBy(path => path.TargetKey, StringComparer.Ordinal)];
     }
 
     private static ImmutableArray<DesktopMonitor> ReadMonitors(HashSet<string> sourceNames)
@@ -161,7 +383,7 @@ internal static class WindowsNativeDisplayReader
             var scaleStatus = GetScaleFactorForMonitor(monitor, out var percent);
             if (scaleStatus != 0 || percent <= 0)
             {
-                failure = new Win32Exception(scaleStatus, $"{nameof(GetScaleFactorForMonitor)} failed for {info.DeviceName} (0x{scaleStatus:X8}).");
+                failure = NativeFailure(scaleStatus, new(nameof(GetScaleFactorForMonitor)));
                 return false;
             }
 
@@ -181,14 +403,27 @@ internal static class WindowsNativeDisplayReader
     private static void CheckStatus(int code, string operation)
     {
         if (code != 0)
-            throw new Win32Exception(code, $"{operation} failed ({code}): {new Win32Exception(code).Message}");
+            throw NativeFailure(code, new(operation));
     }
 
     private static Win32Exception LastError(string operation)
     {
         var code = Marshal.GetLastWin32Error();
-        return new Win32Exception(code, $"{operation} failed ({code}): {new Win32Exception(code).Message}");
+        return NativeFailure(code, new(operation));
     }
 
-    private static Win32Exception ChangedDuringRead() => new(Retry, "The Windows display configuration changed or had no matching desktop geometry.");
+    private static Win32Exception NativeFailure(int code, ReadFailure detail)
+    {
+        var error = new Win32Exception(code, $"{detail.Operation} failed ({code}): {new Win32Exception(code).Message}");
+        error.Data[typeof(ReadFailure)] = detail;
+        return error;
+    }
+
+    private static Win32Exception ChangedDuringRead(string operation,
+        ImmutableArray<ActivePath> paths = default, ImmutableArray<DesktopMonitor> monitors = default,
+        CloneRejection? rejection = null) =>
+        NativeFailure(Retry, paths.IsDefault ? new(operation) : new(operation, paths.Length,
+            paths.DistinctBy(path => path.SourceKey, StringComparer.OrdinalIgnoreCase).Count(),
+            paths.DistinctBy(path => path.SourceName, StringComparer.OrdinalIgnoreCase).Count(),
+            monitors.Length, paths.Count(path => path.SourceBounds is null), rejection));
 }

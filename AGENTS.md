@@ -8,6 +8,23 @@ Failure handling:
 - If an approach fails or is unclear, do not switch to a less ideal approach. Stop, explain the issue, offer options and ask before proceeding.
 <!-- spar-kit:end -->
 
+# Host safety
+
+- Never modify persistent Windows User or Machine PATH for development, including
+  indirectly through SDK first use. Use the pinned Avalonia wrappers. Set
+  `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false` in process scope before any SDK call,
+  including probes, and propagate it to every child. Never use `setx` for setup.
+- Prefer process-scoped changes. Obtain explicit authorization before changing
+  persistent Windows environment variables, the registry, services, security
+  policies, drivers, filesystem permissions or scheduled tasks.
+- Reuse verified SDKs. Serialize installation, keep repeated provisioning
+  idempotent across agents and worktrees, and isolate per-run artifacts.
+  Follow the [toolchain checks](avalonia/README.md#toolchain-safety).
+- Tests must leave no persistent Windows changes. Before display configuration
+  tests, capture the original configuration and ensure it can be restored.
+  Restore and verify it even on failure or cancellation. Stop and report any
+  unexpected persistent change. Never automatically rewrite PATH.
+
 # Verification
 
 - Run the smallest relevant existing suite once after the final edit. Use

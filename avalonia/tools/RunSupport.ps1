@@ -1,3 +1,4 @@
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $AvaloniaRoot = Join-Path $RepoRoot 'avalonia'
 $LocalSdkRoot = Join-Path $RepoRoot '.tools/dotnet'
@@ -13,6 +14,11 @@ function Get-LocalDotnet {
 }
 
 $LocalSdk = Get-LocalDotnet
+
+function Get-FoundationCliHome {
+    $path = Join-Path $RepoRoot '.tools/avalonia/cli-home'
+    [IO.Directory]::CreateDirectory($path).FullName
+}
 
 function New-FoundationRun([string]$Kind) {
     $id = "$Kind-" + [Guid]::NewGuid().ToString('N')
@@ -39,7 +45,8 @@ function New-FoundationProcess([string]$File, [string[]]$CommandArgs, $Run) {
     $start.WorkingDirectory = $AvaloniaRoot
     $start.EnvironmentVariables['DOTNET_ROOT'] = $LocalSdkRoot
     $start.EnvironmentVariables['DOTNET_ROOT_X64'] = $LocalSdkRoot
-    $start.EnvironmentVariables['DOTNET_CLI_HOME'] = $Run.Path
+    $start.EnvironmentVariables['DOTNET_ADD_GLOBAL_TOOLS_TO_PATH'] = 'false'
+    $start.EnvironmentVariables['DOTNET_CLI_HOME'] = Get-FoundationCliHome
     $start.EnvironmentVariables['DOTNET_CLI_TELEMETRY_OPTOUT'] = '1'
     $start.EnvironmentVariables['DOTNET_GENERATE_ASPNET_CERTIFICATE'] = 'false'
     $start.EnvironmentVariables['DOTNET_NOLOGO'] = 'true'

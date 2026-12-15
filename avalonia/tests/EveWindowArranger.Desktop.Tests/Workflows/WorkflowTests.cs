@@ -229,10 +229,13 @@ public sealed class WorkflowTests
     {
         using var fixture = new Fixture(S08Completed);
         Assert.True(Find<Button>(fixture.Window, "ArrangeAll").IsEffectivelyEnabled);
+        var draft = fixture.Model.Draft;
         fixture.Displays.Publish(S06);
         Assert.Equal(S06.Revision, fixture.Model.Snapshot.Revision);
         Assert.Contains("MissingMonitor", fixture.Model.PreviewSummary);
         Assert.False(Find<Button>(fixture.Window, "ArrangeAll").IsEffectivelyEnabled);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
         Assert.Equal(0, fixture.Engine.Starts);
     }
 
@@ -244,9 +247,12 @@ public sealed class WorkflowTests
         Assert.False(arrange.IsEffectivelyEnabled);
 
         fixture.FitFinding = null;
+        var draft = fixture.Model.Draft;
         await fixture.Model.RefreshCommand.ExecuteAsync(null);
         Assert.Equal(S01.Revision, fixture.Model.Snapshot.Revision);
         Assert.True(arrange.IsEffectivelyEnabled);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
         Assert.Equal(0, fixture.Engine.Starts);
     }
 
@@ -294,13 +300,21 @@ public sealed class WorkflowTests
         var arrange = Find<Button>(fixture.Window, "ArrangeAll");
         Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
         Assert.True(arrange.IsEffectivelyEnabled);
+        var draft = fixture.Model.Draft;
 
         fixture.Displays.Topology.Publish(new(S01.Revision + 1, S01.Displays));
         Assert.Contains("Ambiguous", fixture.Model.PreviewSummary);
         Assert.False(arrange.IsEffectivelyEnabled);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
+        Assert.Equal(0, fixture.Windows.Reads);
+        Assert.Equal(0, fixture.Windows.Operations);
         Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
         Assert.False(arrange.IsEffectivelyEnabled);
         Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
+        Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
     }
 
@@ -327,6 +341,7 @@ public sealed class WorkflowTests
         var arrange = Find<Button>(fixture.Window, "ArrangeAll");
         Click(fixture.Window, assign);
         Assert.True(arrange.IsEffectivelyEnabled);
+        var draft = fixture.Model.Draft;
 
         fixture.Displays.Fails = true;
         Click(fixture.Window, arrange);
@@ -334,15 +349,129 @@ public sealed class WorkflowTests
         Assert.Contains("Display information is unavailable", fixture.Model.Status);
         Assert.False(arrange.IsEffectivelyEnabled);
         Assert.False(assign.IsEffectivelyEnabled);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
         Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
 
+        var reads = fixture.Windows.Reads;
+        var operations = fixture.Windows.Operations;
         fixture.Displays.Fails = false;
         await fixture.Model.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(reads, fixture.Windows.Reads);
+        Assert.Equal(operations, fixture.Windows.Operations);
         Assert.True(assign.IsEffectivelyEnabled);
         Assert.False(arrange.IsEffectivelyEnabled);
         Click(fixture.Window, assign);
         Assert.True(arrange.IsEffectivelyEnabled);
+        Assert.Same(draft, fixture.Model.Draft);
+        Assert.False(Directory.Exists(fixture.Root));
+        Assert.Equal(reads, fixture.Windows.Reads);
+        Assert.Equal(operations, fixture.Windows.Operations);
+    }
+
+    [AvaloniaFact]
+    public async Task PrivateWorkflowFailureClearsAssignmentsAndRecoveryRequiresExplicitReassignment()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var observations = ObservationsFrom(S01);
+        var fails = false;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception("Synthetic topology read error.");
+            return observations;
+        });
+        var initial = await source.GetSnapshotAsync(token);
+        var engine = new ScriptedEngine(S08Completed);
+        var layouts = new ScriptedLayout(request =>
+        {
+            if (request.Matches.Any(match => match.Status != MonitorMatchStatus.Resolved))
+                return new LayoutResolution(LayoutStatus.Invalid, request.Displays.Revision, [],
+                    [new(FitFindingKind.MissingMonitor, null, "A display is missing.")]);
+            var match = request.Matches[0];
+            var display = request.Displays.RequireDisplay(match.Candidates[0]);
+            var constraints = new WindowConstraints(ConstraintState.Known, new(800, 600, Pixels), display.Id,
+                Pixels, request.Displays.Revision, ConstraintEvidenceSource.Simulated, "Synthetic private workflow.");
+            return new LayoutResolution(LayoutStatus.Ready, request.Displays.Revision,
+                [new(request.Definition.Positions[0].Id, display.Id, display.WorkArea, constraints, true,
+                    new(match.BindingId, 0))], []);
+        });
+        var root = Path.Combine(
+            Environment.GetEnvironmentVariable("EVE_FOUNDATION_TEST_ROOT") ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var model = new WorkflowViewModel(S09, new(S02.Definition, [new("m1", new())]), initial,
+            [new("Single position", S02.Definition)], source, new WindowsMonitorBindingResolver(), layouts,
+            _ => [], engine, new JsonSettingsStore(), root, new ScriptedShell(), requireExplicitAssignment: true);
+        var window = new WorkflowWindow(model);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var assign = Find<Button>(window, "AssignDisplay");
+            var arrange = Find<Button>(window, "ArrangeAll");
+            Assert.False(arrange.IsEffectivelyEnabled);
+
+            Click(window, assign);
+            Assert.True(arrange.IsEffectivelyEnabled);
+            Assert.Equal(0, engine.Starts);
+            var draft = model.Draft;
+
+            fails = true;
+            await model.RefreshCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(model.Preview);
+            Assert.Contains("Display information is unavailable", model.PreviewSummary);
+            Assert.Contains("Display information is unavailable", model.Status);
+            Assert.Same(initial, model.Snapshot);
+            Assert.False(arrange.IsEffectivelyEnabled);
+            Assert.False(assign.IsEffectivelyEnabled);
+            Assert.Same(draft, model.Draft);
+            Assert.False(Directory.Exists(root));
+            Assert.Equal(0, engine.Starts);
+
+            fails = false;
+            var recovered = await source.GetSnapshotAsync(token);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(initial, recovered);
+            Assert.Same(initial, model.Snapshot);
+            Assert.Equal(initial.Revision, model.Snapshot.Revision);
+            Assert.NotNull(model.Preview);
+            Assert.Contains("Needs assignment", model.PreviewSummary);
+            Assert.False(arrange.IsEffectivelyEnabled);
+            Assert.True(assign.IsEffectivelyEnabled);
+            Assert.Equal(0, engine.Starts);
+
+            Click(window, assign);
+            Assert.True(arrange.IsEffectivelyEnabled);
+            Assert.Equal(0, engine.Starts);
+
+            fails = true;
+            Exception? backgroundFailure = null;
+            var background = new Thread(() =>
+            {
+                try { _ = source.GetSnapshotAsync(token); }
+                catch (Exception error) { backgroundFailure = error; }
+            });
+            background.Start();
+            Assert.True(background.Join(TimeSpan.FromSeconds(5)));
+            Assert.IsType<Win32Exception>(backgroundFailure);
+            fails = false;
+            await model.RefreshCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("Needs assignment", model.PreviewSummary);
+            Assert.True(assign.IsEffectivelyEnabled);
+            Assert.False(arrange.IsEffectivelyEnabled);
+            Assert.Same(draft, model.Draft);
+            Assert.False(Directory.Exists(root));
+            Assert.Equal(0, engine.Starts);
+        }
+        finally
+        {
+            window.Close();
+            model.Dispose();
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 
     [AvaloniaFact]
@@ -461,6 +590,19 @@ public sealed class WorkflowTests
         callback!();
         Assert.Equal(2, fixture.Engine.Starts);
     }
+
+    private static WindowsDisplayObservations ObservationsFrom(DisplaySnapshot snapshot) =>
+        new(
+            [.. snapshot.Displays.Select(display => new WindowsDisplayGeometry(
+                display.Id.Value,
+                new((int)display.Bounds.X, (int)display.Bounds.Y,
+                    (int)(display.Bounds.X + display.Bounds.Width), (int)(display.Bounds.Y + display.Bounds.Height)),
+                new((int)display.WorkArea.X, (int)display.WorkArea.Y,
+                    (int)(display.WorkArea.X + display.WorkArea.Width), (int)(display.WorkArea.Y + display.WorkArea.Height)),
+                display.ActivePixels, display.UiScale * 96, display.IsPrimary, display.Number,
+                display.UnavailableReason))],
+            [.. snapshot.Displays.Select(display =>
+                new WindowsDisplayIdentity(display.Id.Value, display.Identity, display.FriendlyName))]);
 
     private static T Find<T>(WorkflowWindow window, string id) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(control => AutomationProperties.GetAutomationId(control) == id);

@@ -5,7 +5,8 @@ param(
     [int]$TimeoutSeconds = 120,
     [string]$AutoHotkeyPath = "$PSScriptRoot/../../.tools/AutoHotkey/AutoHotkey64.exe",
     [ValidateRange(3, 120)][int]$ForegroundWaitSeconds = 60,
-    [ValidateRange(0, 900)][int]$RequireIdleSeconds = 0
+    [ValidateRange(0, 900)][int]$RequireIdleSeconds = 0,
+    [switch]$MonitorSequence
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/RunSupport.ps1"
@@ -22,6 +23,8 @@ $summary = [ordered]@{
 }
 $code = 1
 $desktopSuite = $Suite -in @('NativeFixtures', 'NativeAdaptiveFixtures')
+$monitorEvidence = $Suite -eq 'Windows' -and $env:EVE_MONITOR_NATIVE_EVIDENCE -eq '1'
+$reserved = $desktopSuite -or $monitorEvidence
 $mutex = $null
 $held = $false
 try {
@@ -30,11 +33,15 @@ try {
         $summary.Outcome = 'Blocked'
         throw "$Suite requires Windows. Cloud Linux VMs run Contracts and Headless only."
     }
-    if ($desktopSuite) {
+    if ($MonitorSequence -and !$monitorEvidence) {
+        throw 'MonitorSequence requires -Suite Windows and EVE_MONITOR_NATIVE_EVIDENCE=1.'
+    }
+    if ($reserved) {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         if (![Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
-            !(Test-Path -LiteralPath $AutoHotkeyPath -PathType Leaf)) {
+            ($desktopSuite -and !(Test-Path -LiteralPath $AutoHotkeyPath -PathType Leaf))) {
             $summary.Outcome = 'Blocked'
+            if ($monitorEvidence) { throw 'Monitor evidence requires an interactive desktop.' }
             throw 'The native fixture check requires an interactive desktop and an AutoHotkey v2 executable.'
         }
         $mutex = [Threading.Mutex]::new($false, $DesktopReservation)
@@ -49,8 +56,16 @@ try {
         '--disable-build-servers')
     if ($desktopSuite) {
         $commandArgs += @('--filter', 'FullyQualifiedName~NativeFixturePlacementTests')
+    } elseif ($MonitorSequence) {
+        $commandArgs += @('--filter', 'FullyQualifiedName~ReadsAndRecordsTheActiveWindowsDesktop')
     }
     $invocation = New-FoundationProcess $LocalSdk $commandArgs $run
+    $invocation.EnvironmentVariables.Remove('EVE_MONITOR_SEQUENCE')
+    if ($MonitorSequence) {
+        $invocation.EnvironmentVariables['EVE_MONITOR_SEQUENCE'] = '1'
+        $summary.Evidence = 'Supervised Extend / Duplicate / Extend'
+        Write-Host ('Reserved desktop; monitor stage records: ' + $run.Data)
+    }
     if ($desktopSuite) {
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_INTERPRETER'] = (Resolve-Path -LiteralPath $AutoHotkeyPath).Path
         $invocation.EnvironmentVariables['EVE_NATIVE_FIXTURE_SCRIPT'] = Join-Path $RepoRoot 'tests/Fixture.ahk'
@@ -68,7 +83,7 @@ try {
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_IDLE_SECONDS')
         $invocation.EnvironmentVariables.Remove('EVE_NATIVE_FIXTURE_FOREGROUND_WAIT')
     }
-    $remaining = if ($desktopSuite) { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
+    $remaining = if ($reserved) { Get-RemainingTime $watch $TimeoutSeconds } else { $TimeoutSeconds * 1000 }
     $result = Invoke-FoundationProcess $invocation $remaining $log
     if (Test-Path -LiteralPath $trx -PathType Leaf) {
         $summary.Trx = $trx
@@ -92,10 +107,12 @@ try {
         $summary.FailureReasons += "VSTest exit code $($result.Code). See commands.log and TRX."
     } elseif (!$summary.Trx) {
         $summary.FailureReasons += 'VSTest did not produce a TRX.'
-    } elseif ($desktopSuite -and ($summary.Passed + $summary.Skipped -ne 1)) {
-        $summary.FailureReasons += 'The native fixture filter did not yield exactly one test result.'
-    } elseif ($desktopSuite -and $summary.Skipped -gt 0) {
+    } elseif (($desktopSuite -or $MonitorSequence) -and ($summary.Passed + $summary.Skipped -ne 1)) {
+        $summary.FailureReasons += 'The native filter did not yield exactly one test result.'
+    } elseif (($desktopSuite -or $MonitorSequence) -and $summary.Skipped -gt 0) {
         $summary.Outcome = 'Blocked'
+    } elseif ($MonitorSequence -and !(Test-Path -LiteralPath (Join-Path $run.Data 'extend-restored.json') -PathType Leaf)) {
+        $summary.FailureReasons += 'Missing final supervised monitor record.'
     } elseif ($summary.Passed -eq 0) {
         $summary.Outcome = 'Skipped'
         if ($summary.Skipped -eq 0) { $summary.SkipReasons += 'No runnable tests executed.' }
