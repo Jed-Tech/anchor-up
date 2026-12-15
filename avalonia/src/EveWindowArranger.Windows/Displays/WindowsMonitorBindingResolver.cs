@@ -16,9 +16,41 @@ public enum MonitorEvidenceMatch
 
 public sealed record MonitorEvidenceCandidate(DisplayId DisplayId, MonitorEvidenceMatch Matches);
 
-/// <summary>Inspects monitor evidence for review while automatic restoration policy is pending.</summary>
+/// <summary>
+/// Resolves saved monitor bindings by exact desktop bounds for automatic restoration
+/// (<see cref="ResolveSaved"/>), and inspects identity evidence for review. The evidence
+/// path never resolves a singleton usable candidate; restoration must use
+/// <see cref="ResolveSaved"/>.
+/// </summary>
 public sealed class WindowsMonitorBindingResolver : IMonitorBindingResolver
 {
+    public ImmutableArray<MonitorMatchResult> ResolveSaved(ImmutableArray<MonitorBinding> bindings, DisplaySnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (bindings.IsDefault)
+            throw new ArgumentException("Monitor bindings are required.", nameof(bindings));
+        MonitorBinding.ValidateCollection(bindings);
+
+        var results = ImmutableArray.CreateBuilder<MonitorMatchResult>(bindings.Length);
+        foreach (var binding in bindings)
+        {
+            var candidates = snapshot.Displays.Where(display => display.Bounds == binding.Bounds).ToArray();
+            MonitorMatchResult result = candidates.Length switch
+            {
+                0 => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Missing, []),
+                1 when candidates[0].UnavailableReason is { } reason =>
+                    new MonitorMatchResult(binding.Id, MonitorMatchStatus.Unavailable, [candidates[0].Id], reason),
+                1 => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Resolved, [candidates[0].Id]),
+                _ => new MonitorMatchResult(binding.Id, MonitorMatchStatus.Ambiguous,
+                    [.. candidates.Select(candidate => candidate.Id)])
+            };
+            result.ValidateFor(binding, snapshot);
+            results.Add(result);
+        }
+
+        return results.ToImmutable();
+    }
+
     public ImmutableArray<MonitorMatchResult> Resolve(ImmutableArray<EvidenceBinding> bindings, DisplaySnapshot snapshot) =>
         bindings.Select(binding =>
         {

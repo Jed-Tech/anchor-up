@@ -25,6 +25,39 @@ VMs install the same SDK 10.0.405 plus PowerShell 7 through
 The desktop verification wrappers use the foundation sample and pass an explicit
 per-run data root for the state evidence.
 
+## Toolchain safety
+
+Use the wrappers above for every SDK command. They set
+`DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false` in the process before calling the SDK
+and reuse `.tools/avalonia/cli-home` within each worktree. Leave the opt-out
+enabled for child processes. Never add the SDK or a tools directory to
+persistent PATH. Restart stale agent hosts after a User environment change.
+
+On Windows, first reuse the verified local SDK when `Dotnet.ps1 --version`
+matches `global.json`. For a missing SDK, assign one installer per worktree.
+Verify the archive, extract to a fresh staging directory, then rename it to
+`.tools/dotnet` only if that destination is absent. Stop on a version conflict.
+Parallel agents may reuse a verified archive and read the finished installation.
+Use separate build output and test data for concurrent runs. Linux VM setup
+uses `flock` from util-linux to serialize installs for the VM user.
+
+Run these checks in Windows PowerShell from the repository root after tooling changes.
+
+```powershell
+./avalonia/tools/TestToolchainSafety.ps1
+./avalonia/tools/TestToolchainSafety.ps1 -UseInstalledSdk
+```
+
+The default checks launch settings and synthetic PATH changes without running
+the SDK. The optional offline check requires an existing User opt-out and pinned
+SDK. It checks first use twice in each of two simulated worktrees. Both checks
+stop on persistent PATH drift. Never restore a saved PATH automatically.
+See the [incident report](../specs/active/windows-toolchain-safety/report.md).
+
+Tests must leave no persistent Windows changes. Capture, restore and verify the
+original display configuration for display tests, including on failure. Follow
+[host safety rules](../AGENTS.md#host-safety) for all system changes.
+
 ## Verification
 
 ```powershell

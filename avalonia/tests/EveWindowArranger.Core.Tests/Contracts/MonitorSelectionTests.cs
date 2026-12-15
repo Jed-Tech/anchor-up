@@ -6,7 +6,7 @@ namespace EveWindowArranger.Core.Tests.Contracts;
 
 public sealed class MonitorSelectionTests
 {
-    private static DisplayDescriptor Surface(string name, int number, int origin, bool primary = false,
+    private static DisplayDescriptor Surface(string name, int? number, int origin, bool primary = false,
         SurfaceUnavailableReason? unavailable = null, int top = 0) =>
         new(new(name), new(), new(origin, 0, 1920, 1080, Pixels), new(origin, top, 1920, 1040 - top, Pixels),
             new(1920, 1080), 1, primary, number: number, unavailableReason: unavailable);
@@ -31,13 +31,69 @@ public sealed class MonitorSelectionTests
         {
             Assert.Null(item.Saved);
             Assert.Equal(MonitorPreset.HalvesLeftRight, item.Preset);
+            Assert.Equal(4, item.Count);
+            Assert.Equal(2, item.Capacity);
         });
+        Assert.Empty(defaults.Findings);
+        Assert.Equal(First.Bounds, defaults.Monitors[0].Binding.Bounds);
+        Assert.Equal("default:WindowsPhysicalPixels:-1920:0:1920:1080", defaults.Monitors[0].Binding.Id);
+        Assert.Equal(Third.Bounds, defaults.Monitors[1].Binding.Bounds);
         var renamed = Surface("renamed", 1, -1920, true, top: 40);
         var single = MonitorSelection.Select(new(2, [renamed]), null, []);
+        Assert.Equal(SelectionStatus.Ready, single.Status);
         Assert.Equal(defaults.Monitors[0].Binding, Assert.Single(single.Monitors).Binding);
         var unavailable = Surface("blocked", 1, 1920, unavailable: SurfaceUnavailableReason.UncertainMapping);
         var filtered = MonitorSelection.Select(new(3, [unavailable, Second, First]), null, []);
         Assert.Equal([First.Id, Second.Id], filtered.Monitors.Select(item => item.Display));
+    }
+
+    [Fact]
+    public void DefaultsBlockOnMultiplePrimariesOrAmbiguousSecondaryNumbers()
+    {
+        var extraPrimary = Surface("extra-primary", 1, 3840, true);
+        var multiple = MonitorSelection.Select(new(1, [extraPrimary, Second, First]), null, []);
+        Assert.Equal(SelectionStatus.NeedsInformation, multiple.Status);
+        Assert.Empty(multiple.Monitors);
+        Assert.Equal(FitFindingKind.AmbiguousMonitor, Assert.Single(multiple.Findings).Kind);
+
+        var unnumberedA = Surface("unnumbered-a", null, 3840);
+        var unnumberedB = Surface("unnumbered-b", null, 5760);
+        Assert.Equal(SelectionStatus.NeedsInformation,
+            MonitorSelection.Select(new(2, [First, unnumberedA, unnumberedB]), null, []).Status);
+        Assert.Equal(SelectionStatus.NeedsInformation,
+            MonitorSelection.Select(new(3, [First, unnumberedA, Second]), null, []).Status);
+        var tied = MonitorSelection.Select(new(4, [First, Surface("tie-a", 2, 3840), Surface("tie-b", 2, 5760)]), null, []);
+        Assert.Equal(SelectionStatus.NeedsInformation, tied.Status);
+
+        var sole = MonitorSelection.Select(new(5, [unnumberedA, First]), null, []);
+        Assert.Equal([First.Id, unnumberedA.Id], sole.Monitors.Select(item => item.Display));
+        var duplicates = Surface("duplicate", 2, 3840);
+        var unblocked = MonitorSelection.Select(new(6, [duplicates, Second, Third, First]), null, []);
+        Assert.Equal(SelectionStatus.Ready, unblocked.Status);
+        Assert.Equal([First.Id, Third.Id], unblocked.Monitors.Select(item => item.Display));
+    }
+
+    [Fact]
+    public void DefaultsFilterUnavailableIgnoreOrderAndSelectAtMostTwo()
+    {
+        var blockedPrimary = Surface("blocked-primary", 1, 3840, true, unavailable: SurfaceUnavailableReason.UncertainMapping);
+        var filtered = MonitorSelection.Select(new(1, [blockedPrimary, Second, First]), null, []);
+        Assert.Equal(SelectionStatus.Ready, filtered.Status);
+        Assert.Equal([First.Id, Second.Id], filtered.Monitors.Select(item => item.Display));
+
+        var none = MonitorSelection.Select(new(2, [blockedPrimary]), null, []);
+        Assert.Equal(SelectionStatus.NoneConnected, none.Status);
+        Assert.Empty(none.Monitors);
+        Assert.Equal(FitFindingKind.NoneConnected, Assert.Single(none.Findings).Kind);
+
+        var forward = MonitorSelection.Select(new(3, [First, Second, Third]), null, []);
+        var reversed = MonitorSelection.Select(new(4, [Third, Second, First]), null, []);
+        Assert.Equal(forward.Monitors.Select(item => item.Display), reversed.Monitors.Select(item => item.Display));
+        Assert.Equal(forward.Monitors.Select(item => item.Binding.Id), reversed.Monitors.Select(item => item.Binding.Id));
+
+        var four = MonitorSelection.Select(new(5, [Surface("fourth", 3, 3840), Second, Third, First]), null, []);
+        Assert.Equal(2, four.Monitors.Length);
+        Assert.Equal([First.Id, Third.Id], four.Monitors.Select(item => item.Display));
     }
 
     [Fact]

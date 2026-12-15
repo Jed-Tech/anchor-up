@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.ComponentModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Windows.Displays;
 
 namespace EveWindowArranger.Desktop.ViewModels;
 
@@ -29,11 +31,13 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private readonly bool _requireExplicitAssignment;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly IDisposable _displaySubscription;
+    private readonly ConcurrentQueue<Action> _displayNotifications = new();
     private readonly IDisposable _engineSubscription;
     private readonly IDisposable _shellSubscription;
     private readonly Dictionary<string, DisplayId> _sessionSelections = new(StringComparer.Ordinal);
     private LayoutRequest? _request;
     private string? _displayReadIssue;
+    private long _displayAvailabilityVersion;
     private bool _starting;
     private bool _saving;
     private bool _disposed;
@@ -83,7 +87,10 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         _selectedPreset = Presets.FirstOrDefault(preset => preset.Layout.PresetId == recipe.Layout.PresetId);
         UpdateDisplays();
         UpdateRecipe();
-        _displaySubscription = displays.Subscribe(next => OnUi(() => AcceptSnapshot(next)));
+        _displaySubscription = displays is WindowsDisplaySource windowsDisplays
+            ? windowsDisplays.Subscribe(next => QueueDisplayNotification(() => AcceptSnapshot(next)),
+                () => QueueDisplayNotification(HandleDisplayUnavailable))
+            : displays.Subscribe(next => OnUi(() => AcceptSnapshot(next)));
         _engineSubscription = engine.Subscribe(
             progress => OnUi(() =>
             {
@@ -321,6 +328,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     {
         if (!CanArrange())
             return;
+        var availabilityVersion = _displayAvailabilityVersion;
         _starting = true;
         PrivateFeedback = "Arranging clients…";
         UpdateActions();
@@ -338,8 +346,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var operation = _engine.StartAsync(new(mode, _request.ExplicitIntent()), _lifetime.Token);
             UpdateActions();
             var outcome = await operation;
-            if (!_disposed && outcome.DisplayReadFailed)
+            if (!_disposed && outcome.DisplayReadFailed && _displayAvailabilityVersion == availabilityVersion)
             {
+                _displayAvailabilityVersion++;
                 _sessionSelections.Clear();
                 _displayReadIssue = outcome.Reason ?? "Display information is unavailable.";
                 ClearPreview(_displayReadIssue);
@@ -384,9 +393,31 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             Status = $"{result.Evidence}: Cancel {result.Status}. {result.Reason}".TrimEnd();
     }
 
+    private void QueueDisplayNotification(Action notification)
+    {
+        _displayNotifications.Enqueue(notification);
+        OnUi(() =>
+        {
+            while (!_disposed && _displayNotifications.TryDequeue(out var next))
+                next();
+        });
+    }
+
+    private void HandleDisplayUnavailable()
+    {
+        if (_disposed)
+            return;
+        _displayAvailabilityVersion++;
+        _sessionSelections.Clear();
+        _displayReadIssue = "Display information is unavailable.";
+        Status = _displayReadIssue;
+        ClearPreview(_displayReadIssue);
+    }
+
     private void AcceptSnapshot(DisplaySnapshot snapshot)
     {
-        if (_disposed || snapshot.Revision <= Snapshot.Revision)
+        if (_disposed || snapshot.Revision < Snapshot.Revision ||
+            snapshot.Revision == Snapshot.Revision && _displayReadIssue is null)
             return;
         _sessionSelections.Clear();
         ResumeDisplayReads();
@@ -397,6 +428,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private async Task<bool> RefreshDisplayEvidenceAsync()
     {
+        var availabilityVersion = _displayAvailabilityVersion;
         DisplaySnapshot snapshot;
         try
         {
@@ -405,20 +437,27 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return false; }
         catch (Exception error)
         {
-            if (!_disposed)
-            {
-                _sessionSelections.Clear();
-                _displayReadIssue = $"Display information is unavailable. {error.Message}";
-                Status = _displayReadIssue;
-                ClearPreview(_displayReadIssue);
-            }
+            if (_disposed)
+                return false;
+            if (_displayAvailabilityVersion != availabilityVersion)
+                return _displayReadIssue is null;
+            _displayAvailabilityVersion++;
+            _sessionSelections.Clear();
+            _displayReadIssue = $"Display information is unavailable. {error.Message}";
+            Status = _displayReadIssue;
+            ClearPreview(_displayReadIssue);
             return false;
         }
 
         if (_disposed)
             return false;
+        if (_displayAvailabilityVersion != availabilityVersion && _displayReadIssue is not null)
+            return false;
+        if (snapshot.Revision < Snapshot.Revision)
+            return _displayReadIssue is null;
 
-        if (snapshot.Revision > Snapshot.Revision)
+        if (snapshot.Revision > Snapshot.Revision ||
+            snapshot.Revision == Snapshot.Revision && _displayReadIssue is not null)
             AcceptSnapshot(snapshot);
         else
         {
@@ -430,9 +469,13 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private void ResumeDisplayReads()
     {
-        if (_displayReadIssue is { } issue && Status == issue)
-            Status = "Ready.";
-        _displayReadIssue = null;
+        if (_displayReadIssue is { } issue)
+        {
+            _displayReadIssue = null;
+            _displayAvailabilityVersion++;
+            if (Status == issue)
+                Status = "Ready.";
+        }
     }
 
     private void UpdateDisplays()

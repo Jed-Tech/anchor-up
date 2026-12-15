@@ -2,6 +2,9 @@
 # Install pinned PowerShell 7 and the workspace-local .NET SDK 10.0.405 for
 # Grok Build Linux VMs. Idempotent. Does not change Windows bootstrap.
 set -euo pipefail
+export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false
+export DOTNET_GENERATE_ASPNET_CERTIFICATE=false
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
 SDK_VERSION='10.0.405'
 SDK_URL='https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz'
@@ -17,6 +20,11 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
 sdk_root="$repo_root/.tools/dotnet"
 sdk_bin="$sdk_root/dotnet"
+export DOTNET_CLI_HOME="$repo_root/.tools/avalonia/cli-home"
+mkdir -p "$DOTNET_CLI_HOME" "$HOME/.cache"
+exec 9>>"$HOME/.cache/eve-avalonia-toolchain.lock"
+flock -w 300 9 || exit 1
+cd "$repo_root/avalonia"
 
 need_pwsh=1
 if [[ -x "$PWSH_BIN" ]]; then
@@ -42,7 +50,7 @@ fi
 
 need_sdk=1
 if [[ -x "$sdk_bin" ]]; then
-  installed_sdk="$("$sdk_bin" --version | tr -d '\r')"
+  installed_sdk="$("$sdk_bin" --version | tr -d '\r')" || installed_sdk=''
   if [[ "$installed_sdk" == "$SDK_VERSION" ]]; then
     need_sdk=0
   fi
@@ -61,4 +69,6 @@ if [[ "$need_sdk" -eq 1 ]]; then
 fi
 
 "$PWSH_BIN" -NoLogo -Command "Write-Host ('pwsh ' + [string]\$PSVersionTable.PSVersion)"
-"$sdk_bin" --version
+installed_sdk="$("$sdk_bin" --version | tr -d '\r')"
+echo "$installed_sdk"
+[[ "$installed_sdk" == "$SDK_VERSION" ]]

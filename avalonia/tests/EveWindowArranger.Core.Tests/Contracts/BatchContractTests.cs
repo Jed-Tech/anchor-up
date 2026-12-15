@@ -15,11 +15,17 @@ public sealed class BatchContractTests
         var windows = new ScriptedWindows(S01, S08Window, S07Unknown);
         foreach (var moveOnly in new[] { false, true })
         {
-            using var engine = new ArrangementEngine(new ScriptedDisplays(S01, []), windows,
-                new AdaptiveLayoutResolver(), moveOnly: moveOnly);
-            var result = await engine.StartAsync(new(ArrangeMode.All, new MonitorIntent(null)), TestContext.Current.CancellationToken);
-            Assert.Equal(BatchStatus.Failed, result.Status);
-            Assert.NotNull(result.Reason);
+            foreach (var mode in new[] { ArrangeMode.All, ArrangeMode.New })
+            {
+                var displays = new ScriptedDisplays(S01, []);
+                using var engine = new ArrangementEngine(displays, windows,
+                    new AdaptiveLayoutResolver(), moveOnly: moveOnly);
+                var result = await engine.StartAsync(new(mode, new MonitorIntent(null)), TestContext.Current.CancellationToken);
+                Assert.Equal(BatchStatus.Failed, result.Status);
+                Assert.NotNull(result.Reason);
+                Assert.Empty(result.Windows);
+                Assert.Equal(1, displays.Reads);
+            }
         }
         Assert.Equal(0, windows.Reads);
         Assert.Empty(windows.Effects);

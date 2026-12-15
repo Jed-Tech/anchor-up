@@ -1,6 +1,13 @@
 # Lane A handoff for SPAR planning
 
-> Original lane instructions are historical. Follow the [plan](plan.md) after Revision 2.
+**Looking for current work?** Read the [Phase 2 dev-manager handoff](dev-manager-handoff.md).
+
+> **Historical Revision 1 evidence, not execution instructions.** The
+> [roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery) supersedes parallel lanes.
+> Follow the [shipped contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
+> and [Phase 2 plan](plan.md). Restore by exact desktop bounds and space, not
+> hardware evidence. A failed poll is not an empty inventory. A topology change
+> alone never aborts a batch. The observations below do not satisfy Q53.
 
 [Draft spec](avalonia-02-monitor-discovery_spec.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 

@@ -153,15 +153,20 @@ public sealed class AdaptiveCompositionTests
     private static async Task AssertBlockedAsync(LayoutRequest request, DisplaySnapshot current, string reason)
     {
         var windows = new ScriptedWindows(current, FixtureWindow("first", 1), FittingSize);
-        using var engine = new ArrangementEngine(new ScriptedDisplays(current, []), windows, new AdaptiveLayoutResolver());
-        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), TestContext.Current.CancellationToken);
+        var displays = new ScriptedDisplays(current, []);
+        using var engine = new ArrangementEngine(displays, windows, new AdaptiveLayoutResolver());
+        foreach (var mode in new[] { ArrangeMode.All, ArrangeMode.New })
+        {
+            var result = await engine.StartAsync(new(mode, request.ExplicitIntent()), TestContext.Current.CancellationToken);
 
-        Assert.Equal(BatchStatus.Failed, result.Status);
-        Assert.Equal(reason, result.Reason);
-        Assert.Empty(result.Windows);
-        Assert.Empty(engine.ReadState().Assignments);
-        Assert.Equal(0, windows.Reads);
-        Assert.Equal(0, windows.Operations);
+            Assert.Equal(BatchStatus.Failed, result.Status);
+            Assert.Equal(reason, result.Reason);
+            Assert.Empty(result.Windows);
+            Assert.Empty(engine.ReadState().Assignments);
+            Assert.Equal(0, windows.Reads);
+            Assert.Equal(0, windows.Operations);
+        }
+        Assert.Equal(2, displays.Reads);
     }
 
     private static LayoutRequest Request(DisplaySnapshot snapshot, ImmutableArray<LayoutPosition> positions,

@@ -213,14 +213,16 @@ public sealed class ArrangementTests
         Assert.Equal(Targets[2].Bounds, retry.Windows[1].Intended);
     }
 
-    [Fact]
-    public async Task ActiveBatchRejectsAnotherStartAndCancellationReleasesPendingReservations()
+    [Theory]
+    [InlineData(ArrangeMode.New, ArrangeMode.All)]
+    [InlineData(ArrangeMode.All, ArrangeMode.New)]
+    public async Task ActiveBatchRejectsAnotherStartAndCancellationReleasesPendingReservations(ArrangeMode first, ArrangeMode rejected)
     {
         using var fixture = new Fixture([1, 2]);
-        var running = fixture.Start(ArrangeMode.New);
+        var running = fixture.Start(first);
         var progress = Assert.IsType<BatchProgress>(fixture.Engine.ReadState().ActiveBatch);
         Assert.Equal(2, progress.Counts.Pending);
-        var busy = await fixture.Start(ArrangeMode.All);
+        var busy = await fixture.Start(rejected);
         Assert.Equal(BatchStatus.Busy, busy.Status);
         Assert.Equal(1, fixture.Displays.Reads);
         Assert.Equal(progress.BatchId, busy.BatchId);
@@ -285,6 +287,14 @@ public sealed class ArrangementTests
         Assert.Equal(2, fixture.Engine.ReadState().Assignments.Length);
 
         fixture.Displays.ReadLimit = 3;
+        var staleNew = await fixture.Run(ArrangeMode.New);
+        Assert.Equal(BatchStatus.Failed, staleNew.Status);
+        Assert.Empty(staleNew.Windows);
+        Assert.Equal(3, fixture.Displays.Reads);
+        Assert.Equal(4, fixture.Windows.Effects.Count);
+        Assert.Equal(2, fixture.Engine.ReadState().Assignments.Length);
+
+        fixture.Displays.ReadLimit = 4;
         var single = new LayoutDefinition("single", Compatibility.Parameters, [.. Compatibility.Positions.Take(2)],
             OverflowPolicy.RepeatAndStack, OverlapPolicy.Allow);
         var current = new ExplicitLayoutIntent(single, S06.Revision, [new("m1", MonitorMatchStatus.Resolved, [Left])],
@@ -293,7 +303,7 @@ public sealed class ArrangementTests
         fixture.Windows.Captures.Clear();
         var next = await fixture.Clock.Complete(fixture.Engine.StartAsync(new(ArrangeMode.All, current), CancellationToken.None));
         Assert.Equal(2, next.Counts.Completed);
-        Assert.Equal(3, fixture.Displays.Reads);
+        Assert.Equal(4, fixture.Displays.Reads);
         Assert.NotEmpty(fixture.Windows.Captures);
         Assert.All(fixture.Windows.Captures, observed => Assert.Same(S06, observed));
     }
@@ -307,17 +317,24 @@ public sealed class ArrangementTests
         Assert.Null(fixture.Engine.ReadState().ActiveBatch);
     }
 
-    [Fact]
-    public async Task R2_05_FailedCaptureDoesNotDispatchOrReserve()
+    [Theory]
+    [InlineData(ArrangeMode.All)]
+    [InlineData(ArrangeMode.New)]
+    public async Task R2_05_FailedCaptureDoesNotDispatchOrReserve(ArrangeMode mode)
     {
         using var fixture = new Fixture([1]);
-        fixture.Displays.ReadLimit = 0;
-        var failed = await fixture.Run(ArrangeMode.All);
+        Assert.Equal(1, (await fixture.Run(ArrangeMode.All)).Counts.Completed);
+        var preserved = fixture.Engine.ReadState().Assignments;
+        Assert.Single(preserved);
+        var effects = fixture.Windows.Effects.Count;
+        fixture.Displays.ReadLimit = 1;
+        var failed = await fixture.Run(mode);
         Assert.True(failed.DisplayReadFailed);
         Assert.Equal(BatchStatus.Failed, failed.Status);
-        Assert.Equal(1, fixture.Displays.Reads);
-        Assert.Empty(fixture.Engine.ReadState().Assignments);
-        Assert.Empty(fixture.Windows.Effects);
+        Assert.Empty(failed.Windows);
+        Assert.Equal(2, fixture.Displays.Reads);
+        Assert.Equal(preserved.AsEnumerable(), fixture.Engine.ReadState().Assignments.AsEnumerable());
+        Assert.Equal(effects, fixture.Windows.Effects.Count);
     }
 
     [Fact]

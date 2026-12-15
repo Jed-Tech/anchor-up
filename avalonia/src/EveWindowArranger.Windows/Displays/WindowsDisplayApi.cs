@@ -4,9 +4,11 @@ namespace EveWindowArranger.Windows.Displays;
 
 internal static class WindowsDisplayApi
 {
-    internal const uint ActiveVirtualPaths = 0x02 | 0x10;
+    internal const uint VirtualModeAware = 0x10;
+    internal const uint ActiveVirtualPaths = 0x02 | VirtualModeAware;
     internal const uint VirtualMode = 0x08;
     internal const uint SourceModeType = 1;
+    internal const uint DesktopImageType = 3;
     internal const uint GetSourceName = 1;
     internal const uint GetTargetName = 2;
     internal const uint EdidIdsValid = 0x04;
@@ -49,7 +51,6 @@ internal static class WindowsDisplayApi
         internal uint Flags;
     }
 
-    // DISPLAYCONFIG_MODE_INFO uses a union. Only the source member is read here.
     [StructLayout(LayoutKind.Explicit, Size = 64)]
     internal struct ModeInfo
     {
@@ -61,6 +62,10 @@ internal static class WindowsDisplayApi
         [FieldOffset(24)] internal uint PixelFormat;
         [FieldOffset(28)] internal int X;
         [FieldOffset(32)] internal int Y;
+        [FieldOffset(16)] internal int PathSourceWidth;
+        [FieldOffset(20)] internal int PathSourceHeight;
+        [FieldOffset(24)] internal Rect DesktopImageRegion;
+        [FieldOffset(40)] internal Rect DesktopImageClip;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -137,6 +142,10 @@ internal static class WindowsDisplayApi
     [DllImport("user32.dll", ExactSpelling = true)]
     internal static extern int QueryDisplayConfig(uint flags, ref uint pathCount, [Out] PathInfo[] paths,
         ref uint modeCount, [Out] ModeInfo[] modes, nint currentTopology);
+
+    [DllImport("user32.dll", EntryPoint = "QueryDisplayConfig", ExactSpelling = true)]
+    internal static extern int QueryDatabaseTopology(uint flags, ref uint pathCount, [Out] PathInfo[] paths,
+        ref uint modeCount, [Out] ModeInfo[] modes, out uint currentTopology);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     internal static extern int DisplayConfigGetDeviceInfo(ref SourceName name);

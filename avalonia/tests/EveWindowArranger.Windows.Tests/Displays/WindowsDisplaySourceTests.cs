@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Threading.Channels;
 using EveWindowArranger.Core.Contracts;
 using EveWindowArranger.Windows.Displays;
 using Xunit;
@@ -96,6 +98,8 @@ public sealed class WindowsDisplaySourceTests
     [InlineData("scale")]
     [InlineData("primary")]
     [InlineData("identity")]
+    [InlineData("number")]
+    [InlineData("availability")]
     public async Task PlacementChangesAdvanceTheRevisionAndNotify(string change)
     {
         var observations = new WindowsDisplayObservations([Left], [LeftIdentity]);
@@ -112,6 +116,8 @@ public sealed class WindowsDisplaySourceTests
             "scale" => new([Left with { EffectiveDpi = 192 }], [LeftIdentity]),
             "primary" => new([Left with { IsPrimary = true }], [LeftIdentity]),
             "identity" => new([Left], [LeftIdentity with { Evidence = new(Serial: "new") }]),
+            "number" => new([Left with { Number = 3 }], [LeftIdentity]),
+            "availability" => new([Left with { UnavailableReason = SurfaceUnavailableReason.UncertainMapping }], [LeftIdentity]),
             _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
 
@@ -206,5 +212,233 @@ public sealed class WindowsDisplaySourceTests
         observations = Topology;
         Assert.Same(first, await source.GetSnapshotAsync(token));
         Assert.Empty(notifications);
+    }
+
+    [Fact]
+    public async Task DirectFailureNotifiesOnceAndSameRevisionRecoveryNotifiesAgain()
+    {
+        var observations = Topology;
+        var fails = false;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception(5);
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+        var snapshots = new List<DisplaySnapshot>();
+        var snapshotOnly = new List<DisplaySnapshot>();
+        var unavailable = 0;
+        using var subscription = source.Subscribe(snapshots.Add, () => unavailable++);
+        using var plain = source.Subscribe(snapshotOnly.Add);
+
+        fails = true;
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+        Assert.Equal(1, unavailable);
+        Assert.Empty(snapshots);
+        Assert.Empty(snapshotOnly);
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+        Assert.Equal(1, unavailable);
+
+        fails = false;
+        var recovered = await source.GetSnapshotAsync(token);
+        Assert.Same(initial, recovered);
+        Assert.Equal(1, unavailable);
+        Assert.Same(initial, Assert.Single(snapshots));
+        Assert.Empty(snapshotOnly);
+        Assert.Same(initial, await source.GetSnapshotAsync(token));
+        Assert.Single(snapshots);
+    }
+
+    [Fact]
+    public async Task FailedPollBeforeFirstSuccessNotifiesFailureThenRecovery()
+    {
+        var observations = Topology;
+        var fails = true;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception(5);
+            return observations;
+        }, TimeSpan.FromMilliseconds(20));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        var snapshots = Channel.CreateUnbounded<DisplaySnapshot>();
+        var failures = Channel.CreateUnbounded<int>();
+        var failureCount = 0;
+        using var subscription = source.Subscribe(
+            snapshot => snapshots.Writer.TryWrite(snapshot),
+            () => failures.Writer.TryWrite(Interlocked.Increment(ref failureCount)));
+
+        Assert.Equal(1, await failures.Reader.ReadAsync(timeout.Token));
+        Assert.False(snapshots.Reader.TryRead(out _));
+
+        fails = false;
+        var recovered = await snapshots.Reader.ReadAsync(timeout.Token);
+        Assert.Equal(1, recovered.Revision);
+        Assert.Equal(3, recovered.Displays.Length);
+        Assert.False(failures.Reader.TryRead(out _));
+    }
+
+    [Fact]
+    public async Task ValidEmptyInventoryIsPublishedAsASnapshotNotFailure()
+    {
+        var observations = Topology;
+        var source = new WindowsDisplaySource(_ => observations);
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+        var snapshots = new List<DisplaySnapshot>();
+        var snapshotOnly = new List<DisplaySnapshot>();
+        var unavailable = 0;
+        using var subscription = source.Subscribe(snapshots.Add, () => unavailable++);
+        using var plain = source.Subscribe(snapshotOnly.Add);
+
+        observations = new([], []);
+        var empty = await source.GetSnapshotAsync(token);
+        Assert.Equal(initial.Revision + 1, empty.Revision);
+        Assert.Empty(empty.Displays);
+        Assert.Equal(0, unavailable);
+        Assert.Same(empty, Assert.Single(snapshots));
+        Assert.Same(empty, Assert.Single(snapshotOnly));
+
+        observations = Topology;
+        var restored = await source.GetSnapshotAsync(token);
+        Assert.Equal(empty.Revision + 1, restored.Revision);
+        Assert.Equal(0, unavailable);
+        Assert.Equal(2, snapshots.Count);
+    }
+
+    [Fact]
+    public async Task CallerCancellationIsNotADisplayFailure()
+    {
+        var observations = Topology;
+        using var cancelRead = new CancellationTokenSource();
+        var source = new WindowsDisplaySource(token =>
+        {
+            if (token == cancelRead.Token)
+                cancelRead.Cancel();
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+        var snapshots = new List<DisplaySnapshot>();
+        var unavailable = 0;
+        using var subscription = source.Subscribe(snapshots.Add, () => unavailable++);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.GetSnapshotAsync(cancelRead.Token));
+        Assert.Equal(0, unavailable);
+        Assert.Empty(snapshots);
+        Assert.Same(initial, await source.GetSnapshotAsync(token));
+        Assert.Equal(0, unavailable);
+    }
+
+    [Fact]
+    public async Task LateSubscriberWhileFailedLearnsFailureImmediately()
+    {
+        var observations = Topology;
+        var fails = false;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception(5);
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+
+        fails = true;
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+
+        var snapshots = new List<DisplaySnapshot>();
+        var plain = new List<DisplaySnapshot>();
+        var unavailable = 0;
+        using var subscription = source.Subscribe(snapshots.Add, () => unavailable++);
+        Assert.Equal(1, unavailable);
+        Assert.Empty(snapshots);
+        using var plainSubscription = source.Subscribe(plain.Add);
+        Assert.Empty(plain);
+
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+        Assert.Equal(1, unavailable);
+
+        fails = false;
+        Assert.Same(initial, await source.GetSnapshotAsync(token));
+        Assert.Equal(1, unavailable);
+        Assert.Same(initial, Assert.Single(snapshots));
+        Assert.Empty(plain);
+    }
+
+    [Fact]
+    public async Task DisposalDuringFailureDeliveryPreventsLaterFailureNotifications()
+    {
+        var observations = Topology;
+        var fails = false;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception(5);
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        await source.GetSnapshotAsync(token);
+        var events = new List<string>();
+        IDisposable? removed = null;
+        using var first = source.Subscribe(
+            _ => events.Add("first snapshot"),
+            () =>
+            {
+                events.Add("first unavailable");
+                removed?.Dispose();
+            });
+        using var second = source.Subscribe(
+            _ => events.Add("second snapshot"),
+            () => events.Add("second unavailable"));
+        removed = second;
+
+        fails = true;
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+        Assert.Equal(["first unavailable"], events);
+
+        fails = false;
+        await source.GetSnapshotAsync(token);
+        Assert.Equal(["first unavailable", "first snapshot"], events);
+    }
+
+    [Fact]
+    public async Task ReentrantRecoveryDuringFailureDeliveryIsQueuedBehindTheFailure()
+    {
+        var observations = Topology;
+        var fails = false;
+        var source = new WindowsDisplaySource(_ =>
+        {
+            if (fails)
+                throw new Win32Exception(5);
+            return observations;
+        });
+        var token = TestContext.Current.CancellationToken;
+        var initial = await source.GetSnapshotAsync(token);
+        var events = new List<string>();
+        using var first = source.Subscribe(
+            snapshot => events.Add($"first snapshot {snapshot.Revision}"),
+            () =>
+            {
+                events.Add("first unavailable");
+                fails = false;
+                var recovered = source.GetSnapshotAsync(token).GetAwaiter().GetResult();
+                events.Add($"first read {recovered.Revision}");
+            });
+        using var second = source.Subscribe(
+            snapshot => events.Add($"second snapshot {snapshot.Revision}"),
+            () => events.Add("second unavailable"));
+
+        fails = true;
+        await Assert.ThrowsAsync<Win32Exception>(() => source.GetSnapshotAsync(token));
+
+        Assert.Equal(
+            ["first unavailable", "first read 1", "second unavailable", "first snapshot 1", "second snapshot 1"],
+            events);
+        Assert.Same(initial, await source.GetSnapshotAsync(token));
+        Assert.Equal(5, events.Count);
     }
 }

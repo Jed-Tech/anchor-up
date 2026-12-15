@@ -2,17 +2,19 @@
 
 ## Summary
 
-Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md), dependent on phase 1.
-Resume Windows monitor geometry and identification after Contract Revision 2,
-before Phase 4. Native integration with placement follows in Phase 3.
-Native evidence and integration acceptance remain open.
+Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md) supplies the same
+Windows desktop facts to Phase 4 placement geometry and Phase 5 presentation.
+The [Revision 2 contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
+is shipped. Discovery and deterministic checks are implemented in the worktree.
+[Q53 hardware acceptance](q53-virtual-clone-fix.md) remains blocked at Duplicate.
+See the [current handoff](dev-manager-handoff.md) and [execution plan](plan.md).
 
 ## Problem
 
-The current app selects exactly two display device names. Display numbering and
-device names can change, while other users may have one or many monitors, mixed
-resolutions/scales, portrait displays, or docks. Incorrect geometry or ambiguous
-identity can place EVE windows on the wrong screen.
+The private two-display workflow cannot establish production monitor intent.
+Device names and numbers can change, several outputs may share one desktop,
+and a failed read can look like disconnection. Confusing these cases can send
+clients to the wrong surface or falsely mark a saved configuration absent.
 
 ## Scope
 
@@ -20,8 +22,9 @@ identity can place EVE windows on the wrong screen.
   work areas, scaling, and relative layout, including negative origins.
 - Distinguish desktop pixel dimensions from UI logical dimensions. Physical size
   in inches is not required for placement.
-- Collect available device paths, friendly names, and hardware identity evidence
-  beyond a display ordinal. Define how missing or ambiguous matches are reported.
+- Use available route and hardware evidence to explain topology and attachment,
+  never to substitute for saved bounds. Report per-surface uncertainty separately
+  from inventory acquisition failure.
 - Represent an arbitrary number of active displays and explicit selected subsets.
 - Report topology, work-area, resolution, and scale changes so subsequent batches
   can revalidate targets. A stale or unresolved assignment must not silently map
@@ -36,8 +39,8 @@ identity can place EVE windows on the wrong screen.
 - Own display discovery, identity matching, and topology reporting plus their tests.
   Expose placement surfaces and individual match results through Revision 2.
 - Resolve saved monitor bindings supplied by Phase 5, which owns parsing/storage.
-- Schedule any desktop-visible validation through the shared reservation. Read-only
-  data and simulated results must be labeled accurately in cross-lane handoffs.
+- Reserve the desktop for supervised validation. Distinguish fixtures from
+  native observations in all evidence and downstream handoffs.
 
 ## Out of Scope
 
@@ -45,35 +48,58 @@ identity can place EVE windows on the wrong screen.
   rotation, scaling, mirroring, or primary-display assignments.
 - Assuming any identifier remains permanent across all hardware/driver changes.
 - Finished monitor configuration UI or Mac monitor discovery.
+- Preset projection, native placement or session reset, settings writes, cleanup,
+  shell activation, legacy migration and changes to private MoveOnly safeguards.
 
 ## Constraints
 
-- Use the [Revision 2 surface contract](integration-request.md) after its merge.
+- The [integration request](integration-request.md) and [Lane A handoff](handoff.md)
+  are historical. Use the shipped contracts and sequential roadmap.
 - Report Windows desktop rectangles in integral physical pixels. Keep active
   raster dimensions and UI scale as separate values.
-- Treat fixture observations as deterministic evidence. Use a coordinator slot
-  for desktop-visible validation and preserve production settings.
+- Discovery never mutates settings, assigns clients, starts arrangement or resets
+  session history. Independent preview uses its own snapshot and no client probes.
 
 ## Success Criteria
 
 - Fixture observations yield immutable descriptors with correct negative origins,
   portrait geometry, mixed scale, reserved work areas, and arbitrary display counts.
 - Equivalent reads and enumeration reorder preserve the revision. Changes to the
-  active displays, geometry, work area, raster, scale, primary status, or identity
-  evidence advance it. Friendly name updates can refresh the snapshot at the same
-  revision. Disposed subscriptions receive no subsequent revision events.
-- Exact desktop X, Y, width, height and coordinate space yield Missing (zero),
-  Resolved (one) or Ambiguous (multiple), independent of model, port and ordinal.
-  A work-area change alone does not break restoration. Unreliable mirror mapping
-  reports unavailability rather than an ordinary disconnection.
-- Verify read-only native snapshots and real mirrors. Supply fixtures to Phases
-  4, 3 and 5 and track their integration evidence separately.
+  active displays, geometry, work area, raster, scale, primary status, identity
+  evidence, number or availability advance it. Friendly name updates can refresh
+  at the same revision. Disposed subscriptions receive no further notifications.
+- **L2:** Absent intent selects the eligible primary then at most one eligible
+  secondary (lowest number), with natural `HalvesLeftRight` and ephemeral
+  bounds keys. Leave others disabled. Multiple eligible primaries or competing
+  secondaries with a missing number or tied minimum yield `NeedsInformation`.
+  A sole secondary needs no number. Never persist defaults implicitly. Explicit
+  empty or disabled intent never falls back; unmatched newcomers stay disabled.
+- **L3:** Match each valid binding by exact full desktop `(X, Y, width, height, space)`.
+  Zero matches = `Missing`; one usable = `Resolved`; one unreliable = `Unavailable`
+  with reason; multiple independent matches = `Ambiguous`. Results pass
+  `MonitorMatchResult.ValidateFor`. Invalid saved bounds are not absence.
+  Taskbar, scale, raster, port, name, number and hardware cannot replace that tuple.
+- **L4:** Publish explainable numbers and availability reasons. A confirmed mirror
+  has one number and one selectable surface. Keep other reliable surfaces editable
+  when one mapping is uncertain. Direct and subscribed failures are distinguishable
+  from successful empty reads; neither failure nor uncertainty proves absence.
+- Ignore disabled entries for dispatch. Omit enabled `Missing` entries before
+  target validation: A/B/C becomes A/C, with B reserved for exact return. Distinguish
+  `NoEnabled` from `NoneConnected`. Required ambiguity or unavailability, failed
+  acquisition, stale input, invalid targets or no usable selection block all effects.
+- Each admitted All/New uses one fresh engine snapshot throughout, never preview
+  data or a mid-batch reread. Topology alone causes no abort, retry or rollback.
+- **Q53:** Pass the [reserved, supervised three-stage check](plan.md#validation-strategy)
+  on Jeff's two monitors. Supply replayable surface and selection facts to Phase 4.
 
 ## Decisions
 
 - Join supplied geometry and identity by an explicit source key. Use opaque
   runtime IDs scoped to each display source instance and each continuous attachment.
-- Treat identity evidence changes as placement-affecting during fixture execution.
+- A surface number is for presentation and defaults, not Windows Settings parity
+  or saved identity. Full bounds drive restoration and the diagram; current work
+  area drives placement. The stable saved binding key, user priority and zero-based
+  preset slot index are distinct from each other and from the runtime ID and number.
 - Restore saved assignments independently using an exact match on the display's
   saved desktop position and resolution, regardless of physical monitor identity.
   A changed origin may prevent a match. Retain Missing for exact return; skip
@@ -88,5 +114,7 @@ identity can place EVE windows on the wrong screen.
 
 ## Open Questions
 
-- Which physical configurations can be checked locally, and which require testers?
+No outstanding product decision. [P2-03](plan.md#native-evidence) established
+GDI numbering limits. The pending Q53 correction is an engineering change,
+not a change to selection or restoration policy. Q53 remains mandatory.
 
