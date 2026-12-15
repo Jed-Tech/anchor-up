@@ -55,7 +55,8 @@ the same failed worker approach more than twice or change providers silently.
 
 Prefer Grok Build Cloud for portable work and T3 on Windows when required.
 Use Muse Ember 1.1 Max for workers and fast checks during the temporary offer;
-reconfirm availability and cost on December 15, 2026 before further assignments.
+availability and cost were due for reconfirmation on December 15, 2026 —
+reconfirm before further assignments.
 Confirm the execution environment separately from model availability.
 
 ## Contract Revision 2
@@ -83,7 +84,7 @@ The four requests are supporting inputs:
 | [2 Discovery](active/avalonia-02-monitor-discovery/avalonia-02-monitor-discovery_spec.md) | Real read-only snapshots, exact restoration, mirror grouping and unavailable reasons. | Real mirror hardware required for acceptance; 3 consumes fresh snapshots and 5 restores persisted selections. |
 | [4 Layout](active/avalonia-04-adaptive-layouts/avalonia-04-adaptive-layouts_spec.md) | Eight presets, natural sizes, ordered slots and visible-anchor checks against Phase 2 data. | 3 measures corrections with native windows; 5 verifies preview and save/reload. |
 | [3 Placement](active/avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md) | One snapshot per command, guarded effects, session resets, independent geometry/stack/focus and benchmark evidence. | 5 verifies all six application invocation paths; controller runs alone cannot establish parity. |
-| [5 Workflows](active/avalonia-05-workflows-settings/plan.md) | Review Windows/Settings visuals; integrate actual providers, persistence, shell, accessibility and six invocation paths. | 6 repeats release-critical checks on the final package. |
+| [5 Workflows](active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md) | Review Windows/Settings visuals; integrate actual providers, persistence, shell, accessibility and six invocation paths. | 6 repeats release-critical checks on the final package. |
 | [6 Windows release](active/avalonia-06-windows-release/avalonia-06-windows-release_spec.md) | Close required integration gates, verify distribution, hardware and EVE claims. Publishing requires separate approval. | Record limitations without claiming untested coverage. |
 | [7 macOS](active/avalonia-07-macos-support/avalonia-07-macos-support_spec.md) | Deferred until Windows release and real Mac/EVE access. | Require Mac evidence and Windows regression checks. |
 

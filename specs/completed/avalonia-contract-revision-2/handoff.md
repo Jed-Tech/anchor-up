@@ -1,6 +1,6 @@
 # Contract Revision 2 — Dev Manager Handoff
 
-**Status:** Completed and archived December 14, 2026 (`R1`–`R8` verified on `t3/phase-5-workflows-settings`, code tip `affa1ee`, baseline `08044a7`). No PR opened or merged to `main` yet.
+**Status:** Completed and archived December 14, 2026 (`R1`–`R8` verified on `t3/phase-5-workflows-settings`, code tip `affa1ee`, baseline `08044a7`). No PR opened or merged to `main` yet. (That merge state described the December 14 checkpoint; Revision 2 has since merged to `main` in PR #9, `495a5e3`.)
 
 ## What Completed
 

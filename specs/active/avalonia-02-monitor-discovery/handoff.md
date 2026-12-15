@@ -9,7 +9,7 @@
 > hardware evidence. A failed poll is not an empty inventory. A topology change
 > alone never aborts a batch. The observations below do not satisfy Q53.
 
-[Draft spec](avalonia-02-monitor-discovery_spec.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
+[Spec](avalonia-02-monitor-discovery_spec.md) · [Historical wave coordination](../../AVALONIA-WAVE-1.md)
 
 ## Ownership and inputs
 
@@ -58,7 +58,7 @@ The concrete shared-contract proposal and consumer acceptance checks are in the
 - Present mirrored outputs as one selectable placement surface, subject to
   reliable mapping. Verify on real mirrored hardware; an affected surface whose
   mapping cannot be established reliably is unavailable with an explanation.
-- Phase 2 supplies revisions and failures. Phase 3.5 uses one fresh command
+- Phase 2 supplies revisions and failures. Phase 3 decision 3.5 uses one fresh command
   snapshot without mid-batch display reads or automatic replanning.
 - Revision 1 has no explicit topology capability status on a snapshot. If
   mirror policy requires a surfaced unavailable reason for a readable snapshot
