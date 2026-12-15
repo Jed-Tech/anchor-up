@@ -8,12 +8,14 @@ govern production work. Close [L2–L4](../../completed/avalonia-contract-revisi
 and Q53 before acceptance. Jeff approved implementation on December 14, 2026.
 Supervised hardware, retention and merge remain separate gates.
 
-**Current status: P2-00 through P2-07 complete; P2-08 Q53 fix implemented on
-Linux, pending the Windows suite and supervised retry on Jeff's PC.**
-Start with the [dev-manager handoff](dev-manager-handoff.md). The
+**Current status: P2-00 through P2-07 merged to main in PR #11 (`0c534ba`);
+P2-08 Q53 fix implemented on Linux (`be58433`, docs `89f4021`), pending
+verification on Jeff's Windows PC.** Start with the
+[dev-manager handoff](dev-manager-handoff.md). The
 [Q53 fix note](q53-virtual-clone-fix.md) separates the implemented guard
 from the query change Jeff approved on December 15, 2026.
-No Phase 2 acceptance, retention or merge has occurred.
+No Phase 2 acceptance or retention has occurred; the Q53 fix is not yet
+on main.
 
 ## Approach
 
@@ -241,8 +243,12 @@ production arrangement in the private fixture engine.
   Contracts `contracts-69731222b1f14e7b9521d2e12fd61084` 120 passed, 0 failed,
   1 skipped (Windows file-share replacement); Headless
   `headless-b6cdf03004624b4fa9ee16a296af122f` 46 passed, 0 failed, 1 skipped
-  (same). The Windows suite (including the new fixture) and the supervised
-  Q53 retry still require Jeff's Windows PC; Q53 remains open until then.
+  (same). A read-only Grok 4.5 checker passed the fix with one Low finding
+  (stale fix note), corrected in `89f4021`. Still requiring Jeff's Windows
+  PC: (1) the Windows suite, including the new query-boundary fixture,
+  which has not run anywhere yet; (2) a fresh independent Skilled Worker
+  review; and (3) the supervised Q53 Duplicate retry, where Jeff switches
+  modes by hand. Q53 remains open until then.
 - [ ] **P2-09 — Acceptance.** Fast Checker collects final build, suite and diff
   evidence. Lead maps each criterion to tests or hardware records, distinguishes
   skipped checks from passes and reports unresolved gaps to Jeff.
