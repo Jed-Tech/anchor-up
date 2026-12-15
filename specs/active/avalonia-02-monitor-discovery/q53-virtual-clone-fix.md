@@ -1,8 +1,9 @@
 # Q53: Match Windows virtual clone targets consistently
 
-**Status: diagnosed, correction proposed.** The guarded cross-view join and
-redacted diagnostics are in the working tree. The production query change
-below awaits Jeff's approval. The supervised test has not passed.
+**Status: approved by Jeff on Dec 15, 2026; implemented at be58433; Windows
+suite and supervised Q53 retry pending.** The guarded cross-view join and
+redacted diagnostics are in the working tree. The supervised test has not
+passed.
 
 ## Hardware evidence
 
@@ -27,7 +28,7 @@ before timeout. The final stable pair still had revision 1 because the reader
 never published Duplicate. That is **not** proof of restoration.
 
 Local evidence: `.tools/avalonia/windows-76cb93f6af704eefab1fc6ddc71c4fb6/data/duplicate.jsonl`.
-Inspect `CloneRejection` and `VirtualDatabase` on Clone rows. The final
+Inspect `CloneRejection` and `StandardDatabase` on Clone rows. The final
 `duplicate.json` describes the last observed state, not the entire attempt.
 These ignored artifacts may not exist in a fresh checkout.
 
@@ -35,8 +36,9 @@ These ignored artifacts may not exist in a fresh checkout.
 
 In [WindowsNativeDisplayReader](../../../avalonia/src/EveWindowArranger.Windows/Displays/WindowsNativeDisplayReader.cs),
 `ReadPaths` uses `QDC_ONLY_ACTIVE_PATHS | QDC_VIRTUAL_MODE_AWARE` (0x12).
-`ReadCore` calls `ReadCurrentTopology()` with its default `virtualAware: false`,
-so the guarded join compares against `QDC_DATABASE_CURRENT` alone (0x04).
+`ReadCore` now calls `ReadVirtualAwareDatabaseTopology`, so the guarded join
+compares against `QDC_DATABASE_CURRENT | QDC_VIRTUAL_MODE_AWARE` (0x14) for
+both database buffer sizing and query, between the two active-route reads.
 
 1. Pass `virtualAware: true` at the guarded join. Use the same
    `QDC_DATABASE_CURRENT | QDC_VIRTUAL_MODE_AWARE` (0x14) flags for
