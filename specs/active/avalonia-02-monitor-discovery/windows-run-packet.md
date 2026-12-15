@@ -119,7 +119,7 @@ is required (§7).
 
 ## 2. Preflight — no reservation, no display change
 
-Run from the repository root in PowerShell. Fill in the evidence blanks
+Run from the repository root in bundled pwsh. Fill in the evidence blanks
 in §8 as you go. Use separate lines (or semicolons), never `&&`.
 
 ```powershell
@@ -358,7 +358,7 @@ Preconditions — all must be true before the reservation is taken:
       client will be moved by this read-only test. No other desktop
       agent, UI script, or reserved check is running. One operator
       watches stage files; Jeff alone switches modes (OQ4).
-- [ ] Fresh PowerShell at the repository root on the recorded
+- [ ] Fresh bundled pwsh window at the repository root on the recorded
       integration HEAD; `$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'`
       set in this process; `EVE_MONITOR_NATIVE_EVIDENCE` not yet set.
 
@@ -372,8 +372,9 @@ $env:EVE_MONITOR_NATIVE_EVIDENCE = '1'
 Do **not** set `EVE_MONITOR_SEQUENCE` yourself: `Test.ps1` removes it
 for the child and sets it to `1` only under `-MonitorSequence`, which
 filters to the single `ReadsAndRecordsTheActiveWindowsDesktop` test.
-Without `EVE_MONITOR_NATIVE_EVIDENCE=1` the wrapper throws ("requires
-`-Suite Windows` and `EVE_MONITOR_NATIVE_EVIDENCE=1`"); with it, the
+Without `EVE_MONITOR_NATIVE_EVIDENCE=1` the wrapper throws
+`MonitorSequence requires -Suite Windows and EVE_MONITOR_NATIVE_EVIDENCE=1.`;
+with it, the
 wrapper takes `Local\EveWindowArranger.DesktopTests`, prints
 `Reserved desktop; monitor stage records: <run-data-path>`, and becomes
 the sole desktop holder until it exits. The 240-second wrapper budget
@@ -382,8 +383,12 @@ preliminary stable read and then each supervised stage (Extend,
 Duplicate, ExtendRestored) has its own **one-minute** deadline
 (`stageTimeout: TimeSpan.FromMinutes(1)`), polling paired stable reads
 every 250 ms. The stage clock starts when that stage's wait begins —
-not when you launched PowerShell — which is why the §2.2 build is done
-first and prompts must be ready before launch.
+not when you launched PowerShell — so prompts must be ready before
+launch and nothing else should be interleaved. Do not count on the
+§2.2 prebuild saving time inside the 240-second window: `Test.ps1`
+always builds into its own fresh per-run artifacts path
+(`<run>/build` in the run summary), so §2.2 is a compile gate only
+and this run's build time comes out of the wrapper budget.
 
 Timing honesty: in an earlier one-minute retry Jeff confirmed Duplicate
 before the deadline and the stage still failed (pre-fix
@@ -496,6 +501,22 @@ close P2-09 acceptance or P2-10 retention.
 
 Stop issuing prompts and use the abort column immediately on **any** of:
 
+**Clear the evidence gate on every path out.** After `Test.ps1` has
+exited — pass, fail, `Blocked`, timeout, or interruption — and before
+any further suite command in the same shell, run:
+
+```powershell
+Remove-Item Env:EVE_MONITOR_NATIVE_EVIDENCE -ErrorAction SilentlyContinue
+```
+
+This is the same cleanup as P4 in §5 and applies to every row below and
+to every numbered abort step that follows. Without it, a later plain
+`./avalonia/tools/Test.ps1 -Suite Windows` in the same shell would see
+`EVE_MONITOR_NATIVE_EVIDENCE=1`, take the desktop reservation, and run
+the live native test — exactly what step (a) must not do. For a stop
+before the §5 launch set the variable, clearing it is likewise required
+before any later suite command in that shell.
+
 | Trigger | Abort action |
 | --- | --- |
 | Wrong branch/HEAD, Q53 content check misses, dirty tree, SDK ≠ 10.0.405, build fails | Do not start the step. Record what was observed; hand to lead. Nothing to restore on the display. |
@@ -516,15 +537,26 @@ After any abort/failure in (c):
    console must be interrupted, record that fact and time; do not claim
    the reservation state — a later `Blocked` run is how a stuck holder
    would surface, via the lead.
-3. Preserve the entire run directory as-is (summary, TRX, logs, `data/`
+3. Once `Test.ps1` has exited or been interrupted (or, for a stop before
+   launch, immediately),
+   clear the evidence gate in that shell — the same command as P4:
+
+   ```powershell
+   Remove-Item Env:EVE_MONITOR_NATIVE_EVIDENCE -ErrorAction SilentlyContinue
+   ```
+
+   Do this before any later plain Windows suite run in the same shell;
+   with the variable still `1`, that run would take the reservation and
+   execute the live native test.
+4. Preserve the entire run directory as-is (summary, TRX, logs, `data/`
    stage files and journals). Do not edit, delete, rename, or "tidy" it
    on Jeff's PC; redacted copies are made per §7.
-4. **No immediate rerun.** A failed/aborted Duplicate is diagnosed from
+5. **No immediate rerun.** A failed/aborted Duplicate is diagnosed from
    its journal first (rejection reasons + `StandardDatabase` row) by the
    lead. Repeating the same capture without more specific evidence is
    prohibited (the standing rule after `windows-3142ef5534c448a48c0a935c85d05c83`);
    do not relax any guard check to make the stage pass.
-5. Confirm no persistent change was made: process-scoped env vars only,
+6. Confirm no persistent change was made: process-scoped env vars only,
    no `PATH` edit. If a persistent change is suspected, stop and report
    it; never auto-restore it.
 
