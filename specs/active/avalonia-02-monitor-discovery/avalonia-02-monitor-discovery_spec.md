@@ -5,8 +5,10 @@
 Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md) supplies the same
 Windows desktop facts to Phase 4 placement geometry and Phase 5 presentation.
 The [Revision 2 contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
-is shipped. Discovery and deterministic checks are implemented in the worktree.
-[Q53 hardware acceptance](q53-virtual-clone-fix.md) remains blocked at Duplicate.
+is shipped. P2-00–P2-07 merged to main in PR #11 (`0c534ba`). The Q53 query
+fix is approved and implemented on `cursor/q53-virtual-clone-fix` (`be58433`,
+docs `89f4021`); Windows verification and the supervised Duplicate retry are
+still pending, so [Q53 hardware acceptance](q53-virtual-clone-fix.md) remains open.
 See the [current handoff](dev-manager-handoff.md) and [execution plan](plan.md).
 
 ## Problem
@@ -104,7 +106,8 @@ clients to the wrong surface or falsely mark a saved configuration absent.
   saved desktop position and resolution, regardless of physical monitor identity.
   A changed origin may prevent a match. Retain Missing for exact return; skip
   it before target validation per Phase 5.7c. Ambiguous or unavailable required
-  surfaces still block. Phase 3.5 uses one fresh snapshot, not mid-batch reads.
+  surfaces still block. Phase 3 decision 3.5 uses one fresh snapshot, not
+  mid-batch reads.
 - Q52: Group outputs as one selectable placement surface only when Windows
   topology explicitly confirms a shared desktop surface. Equal bounds alone
   never establish mirroring. Keep unrelated surfaces selectable. Windows
@@ -115,6 +118,7 @@ clients to the wrong surface or falsely mark a saved configuration absent.
 ## Open Questions
 
 No outstanding product decision. [P2-03](plan.md#native-evidence) established
-GDI numbering limits. The pending Q53 correction is an engineering change,
-not a change to selection or restoration policy. Q53 remains mandatory.
+GDI numbering limits. The Q53 query correction — implemented on its branch,
+pending Windows verification — is an engineering change, not a change to
+selection or restoration policy. Q53 remains mandatory.
 

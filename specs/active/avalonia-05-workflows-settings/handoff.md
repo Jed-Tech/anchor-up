@@ -1,8 +1,9 @@
 # Phase 5 workflow handoff
 
 Use the [spec](avalonia-05-workflows-settings_spec.md), [production plan](plan.md)
-and [Revision 2 request](integration-request.md). The next engineering step is the
-shared checkpoint, not Phase 5 implementation. Windows and Settings still need
+and [Revision 2 request](integration-request.md). Contract Revision 2 is completed
+and archived; delivery order is Phase 2 → 4 → 3 → 5, so Phase 5 implementation
+has not started. Windows and Settings still need
 visual review; use the merged Clients shell rather than a second production view.
 
 ## Historical Revision 1 notes

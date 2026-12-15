@@ -2,6 +2,11 @@
 
 [Spec](avalonia-03-placement-parity_spec.md) | [Plan](plan.md) | [Sequential roadmap](../../AVALONIA-ROADMAP.md)
 
+> **Historical input, not execution instructions.** Contract Revision 2 is
+> shipped and archived; the B1 request below fed that checkpoint. Follow the
+> [sequential roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery) and
+> [Phase 3 plan](plan.md). Lane names describe earlier work only.
+
 ## Ownership and inputs
 
 Own `src/EveWindowArranger.Windows/WindowControl/`,
