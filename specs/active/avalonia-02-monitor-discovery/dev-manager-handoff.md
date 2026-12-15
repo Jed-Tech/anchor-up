@@ -4,7 +4,9 @@
 Jeff approved the [Q53 virtual-clone query fix](q53-virtual-clone-fix.md) on
 Dec 15, 2026. It is implemented at `be58433` with a docs-note update at
 `89f4021` on `cursor/q53-virtual-clone-fix`, included in this docs PR
-against main. Q53 hardware acceptance and Phase 2 acceptance/retention
+targeting `integration/2026-12-15`. Today's fixes all merge into
+`integration/2026-12-15`, which Jeff will merge to main at end of day
+only on his explicit approval. Q53 hardware acceptance and Phase 2 acceptance/retention
 remain open. Jeff restored Extend after the diagnostic run; the
 reservation is released. The checkpoint also includes the
 [Windows SDK safeguards](../windows-toolchain-safety/report.md).

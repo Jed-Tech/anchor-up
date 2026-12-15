@@ -2,7 +2,7 @@
 
 Phase 1 and Contract Revision 2 are archived. Phases 2–5 have Revision 1
 evidence, not production acceptance. Phase 5 product decisions are recorded.
-**Next: Phase 2 (Monitor Discovery) is in progress at P2-08 (Q53); P2-00–P2-07 merged to main in PR #11.** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
+**Next: Phase 2 (Monitor Discovery) is in progress at P2-08 (Q53); P2-00–P2-07 merged to main in PR #11.** Today's fixes target `integration/2026-12-15`, which merges to main only on Jeff's explicit end-of-day approval. This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
 for execution. The [foundation handoff](completed/avalonia-01-foundation/handoff.md)
 and [original contracts](completed/avalonia-01-foundation/contracts.md) remain evidence.
 

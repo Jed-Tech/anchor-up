@@ -15,7 +15,8 @@ verification on Jeff's Windows PC.** Start with the
 [Q53 fix note](q53-virtual-clone-fix.md) separates the implemented guard
 from the query change Jeff approved on December 15, 2026.
 No Phase 2 acceptance or retention has occurred; the Q53 fix is not yet
-on main.
+on main. Today's fixes target `integration/2026-12-15`; that branch
+merges to main only on Jeff's explicit end-of-day approval.
 
 ## Approach
 
