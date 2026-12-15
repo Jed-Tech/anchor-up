@@ -27,6 +27,12 @@ Still needs Jeff's Windows PC, in order:
    hand. Acceptance, retention approval and merge approval remain
    separate. Verify merged main before Phase 4.
 
+Phase 2 closeout paperwork is drafted in
+[p2-10-closeout-draft.md](p2-10-closeout-draft.md): an unsigned packet
+with fill-in evidence slots, a retain checklist, merge-to-main and
+verify-merged-main checklists, and Phase 4 gate sign-off lines. It
+claims no gate as passed and does not authorise Phase 4.
+
 ## Cloud-doable next steps before Windows testing
 
 These can be done in Grok Build cloud on Linux now; none substitutes for

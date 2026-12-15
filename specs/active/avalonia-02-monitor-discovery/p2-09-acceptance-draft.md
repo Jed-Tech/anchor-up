@@ -66,12 +66,24 @@ native-evidence and fixture-movement checks were skipped (wording varies
 by run in the plan). Linux Contracts/Headless “1 skipped” after the fix
 means the Windows file-share replacement check skipped on Linux.
 
+Derived post-fix Windows expectation (**prediction, not a recorded
+result** — static review F-06): the last recorded pre-fix Windows run was
+128 passed, 0 failed, 2 opt-in skips
+(`windows-ad614f686ef54c699e1dfe54c6e7f0b9`); the fix renames one test
+(count-neutral) and adds one query-boundary fixture. *If* that fixture
+passes and nothing else changes, the expected post-fix total is
+**129 passed, 2 skipped** (129 passed, 0 failed, 2 opt-in skips). This is
+an arithmetic prediction for the Windows run packet and final collection
+to check against, not a pass. Per F-01, even a green predicted-count run
+proves the fixture/helper path with fakes, not the real delegate P/Invoke
+path, which only the supervised Q53 run exercises.
+
 ## Summary
 
 | # | Criterion (short name) | Status |
 | --- | --- | --- |
 | C1 | Fixture descriptors: geometry, counts, work areas | **OPEN-W** (baseline recorded) |
-| C2 | Revision lifecycle and subscription disposal | **OPEN-W** (baseline recorded) |
+| C2 | Revision lifecycle and subscription disposal | **OPEN-W + OPEN-H** (baseline recorded) |
 | L2 | Absent-intent default selection | **RECORDED** (Contracts) |
 | L3 | Exact-bounds binding match | **OPEN-W** (baseline recorded) |
 | L4 | Numbers, availability, mirror surface, failures | **OPEN-W + OPEN-R + OPEN-H** |
@@ -319,6 +331,20 @@ fixture; (2) fresh independent Skilled Worker review; (3) supervised
 Duplicate retry. Until then Q53 remains open; a timeout, skipped stage,
 or fixture pass is not hardware acceptance.
 
+#### Scope of any acceptance claim — pending Jeff's confirmation
+
+Any acceptance claim arising from this mapping is scoped **only** to
+Jeff's two-monitor, single-GDI-monitor Duplicate shape (one matching GDI
+monitor, two active routes/targets), once hardware evidence for that
+shape exists — **pending Jeff's confirmation** (static review F-07). It
+must not be generalised to mixed clone/extend subgroups (a cloned pair
+plus an independent third display: two GDI monitors, where the cross-view
+topology query is not taken and acquisition fails closed with
+`NoDatabaseEvidence` / `ExpectedSingleMonitor`) or to other drivers or
+operating systems. Mixed clone/extend subgroups remain fail-closed and
+out of scope, not accepted by the two-monitor shape. This scope limit is
+a retained limitation, not a regression.
+
 ## P2-07 review boundary (do not over-claim)
 
 Recorded P2-07 evidence covers the pre-fix integrated diff only:
@@ -336,6 +362,8 @@ complete, likewise does not replace **OPEN-R**.
    integrated fix commit, including
    `VirtualCloneDiagnosticTests` query-boundary fixture plus retained
    cross-view counterexamples. Record run ID, TRX counts, and skips.
+   Compare against the derived prediction (129 passed, 2 skipped) —
+   a prediction to check, not a recorded pass (F-06).
 2. **OPEN-R** — Fresh, read-only Skilled Worker review (never the
    implementer) of the proof and rejection paths. Record role, model,
    environment, scope, rationale, and findings. Resolve findings with
@@ -378,11 +406,20 @@ complete, likewise does not replace **OPEN-R**.
 6. Final collection owner: confirm a Fast Checker (Muse Ember 1.1 Max
    300K) collects final P2-09 build/suite/TRX/diff evidence after
    items 1–3 above, superseding this draft?
+7. Acceptance scope (F-07): confirm Phase 2 acceptance will claim only
+   Jeff's two-monitor, single-GDI-monitor Duplicate shape proven on his
+   hardware, with mixed clone/extend subgroups remaining fail-closed
+   and open? The scope statement above is **pending Jeff's
+   confirmation**.
 
 ## Explicit non-claims
 
 - No Windows suite pass is claimed for fixed code; the query-boundary
-  fixture has not run anywhere yet.
+  fixture has not run anywhere yet. The derived 129 passed, 2 skipped
+  figure above is a prediction (F-06), not a recorded result.
+- No acceptance is claimed for mixed clone/extend subgroups or other
+  drivers/OS; any future claim is scoped to Jeff's two-monitor,
+  single-GDI shape, pending Jeff's confirmation (F-07).
 - No fresh Skilled Worker review pass is claimed for `be58433`.
 - No Duplicate hardware pass, selectable mirror surface, or accepted
   restoration stage is claimed. Stable Extend at revision 1 after a
