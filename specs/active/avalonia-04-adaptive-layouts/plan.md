@@ -2,23 +2,47 @@
 
 ## Summary
 
-After Revision 2 and Phase 2 merge, implement the [preset decisions](avalonia-04-adaptive-layouts_spec.md)
-against the [shared boundary](integration-request.md). Native verification follows
+Revision 2 is shipped and archived. Phase 2 is **not** complete:
+P2-00–P2-07 merged in PR #11 (`0c534ba`); Q53 (P2-08), acceptance (P2-09)
+and retention (P2-10) remain open, and the Q53 fix is not on `main`.
+Phase 4 does not start until Phase 2 is accepted and merged — see the
+[reconciliation note](reconciliation.md). Then implement the
+[preset decisions](avalonia-04-adaptive-layouts_spec.md) against the
+[shared boundary](integration-request.md). Native verification follows
 in Phase 3. Checked tasks below are historical, not production acceptance.
 
 ## Revision 2 tasks in order
 
-- [ ] Consume resolved surfaces and snapshot units. Reject stale or invalid
-  targets without assigning clients or silently substituting a monitor.
-- [ ] Add one pure natural-size and projection path. Test all adjustable axes,
-  manual floors vs preferred targets, odd extents, reserved areas and DPI.
-- [ ] Generate all eight ordered layouts, stable slots and correction anchors.
-  Verify counts 1/4/16, split capacity, spacing, overhang and invisible anchors.
-- [ ] Run Contracts against independent expected frames and Phase 2 observations.
-  Hand the same scenarios to Phase 3 for correction and Phase 5 for preview.
-  Keep allocation, storage, native effects and view logic outside this phase.
+- [ ] Consume the effective selection (`MonitorSelection.Select` over exact-bounds
+  `ResolveSaved` matches): the caller supplies matches; Missing is already
+  excluded, and Ambiguous/Unavailable/empty selections block before projection.
+  Reject stale or invalid targets through `LayoutResolution.ValidateProjection`
+  without assigning clients or silently substituting a monitor.
+- [ ] Add one pure natural-size and projection path for the production seam
+  (effective monitors → `ResolvedTarget` with `SizingPolicy.Resizable`), reusing
+  merged `EffectiveMonitor` capacity/anchors and `ResolvedTarget.Fits` rules.
+  The Revision 1 `ILayoutResolver`/`LayoutRequest` resolver remains fixture/private
+  only — do not extend it for production presets. Test all adjustable axes,
+  manual floors vs preferred targets, odd extents, reserved areas and DPI
+  (physical pixels; UI scale never scales geometry).
+- [ ] Generate all eight ordered layouts, stable binding-relative slots and
+  correction anchors per the Revision 2 distribution formula. Verify counts
+  1/4/16, split capacity, spacing, overhang and invisible anchors against the
+  independent R2-06/R2-07 vectors in `GeometryVectors.cs`.
+- [ ] Run Contracts against those independent frames and the merged downstream
+  replay surfaces (`DownstreamDisplayFixtures` in Windows.Tests — see the
+  cross-project caveat in the reconciliation note). Hand the same scenarios to
+  Phase 3 for correction and Phase 5 for preview; note the engine on main still
+  accepts only explicit fixture/MoveOnly intent, so Phase 3 must wire
+  `MonitorIntent` before any native use. Keep allocation, storage, native
+  effects and view logic outside this phase.
 
 ## Historical Revision 1 simulation
+
+> Historical only: the edge-projection, minimum-expansion and overlap rules
+> below describe the fixture resolver on main, not the Revision 2 production
+> projection. The Lane A/B run-artifact paths under `.tools/avalonia/` are
+> ignored per-worktree files, not repo inputs for new work.
 
 ### Approach
 
@@ -51,6 +75,9 @@ and arrangement engine in the Lane C Core tests. Replay sanitized geometry from
 Lane A's Windows snapshot and use B's observed programmatic fixture size as an
 explicit conservative test requirement on the measured display. Keep the
 window effects simulated and assert them against independently specified frames.
+(Historical: that composition now lives in `AdaptiveCompositionTests.cs` on
+main; the `.tools` run artifacts it replayed are not repo inputs — use the
+merged downstream fixtures in the reconciliation note instead.)
 
 - [x] Cover a fitting target and permitted overlap through the injected resolver.
 - [x] Verify that disallowed overlap, absent sizing, unresolved monitors and
@@ -61,7 +88,10 @@ window effects simulated and assert them against independently specified frames.
 
 Run `./avalonia/tools/Test.ps1 -Suite Contracts` with SDK 10.0.405, locked
 packages and the runner's per-invocation directories. Assert rectangles and
-findings from independent facts. Check the scoped diff before committing.
+findings from independent facts (the R2-06/R2-07 vectors and
+`ValidateProjection` outcomes). Downstream replay through the Windows
+fixtures requires `-Suite Windows` on Windows; a Linux Contracts/Headless
+run does not substitute for it. Check the scoped diff before committing.
 
 ## Risks / Follow-ups
 
@@ -76,11 +106,15 @@ findings from independent facts. Check the scoped diff before committing.
   all, and a tray edit resets none. Check both commands when eligible.
 - Check counts 1, 4 and 16 through diagonal, split, Full and back. Preserve
   the stored count, double capacity only for split tiling and verify left-first order.
-- Use A's resolved placement surfaces and B's single command snapshot. B observes
-  each client independently; C must share anchor and fit rules for both the
-  request floor and observed enlargement. Do not aggregate game minima.
-- D can present candidates and findings from the same result. Coordinate any
-  contract change for per-monitor preset metadata with D and the coordinator.
-- A+B+C native acceptance requires real discovery, resizable placement and
+- Use Phase 2's resolved placement surfaces and Phase 3's single command
+  snapshot. Phase 3 observes each client independently; Phase 4 must share
+  anchor and fit rules for both the request floor and observed enlargement.
+  Do not aggregate game minima. Per-monitor preset metadata is already merged
+  (`MonitorSettings`); coordinate any further contract change with the lead.
+- Phase 4 stays blocked until Phase 2 acceptance (Q53/Windows evidence) and
+  merged-`main` verification complete. Blocked preview candidates, defaults
+  natural size, and Resizable constraint synthesis are open in the
+  [reconciliation note](reconciliation.md#open-questions-for-jeff).
+- Native acceptance requires real discovery, resizable placement and
   independent observations in a reserved slot. Validate against the starting
   snapshot without rereading displays. Keep fixture and live EVE evidence distinct.

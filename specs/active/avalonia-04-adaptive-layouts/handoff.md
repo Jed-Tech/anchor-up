@@ -1,6 +1,10 @@
 # Lane C handoff for SPAR planning
 
 > Follow the [sequential plan](plan.md). Lane names describe earlier work only.
+> Reconciled against merged main (`0c534ba`) in the
+> [reconciliation note](reconciliation.md): Phase 4 has not started and
+> remains blocked on Phase 2 acceptance. Lane ownership below is historical;
+> the sequential lead owns the solver, rounding and shared wiring.
 
 [Spec](avalonia-04-adaptive-layouts_spec.md) · [Plan](plan.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 
@@ -8,9 +12,13 @@
 
 Own `src/EveWindowArranger.Core/Layouts/` and
 `tests/EveWindowArranger.Core.Tests/Layouts/` under `avalonia/`.
-Implement `ILayoutResolver` as a pure calculation over `LayoutRequest`.
-A supplies geometry, B supplies sizing evidence and owns allocation, and D
-presents scenario results and edits intent.
+For the Revision 2 production path, implement one pure projection over the
+effective selection (`MonitorSelection`/`EffectiveMonitor`) producing
+`ResolvedTarget`s for `LayoutResolution.ValidateProjection` — not new
+production presets on the Revision 1 `ILayoutResolver`/`LayoutRequest`
+resolver, which remains for fixture/private paths. Phase 2 supplies resolved
+surfaces, Phase 3 supplies sizing/allocation at the engine boundary, and
+Phase 5 presents scenario results and edits intent.
 
 ## Revision 1 independent scope (completed simulation work)
 
@@ -42,8 +50,12 @@ The [Phase 2 request](../avalonia-02-monitor-discovery/integration-request.md)
 defines surface matching. Join the [Phase 3 request](../avalonia-03-placement-parity/handoff.md)
 at the coordinator's Revision 2 checkpoint, not through a private model.
 
-- A supplies resolved surfaces; B takes one command snapshot. C projects intent
-  into work areas and supplies per-axis anchors and fit checks shared with B.
+- Phase 2 supplies resolved surfaces (exact-bounds `ResolveSaved` matches fed
+  through `MonitorSelection`); Phase 3 takes one command snapshot. Phase 4
+  projects intent into work areas and supplies per-axis anchors and fit checks
+  shared with Phase 3. Merged contracts already provide `EffectiveMonitor`
+  capacity/anchors, `ResolvedTarget.Fits`, `ValidateProjection` and
+  `SessionReset.AfterCommit` — consume them rather than redefining them.
 - Phase 4 now always permits overlap and allows partial off-screen frames
   with visible anchors. Coordinate this change to Phase 3's containment checks
   before implementation. C generates all fixed positions without discovery.
@@ -103,6 +115,10 @@ resizable EVE path. Native acceptance is still outstanding.
 
 ## Independent implementation handoff
 
+> Revision 1 fixture path only (see the reconciliation note): the following
+> describes the `AdaptiveLayoutResolver` still used by fixture/private
+> composition on main. It is not the Revision 2 production entry point.
+
 Use `EveWindowArranger.Core.Layouts.AdaptiveLayoutResolver` through
 `ILayoutResolver`. B should require Ready before using any candidate and
 revalidate the target against the current snapshot before native work.
@@ -130,7 +146,9 @@ width needs expansion. Lane C's compatibility assertions therefore expect
 `./avalonia/tools/Test.ps1 -Suite Contracts` with SDK 10.0.405 passed 25,
 failed 0 and skipped 0, including 17 Lane C cases. The isolated run is
 `.tools/avalonia/contracts-f8435ed420984c3cbb410b29fca10847/` and contains the
-summary, log and TRX. Evidence is simulated. The adaptive desktop checkpoint
+summary, log and TRX. Evidence is simulated. (Historical, pre-Revision 2:
+re-run the suite at Phase 4 start; do not cite these counts or ignored
+`.tools` artifacts as current main evidence.) The adaptive desktop checkpoint
 requires A's real snapshots, B's sizing and placement integration and the
 coordinator's reserved slot.
 
@@ -165,6 +183,9 @@ eight adaptive composition cases. The worktree run
 `.tools/avalonia/contracts-0d1675a5715e41a8b72bd0ec7e54e0a0/` contains
 the summary, log and TRX. Dispatch, focus, and observations in that run
 are simulated. The earlier native fixture run supplied the input geometry.
+(Historical, pre-Revision 2: the composition cases now live in
+`AdaptiveCompositionTests.cs` on main; treat the Lane A/B artifact paths
+above as provenance, not as inputs available in a fresh checkout.)
 
 For the reserved native checkpoint, the coordinator can supply a freshly read
 snapshot, explicitly select the fixture surface, and pass a fixture-specific
