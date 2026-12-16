@@ -7,7 +7,13 @@ and precedes Phase 3. Completion requires integration with real discovery
 and placement from phases 2 and 3. Phase 4 defines intended slots, their anchors
 and fit rules, not predicted EVE sizes. Revision 1 simulations are complete;
 product decisions are settled. [Revision 2 integration](integration-request.md)
-and native acceptance remain open.
+is shipped; native acceptance remains open. Phase 4 has not started:
+P2-00–P2-07 merged in PR #11 (`0c534ba`), but Phase 2 Q53, acceptance and
+retention remain open. See the [reconciliation note](reconciliation.md)
+against merged main, including the production projection seam
+(`MonitorSelection` → `ResolvedTarget[]` → `LayoutResolution.ValidateProjection`)
+that replaces the Revision 1 `ILayoutResolver`/`LayoutRequest` path for
+production presets.
 
 ## Problem
 
@@ -38,8 +44,10 @@ regions can also request sizes EVE cannot accept.
   cases without confusing simulated geometry with actual monitor validation.
 - Own pure preset/position geometry and fit/overlap findings plus their tests. Use
   Revision 2 contracts for snapshot revisions, coordinate units, ordered positions,
-  and sizing constraints. Native operations belong to phase 3 and preview rendering
-  belongs to phase 5.
+  and sizing constraints. The production input is the effective selection after
+  Missing entries are excluded; outputs are validated by
+  `LayoutResolution.ValidateProjection`. Native operations belong to phase 3 and
+  preview rendering belongs to phase 5.
 - Provide deterministic scenarios to the UI through the coordinator-owned shared
   definitions. Implement no private competing models or DPI-conversion rules.
   Include explicit handling of unknown constraint information.
@@ -55,10 +63,12 @@ regions can also request sizes EVE cannot accept.
 
 ## Constraints
 
-- Follow [Phase 2](../avalonia-02-monitor-discovery/integration-request.md):
+- Follow [Phase 2](../../completed/avalonia-02-monitor-discovery/integration-request.md):
   restore each referenced surface by exact saved desktop bounds and coordinate
-  space, then project slots into its current work area. Reliable mirrors count
-  once. Consume the effective sequence after Missing entries are excluded per
+  space (`WindowsMonitorBindingResolver.ResolveSaved`, validated by
+  `MonitorMatchResult.ValidateFor`), then project slots into its current work
+  area. Reliable mirrors count once — still subject to the open Q53 check.
+  Consume the effective sequence after Missing entries are excluded per
   Phase 5.7c. Reject empty, stale, ambiguous or unavailable required targets.
 - Follow [Phase 3 decisions 3.2, 3.4 and 3.5](../avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md):
   use one fresh snapshot per Arrange all/new, reject stale inputs against it,
@@ -98,8 +108,10 @@ regions can also request sizes EVE cannot accept.
 - At 1920 x 1080 usable pixels, natural Corners requests 1040 x 739, Left/Right
   1040 x 1080 and diagonal 1536 x 864 at counts 1, 4 and 16. Manual sizes below
   the preferred target remain valid subject to the floor and limits.
-- The isolated Core suite passes under SDK 10.0.405. Full phase acceptance
-  includes representative native observations after A and B integrate.
+- The Contracts suite (Core tests, including the Revision 2 geometry vectors
+  and projection validation) passes under SDK 10.0.405. Full phase acceptance
+  includes representative native observations after Phases 2 and 3 integrate;
+  see the completion-boundary question in the [reconciliation note](reconciliation.md).
 
 ## Decisions
 
@@ -220,4 +232,8 @@ regions can also request sizes EVE cannot accept.
 
 ## Open Questions
 
-- None remaining for product decisions 4.1 through 4.8.
+- None remaining for product decisions 4.1 through 4.8. Contract seams left
+  open by merged Revision 2 (defaults natural size, Resizable constraint
+  synthesis, blocked preview, Mac scope, completion boundary, replay-fixture
+  location, staffing, Q53 gate) are listed in the
+  [reconciliation note](reconciliation.md#open-questions-for-jeff) for Jeff.

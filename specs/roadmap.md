@@ -6,12 +6,15 @@ specs for implementation details and release criteria.
 
 ## Now
 
-- Review the shared Contract Revision 2 checkpoint for Anchor Up.
+- Phase 2 (Monitor Discovery) is in progress. P2-00–P2-07 merged to main in
+  PR #11; Q53 acceptance remains open pending the supervised Duplicate retry
+  of the approved virtual-clone fix on Jeff's Windows PC.
 
 ## Next
 
-- Implement and verify Revision 2, then monitor discovery (2), layouts (4),
-  placement (3), workflows (5) and Windows release validation (6), in order.
+- Layouts (4), placement (3), workflows (5) and Windows release validation
+  (6), in order, after Phase 2 acceptance. Contract Revision 2 is completed
+  and archived.
 
 ## Later
 

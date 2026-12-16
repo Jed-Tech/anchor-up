@@ -2,6 +2,11 @@
 
 [Spec](avalonia-03-placement-parity_spec.md) | [Plan](plan.md) | [Sequential roadmap](../../AVALONIA-ROADMAP.md)
 
+> **Historical input, not execution instructions.** Contract Revision 2 is
+> shipped and archived; the B1 request below fed that checkpoint. Follow the
+> [sequential roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery) and
+> [Phase 3 plan](plan.md). Lane names describe earlier work only.
+
 ## Ownership and inputs
 
 Own `src/EveWindowArranger.Windows/WindowControl/`,
@@ -23,7 +28,7 @@ live EVE authorization; neither is implied by approval to implement.
 ## B1 shared change request (Contract Revision 2)
 
 Jeff authorized Phase 3 to coordinate this request. Bundle it with the
-[Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
+[Phase 2 surface request](../../completed/avalonia-02-monitor-discovery/integration-request.md)
 and [Phase 4](../avalonia-04-adaptive-layouts/integration-request.md) and
 [Phase 5](../avalonia-05-workflows-settings/integration-request.md) at the
 [single checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).

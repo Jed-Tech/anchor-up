@@ -4,10 +4,11 @@
 
 Phase 2 of the [Avalonia migration](../../AVALONIA-ROADMAP.md) supplies the same
 Windows desktop facts to Phase 4 placement geometry and Phase 5 presentation.
-The [Revision 2 contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
-is shipped. Discovery and deterministic checks are implemented in the worktree.
-[Q53 hardware acceptance](q53-virtual-clone-fix.md) remains blocked at Duplicate.
-See the [current handoff](dev-manager-handoff.md) and [execution plan](plan.md).
+Jeff accepted the [Revision 2](../avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
+implementation on `integration/2026-12-15` at `3f90915` on December 15, 2026.
+The [acceptance review](p2-09-acceptance.md) maps all eight criteria to
+tests and hardware observations. [Closeout](p2-10-closeout.md) records
+the remaining integration checks.
 
 ## Problem
 
@@ -62,6 +63,8 @@ clients to the wrong surface or falsely mark a saved configuration absent.
 
 ## Success Criteria
 
+All criteria below passed within the [verified scope](p2-09-acceptance.md).
+
 - Fixture observations yield immutable descriptors with correct negative origins,
   portrait geometry, mixed scale, reserved work areas, and arbitrary display counts.
 - Equivalent reads and enumeration reorder preserve the revision. Changes to the
@@ -104,7 +107,8 @@ clients to the wrong surface or falsely mark a saved configuration absent.
   saved desktop position and resolution, regardless of physical monitor identity.
   A changed origin may prevent a match. Retain Missing for exact return; skip
   it before target validation per Phase 5.7c. Ambiguous or unavailable required
-  surfaces still block. Phase 3.5 uses one fresh snapshot, not mid-batch reads.
+  surfaces still block. Phase 3 decision 3.5 uses one fresh snapshot, not
+  mid-batch reads.
 - Q52: Group outputs as one selectable placement surface only when Windows
   topology explicitly confirms a shared desktop surface. Equal bounds alone
   never establish mirroring. Keep unrelated surfaces selectable. Windows
@@ -112,9 +116,16 @@ clients to the wrong surface or falsely mark a saved configuration absent.
   mapping on real mirrored hardware; leave an affected surface unavailable with
   an explanation when its mapping cannot be established reliably.
 
-## Open Questions
+## Verified scope and limits
 
-No outstanding product decision. [P2-03](plan.md#native-evidence) established
-GDI numbering limits. The pending Q53 correction is an engineering change,
-not a change to selection or restoration policy. Q53 remains mandatory.
+For two active targets exposed through different source views but one
+primary GDI desktop, the reader uses virtual-aware database sizing and
+query between active-route reads. It requires Clone topology, exact
+distinct target membership, coherent sources and matching desktop modes.
+The standard-mode comparison is diagnostic only. This path passed both
+automatic rollback and manual return on Jeff's two-panel setup. Mixed
+clone/extend subgroups and other drivers remain unverified.
 
+Full bounds restore bindings even when taskbar work areas are still
+settling. Consumers use the latest work area for placement. There are
+no open Phase 2 product decisions.

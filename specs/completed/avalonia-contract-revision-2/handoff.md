@@ -1,6 +1,6 @@
 # Contract Revision 2 — Dev Manager Handoff
 
-**Status:** Completed and archived December 14, 2026 (`R1`–`R8` verified on `t3/phase-5-workflows-settings`, code tip `affa1ee`, baseline `08044a7`). No PR opened or merged to `main` yet.
+**Status:** Completed and archived December 14, 2026 (`R1`–`R8` verified on `t3/phase-5-workflows-settings`, code tip `affa1ee`, baseline `08044a7`). No PR opened or merged to `main` yet. (That merge state described the December 14 checkpoint; Revision 2 has since merged to `main` in PR #9, `495a5e3`.)
 
 ## What Completed
 
@@ -13,7 +13,7 @@
 1. **Merge Revision 2 to `main`:** Get Jeff's explicit approval to open and merge the PR for `t3/phase-5-workflows-settings` → `main`, then verify `main` contains the reviewed changes before starting Phase 2.
 2. **Update `specs/AVALONIA-ROADMAP.md`** (with Jeff's approval) to point Revision 2 links from `active/` to `completed/avalonia-contract-revision-2/` and advance the roadmap's "Next" line to Phase 2.
 3. **Begin Phase 2 (Monitor Discovery)** per [AVALONIA-ROADMAP.md](../../AVALONIA-ROADMAP.md#sequential-delivery) (`2 → 4 → 3 → 5 → 6`):
-   - Reconcile `specs/active/avalonia-02-monitor-discovery/plan.md` with merged `main` and get approval before coding.
+   - Reconcile `specs/completed/avalonia-02-monitor-discovery/plan.md` with merged `main` and get approval before coding.
    - Close the named Phase 2 deferred gates in [plan.md](plan.md#risks--follow-ups): `L2` (`MonitorSelection.Defaults` cardinality tests), `L3` (replace singleton-dropping `WindowsMonitorBindingResolver` with saved-bounds matching compatible with `MonitorMatchResult.ValidateFor`), and `L4` (emit `Number`/`UnavailableReason` and collapse confirmed cross-source clone groups in `WindowsNativeDisplayReader`).
    - Run Jeff's supervised Extend → Duplicate → Extend two-display hardware check (`Q53`) before Phase 2 acceptance.
 4. **Carry forward named gates** for Phases 3 (`L6`, `SessionReset` application), 4 (`L7`, exact `GeometryVectors` replay against the real solver), and 5 (`L5`, `L9`, `L10`, transactional backup/repair, visual settings inspection).

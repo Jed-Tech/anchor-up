@@ -32,7 +32,7 @@ proof that actual EVE windows expose the operations needed by our workflow.
   real Mac hardware and EVE evidence, and Windows regression evidence.
 - A declared minimum macOS version/architecture set and distribution approach,
   including signing/notarization requirements where applicable.
-- Reuse shared Windows workflow logic and [Phase 5.5f platform boundaries](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
+- Reuse shared Windows workflow logic and [Phase 5 decision 5.5f platform boundaries](../avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md#decisions).
   Evaluate actual Mac capabilities in Phase 7, not through speculative Windows-era
   stubs. One phase lead owns integration, serialized desktop checks and regression
   checks for Windows consumers of any contract changes.

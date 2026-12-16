@@ -19,7 +19,7 @@ independent scope and settle the remaining decisions before native acceptance.
 
 | Lane | Independent start after approval | Completion dependency |
 | --- | --- | --- |
-| [A · Monitors](active/avalonia-02-monitor-discovery/handoff.md) | Descriptor mapping, revision behavior and matching cases using supplied evidence. | Read-only Windows evidence, identity/mirror policy and actual snapshots for B and D. |
+| [A · Monitors](completed/avalonia-02-monitor-discovery/handoff.md) | Descriptor mapping, revision behavior and matching cases using supplied evidence. | Read-only Windows evidence, identity/mirror policy and actual snapshots for B and D. |
 | [B · Placement](active/avalonia-03-placement-parity/handoff.md) | Simulated session policy and isolated native unit tests using known targets. | Runnable separate-process fixture and real A discovery, with independent foreground, geometry and stacking measurement. |
 | [C · Layouts](active/avalonia-04-adaptive-layouts/handoff.md) | Pure geometry, ordered positions and typed fit cases from supplied snapshots and constraints. | Preset/overlap policy and real A+B adaptive placement. |
 | [D · Workflows and settings](active/avalonia-05-workflows-settings/handoff.md) | Sandbox persistence/import and headless workflows with substitutes. | UI/storage and controller-ownership decisions, composition with A+B+C and live workflow checks. |
@@ -31,7 +31,7 @@ integration evidence. If a lane needs a shared change, record the requested
 semantics, impacted consumers and checks before changing the baseline. Use a
 single coordinator edit for shared changes and rerun affected consumer checks.
 
-The [Phase 2 display-surface integration request](active/avalonia-02-monitor-discovery/integration-request.md)
+The [Phase 2 display-surface integration request](completed/avalonia-02-monitor-discovery/integration-request.md)
 records the approved layout-based restoration and mirrored-surface semantics,
 the proposed contract changes, affected consumers and acceptance checks. The
 coordinator will bundle it with requests from phases 3–5 into one Contract

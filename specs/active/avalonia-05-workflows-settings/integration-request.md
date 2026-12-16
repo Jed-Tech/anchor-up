@@ -2,7 +2,7 @@
 
 Planning input to the [single shared checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2).
 Not a new phase or a claim of implementation. Read with the [decisions](avalonia-05-workflows-settings_spec.md#decisions),
-[surface request](../avalonia-02-monitor-discovery/integration-request.md),
+[surface request](../../completed/avalonia-02-monitor-discovery/integration-request.md),
 [layout request](../avalonia-04-adaptive-layouts/integration-request.md) and
 [placement request](../avalonia-03-placement-parity/handoff.md#b1-shared-change-request-contract-revision-2).
 

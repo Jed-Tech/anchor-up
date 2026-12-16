@@ -1,8 +1,14 @@
 # Anchor Up: Avalonia roadmap
 
-Phase 1 and Contract Revision 2 are archived. Phases 2–5 have Revision 1
-evidence, not production acceptance. Phase 5 product decisions are recorded.
-**Next: reconcile and execute Phase 2 (Monitor Discovery).** This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
+Phase 1, Contract Revision 2 and Phase 2 are archived. Jeff accepted
+[Phase 2 discovery](completed/avalonia-02-monitor-discovery/p2-10-closeout.md)
+on `integration/2026-12-15` at `3f90915`. Phases 3–5 retain earlier
+fixture evidence, and Phase 5 product decisions are recorded.
+
+**Next is approval and verification of the integration merge to main.**
+Phase 4 implementation waits for Jeff's merge approval, verification of
+the accepted changes and archive on main, and approval of its reconciled plan.
+This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
 for execution. The [foundation handoff](completed/avalonia-01-foundation/handoff.md)
 and [original contracts](completed/avalonia-01-foundation/contracts.md) remain evidence.
 
@@ -55,7 +61,8 @@ the same failed worker approach more than twice or change providers silently.
 
 Prefer Grok Build Cloud for portable work and T3 on Windows when required.
 Use Muse Ember 1.1 Max for workers and fast checks during the temporary offer;
-reconfirm availability and cost on December 15, 2026 before further assignments.
+availability and cost were due for reconfirmation on December 15, 2026 —
+reconfirm before further assignments.
 Confirm the execution environment separately from model availability.
 
 ## Contract Revision 2
@@ -67,7 +74,7 @@ for shared semantics and the [implementation plan](completed/avalonia-contract-r
 as the archived execution record. No production features ship in this checkpoint.
 The four requests are supporting inputs:
 
-- [Phase 2 surface facts](active/avalonia-02-monitor-discovery/integration-request.md)
+- [Phase 2 surface facts](completed/avalonia-02-monitor-discovery/integration-request.md)
   and [Phase 5 saved intent](active/avalonia-05-workflows-settings/integration-request.md):
   versioning, exact bindings, mirror availability, absent vs all-disabled and
   Missing filtered before target validation. Keep shell services platform-local.
@@ -80,10 +87,10 @@ The four requests are supporting inputs:
 
 | In order | Deliver and verify before advancing | Evidence requiring later integration |
 | --- | --- | --- |
-| [2 Discovery](active/avalonia-02-monitor-discovery/avalonia-02-monitor-discovery_spec.md) | Real read-only snapshots, exact restoration, mirror grouping and unavailable reasons. | Real mirror hardware required for acceptance; 3 consumes fresh snapshots and 5 restores persisted selections. |
+| [2 Discovery](completed/avalonia-02-monitor-discovery/avalonia-02-monitor-discovery_spec.md) | Real read-only snapshots, exact restoration, mirror grouping and unavailable reasons. | [Mirror hardware passed](completed/avalonia-02-monitor-discovery/p2-09-acceptance.md) on Jeff's two panels. Phase 3 consumes fresh snapshots and Phase 5 restores persisted selections. |
 | [4 Layout](active/avalonia-04-adaptive-layouts/avalonia-04-adaptive-layouts_spec.md) | Eight presets, natural sizes, ordered slots and visible-anchor checks against Phase 2 data. | 3 measures corrections with native windows; 5 verifies preview and save/reload. |
 | [3 Placement](active/avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md) | One snapshot per command, guarded effects, session resets, independent geometry/stack/focus and benchmark evidence. | 5 verifies all six application invocation paths; controller runs alone cannot establish parity. |
-| [5 Workflows](active/avalonia-05-workflows-settings/plan.md) | Review Windows/Settings visuals; integrate actual providers, persistence, shell, accessibility and six invocation paths. | 6 repeats release-critical checks on the final package. |
+| [5 Workflows](active/avalonia-05-workflows-settings/avalonia-05-workflows-settings_spec.md) | Review Windows/Settings visuals; integrate actual providers, persistence, shell, accessibility and six invocation paths. | 6 repeats release-critical checks on the final package. |
 | [6 Windows release](active/avalonia-06-windows-release/avalonia-06-windows-release_spec.md) | Close required integration gates, verify distribution, hardware and EVE claims. Publishing requires separate approval. | Record limitations without claiming untested coverage. |
 | [7 macOS](active/avalonia-07-macos-support/avalonia-07-macos-support_spec.md) | Deferred until Windows release and real Mac/EVE access. | Require Mac evidence and Windows regression checks. |
 

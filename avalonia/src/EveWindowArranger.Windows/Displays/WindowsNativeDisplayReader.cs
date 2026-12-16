@@ -71,7 +71,7 @@ internal static class WindowsNativeDisplayReader
                     var monitors = ReadMonitors(paths.Select(path => path.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase));
                     var topology = monitors.Length == 1 && paths.Length > 1 &&
                         paths.Any(path => !StringComparer.OrdinalIgnoreCase.Equals(path.SourceName, monitors[0].Name))
-                        ? ReadCurrentTopology() : null;
+                        ? ReadVirtualAwareDatabaseTopology(GetDisplayConfigBufferSizes, QueryDatabaseTopology) : null;
                     if (!SameRoutes(paths, ReadPaths(cancellationToken, diagnostics: false)))
                         throw ChangedDuringRead("RoutesChanged", paths, monitors);
                     try
@@ -81,8 +81,8 @@ internal static class WindowsNativeDisplayReader
                     catch (Win32Exception error) when (diagnostics && attempt == Attempts &&
                         error.Data[typeof(ReadFailure)] is ReadFailure { Rejection: not null })
                     {
-                        error.Data[typeof(DatabaseComparison)] = CompareVirtualDatabase(paths,
-                            () => ReadCurrentTopology(virtualAware: true));
+                        error.Data[typeof(DatabaseComparison)] = CompareStandardDatabase(paths,
+                            () => ReadCurrentTopology(virtualAware: false));
                         throw;
                     }
                 }
@@ -248,7 +248,7 @@ internal static class WindowsNativeDisplayReader
     private static string TargetKey(PathTarget target) =>
         $"{target.Adapter.High:X8}{target.Adapter.Low:X8}:{target.Id:X8}";
 
-    internal static DatabaseComparison CompareVirtualDatabase(ImmutableArray<ActivePath> paths,
+    internal static DatabaseComparison CompareStandardDatabase(ImmutableArray<ActivePath> paths,
         Func<DatabaseTopology> query)
     {
         try
@@ -264,14 +264,27 @@ internal static class WindowsNativeDisplayReader
         }
     }
 
-    internal static DatabaseTopology ReadCurrentTopology(bool virtualAware = false)
+    internal delegate int DatabaseBufferSizesQuery(uint flags, out uint pathCount, out uint modeCount);
+
+    internal delegate int DatabaseTopologyQuery(uint flags, ref uint pathCount, PathInfo[] paths,
+        ref uint modeCount, ModeInfo[] modes, out uint currentTopology);
+
+    internal static DatabaseTopology ReadCurrentTopology(bool virtualAware) =>
+        ReadCurrentTopology(virtualAware, GetDisplayConfigBufferSizes, QueryDatabaseTopology);
+
+    internal static DatabaseTopology ReadVirtualAwareDatabaseTopology(
+        DatabaseBufferSizesQuery getBufferSizes, DatabaseTopologyQuery queryDatabase) =>
+        ReadCurrentTopology(virtualAware: true, getBufferSizes, queryDatabase);
+
+    internal static DatabaseTopology ReadCurrentTopology(bool virtualAware,
+        DatabaseBufferSizesQuery getBufferSizes, DatabaseTopologyQuery queryDatabase)
     {
         var databaseCurrent = 4u | (virtualAware ? VirtualModeAware : 0u);
-        CheckStatus(GetDisplayConfigBufferSizes(databaseCurrent, out var pathCount, out var modeCount),
+        CheckStatus(getBufferSizes(databaseCurrent, out var pathCount, out var modeCount),
             "DatabaseBufferSizes");
         var paths = new PathInfo[Math.Max(pathCount, 1)];
         var modes = new ModeInfo[Math.Max(modeCount, 1)];
-        var status = QueryDatabaseTopology(databaseCurrent, ref pathCount, paths, ref modeCount, modes, out var topology);
+        var status = queryDatabase(databaseCurrent, ref pathCount, paths, ref modeCount, modes, out var topology);
         if (status == InsufficientBuffer)
             throw ChangedDuringRead("DatabaseBufferResized");
         CheckStatus(status, nameof(QueryDatabaseTopology));
