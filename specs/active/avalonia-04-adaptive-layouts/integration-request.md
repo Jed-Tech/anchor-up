@@ -5,7 +5,7 @@ settled. The [shared checkpoint](../../AVALONIA-ROADMAP.md#contract-revision-2)
 has shipped (see the [Revision 2 contracts](../../completed/avalonia-contract-revision-2/contracts.md)):
 this request now records the remaining Phase 4 inputs against those merged
 contracts, not an open contract negotiation or a native acceptance record.
-Reconciled against merged main (`0c534ba`) in the
+Phase 2 was verified on `main` at `2a7eefa`. See the
 [reconciliation note](reconciliation.md). Reconcile any remaining seam with
 the [Phase 2 surface request](../../completed/avalonia-02-monitor-discovery/integration-request.md)
 and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
@@ -29,8 +29,7 @@ and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
 by exact saved desktop bounds and coordinate space
 (`WindowsMonitorBindingResolver.ResolveSaved`, guarded by
 `MonitorMatchResult.ValidateFor`), then use its current work area for geometry.
-Treat a reliably mapped mirror group as one surface — pending the open Q53
-hardware check. Exclude Missing before target validation (via
+Count a confirmed mirror group once, as verified in Q53. Exclude Missing before target validation (via
 `MonitorSelection.Select`), retaining saved order for exact return. Fail
 before effects on failed acquisition, empty selection, ambiguous or unavailable
 required surfaces or stale input.

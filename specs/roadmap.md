@@ -6,15 +6,16 @@ specs for implementation details and release criteria.
 
 ## Now
 
-- Phase 2 (Monitor Discovery) is in progress. P2-00–P2-07 merged to main in
-  PR #11; Q53 acceptance remains open pending the supervised Duplicate retry
-  of the approved virtual-clone fix on Jeff's Windows PC.
+- Phase 2 (Monitor Discovery) passed Q53, was accepted and archived, and
+  was verified on `main` at `2a7eefa` (PR #22).
+- Phase 4 (Adaptive Layouts) is ready for planning. [Q2, Q3 and Q6](active/avalonia-04-adaptive-layouts/decision-packet.md)
+  are pending Dev Manager discussion and Jeff's decisions.
 
 ## Next
 
-- Layouts (4), placement (3), workflows (5) and Windows release validation
-  (6), in order, after Phase 2 acceptance. Contract Revision 2 is completed
-  and archived.
+- After Jeff approves the reconciled plan, implement layouts (4), followed
+  by placement (3), workflows (5) and Windows release validation (6).
+  Contract Revision 2 is completed and archived.
 
 ## Later
 

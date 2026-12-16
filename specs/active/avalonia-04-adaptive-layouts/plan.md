@@ -2,11 +2,13 @@
 
 ## Summary
 
-Revision 2 is shipped and archived. Phase 2 is **not** complete:
-P2-00–P2-07 merged in PR #11 (`0c534ba`); Q53 (P2-08), acceptance (P2-09)
-and retention (P2-10) remain open, and the Q53 fix is not on `main`.
-Phase 4 does not start until Phase 2 is accepted and merged — see the
-[reconciliation note](reconciliation.md). Then implement the
+Revision 2 and Phase 2 are complete and archived. PR #22 merged the
+[accepted monitor discovery work](../../completed/avalonia-02-monitor-discovery/p2-09-acceptance.md)
+into `main` at `2a7eefa`. The Q53 fix, tests and archive were verified there.
+
+**Next is planning.** Q2, Q3 and Q6 are pending Dev Manager discussion
+and Jeff's decisions. Follow the [start checklist](decision-packet.md#phase-4-start-checklist)
+and obtain Jeff's approval before implementing the
 [preset decisions](avalonia-04-adaptive-layouts_spec.md) against the
 [shared boundary](integration-request.md). Native verification follows
 in Phase 3. Checked tasks below are historical, not production acceptance.
@@ -111,10 +113,9 @@ run does not substitute for it. Check the scoped diff before committing.
   anchor and fit rules for both the request floor and observed enlargement.
   Do not aggregate game minima. Per-monitor preset metadata is already merged
   (`MonitorSettings`); coordinate any further contract change with the lead.
-- Phase 4 stays blocked until Phase 2 acceptance (Q53/Windows evidence) and
-  merged-`main` verification complete. Blocked preview candidates, defaults
-  natural size, and Resizable constraint synthesis are open in the
-  [reconciliation note](reconciliation.md#open-questions-for-jeff).
+- Q1, Q4, Q5, Q7 and Q8 are decided. Resolve Q2 (Resizable constraints),
+  Q3 (blocked preview) and Q6 (replay test location) with Jeff before
+  implementation. See the [decision packet](decision-packet.md).
 - Native acceptance requires real discovery, resizable placement and
   independent observations in a reserved slot. Validate against the starting
   snapshot without rereading displays. Keep fixture and live EVE evidence distinct.
