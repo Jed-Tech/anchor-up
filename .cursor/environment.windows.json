@@ -1,0 +1,4 @@
+{
+  "platform": "windows",
+  "install": "if (Test-Path -LiteralPath 'C:\\agent\\repos\\anchor-up') { Set-Location -LiteralPath 'C:\\agent\\repos\\anchor-up' }\n& '.\\.cursor\\windows-setup.ps1'\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }"
+}

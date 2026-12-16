@@ -11,7 +11,9 @@ Run these commands from the repository root in PowerShell. The wrappers select
 the workspace SDK from `.tools/dotnet/` (`dotnet.exe` on Windows, `dotnet` on
 Linux) and run it with `avalonia/` as its working directory. On a fresh Windows
 workspace, provision the pinned Windows x64 SDK using Microsoft’s release
-metadata and verify the published SHA-512 before extraction. Grok Build Linux
+metadata and verify the published SHA-512 before extraction, or run
+`.cursor/windows-setup.ps1` (Grok Build Windows attach:
+`.cursor/environment.windows.json`; see `.cursor/README.md`). Grok Build Linux
 VMs install the same SDK 10.0.405 plus PowerShell 7 through
 `.cursor/environment.json`. See the [toolchain evidence](../specs/completed/avalonia-01-foundation/handoff.md#toolchain-and-coverage).
 
