@@ -7,7 +7,7 @@ this request now records the remaining Phase 4 inputs against those merged
 contracts, not an open contract negotiation or a native acceptance record.
 Reconciled against merged main (`0c534ba`) in the
 [reconciliation note](reconciliation.md). Reconcile any remaining seam with
-the [Phase 2 surface request](../avalonia-02-monitor-discovery/integration-request.md)
+the [Phase 2 surface request](../../completed/avalonia-02-monitor-discovery/integration-request.md)
 and [Phase 3 placement request](../avalonia-03-placement-parity/handoff.md).
 
 ## Changes to earlier assumptions

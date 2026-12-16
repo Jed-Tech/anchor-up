@@ -2,21 +2,12 @@
 
 ## Summary
 
-Baseline: `898f51b` (merged Revision 2 plus PR #10). The [spec](avalonia-02-monitor-discovery_spec.md)
-and [shipped contract](../../completed/avalonia-contract-revision-2/contracts.md#snapshot-and-selection)
-govern production work. Close [L2–L4](../../completed/avalonia-contract-revision-2/plan.md#risks--follow-ups)
-and Q53 before acceptance. Jeff approved implementation on December 14, 2026.
-Supervised hardware, retention and merge remain separate gates.
-
-**Current status: P2-00 through P2-07 merged to main in PR #11 (`0c534ba`);
-P2-08 Q53 fix implemented on Linux (`be58433`, docs `89f4021`), pending
-verification on Jeff's Windows PC.** Start with the
-[dev-manager handoff](dev-manager-handoff.md). The
-[Q53 fix note](q53-virtual-clone-fix.md) separates the implemented guard
-from the query change Jeff approved on December 15, 2026.
-No Phase 2 acceptance or retention has occurred; the Q53 fix is not yet
-on main. Today's fixes target `integration/2026-12-15`; that branch
-merges to main only on Jeff's explicit end-of-day approval.
+Jeff approved implementation on December 14, 2026, starting at `898f51b`.
+PR #11 merged P2-00 through P2-07 to main at `0c534ba`. The
+[Q53 correction](q53-virtual-clone-fix.md) passed on `integration/2026-12-15`
+at `3f90915`. Jeff accepted Phase 2 and approved retention on December 15.
+See the [final mapping](p2-09-acceptance.md) and [closeout](p2-10-closeout.md).
+Integration merge approval and verification on main remain pending.
 
 ## Approach
 
@@ -28,6 +19,12 @@ Exercise the resulting matches through `MonitorSelection.Select` without enablin
 production arrangement in the private fixture engine.
 
 ## Execution Constraints
+
+The local policy below governed the Windows work. The Q53 implementation
+at `be58433` and earlier static checks ran in the Linux cloud as recorded
+under P2-08. This deviation is part of the historical record. No change
+to future staffing policy or retroactive authorization is inferred.
+Windows regression, fresh review and supervised verification ran locally.
 
 - Follow the [sequential roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery).
   Limit changes to discovery, necessary consumer safeguards, fixtures and SPAR.
@@ -149,7 +146,8 @@ production arrangement in the private fixture engine.
   keep UncertainMapping, not proof of a selectable mirror. Windows rerun
   `windows-cfd8596f083646f184059d295391b1e5`: 115 passed, 0 failed, 2 opt-in
   skips. Q53 must establish whether real Duplicate provides coherent modes.
-- [ ] **P2-08 — Q53.** Lead and Jeff perform the reserved read-only check below.
+- [x] **P2-08 — Q53.** Lead and Jeff completed the reserved read-only check.
+  Earlier attempts below are historical. The final run supersedes their status.
   Supervised Windows run `windows-fe90bc9dbc36442094ddeec57a73b90f` failed
   at the 90-second Duplicate deadline. Extend passed at revision 1: two
   available single-route 1920×1080 views, 100%, GDI 1 primary (0,0) and
@@ -245,18 +243,82 @@ production arrangement in the private fixture engine.
   1 skipped (Windows file-share replacement); Headless
   `headless-b6cdf03004624b4fa9ee16a296af122f` 46 passed, 0 failed, 1 skipped
   (same). A read-only Grok 4.5 checker passed the fix with one Low finding
-  (stale fix note), corrected in `89f4021`. Still requiring Jeff's Windows
-  PC: (1) the Windows suite, including the new query-boundary fixture,
-  which has not run anywhere yet; (2) a fresh independent Skilled Worker
-  review; and (3) the supervised Q53 Duplicate retry, where Jeff switches
-  modes by hand. Q53 remains open until then.
-- [ ] **P2-09 — Acceptance.** Fast Checker collects final build, suite and diff
-  evidence. Lead maps each criterion to tests or hardware records, distinguishes
-  skipped checks from passes and reports unresolved gaps to Jeff.
-- [ ] **P2-10 — Closeout.** Lead requests separate `spar-retain` approval after
-  acceptance. Copy-writer assists with approved records. Obtain Jeff's approval
-  for each PR merge and verify merged `main` contains the accepted work before
-  starting Phase 4. A merge alone does not constitute acceptance or retention.
+  (stale fix note), corrected in `89f4021`.
+  Local Windows Fast Checker (Muse Ember 1.1 Max 300K) verified the query
+  fix on integration `3f90915` with SDK 10.0.405. Deterministic run
+  `windows-17640950ae85408eadae4b8e3e5270cd` passed 129, failed 0 and
+  skipped the two opt-in checks for fixture movement and the active desktop.
+  The TRX confirms the new virtual-aware sizing, query and exact target
+  matching test passed. Both persistent PATH values matched the incident
+  baseline after the run. The lead verified the summary, both skip reasons
+  and the named fixture's Passed result in the TRX against the checker's
+  recorded branch and commit.
+  A fresh local Windows Skilled Worker (Muse Ember 1.1 Max 300K) reviewed
+  `0c534ba..3f90915` read-only and passed it for a supervised retry with
+  no blocker. The production reader and capture share the virtual-aware
+  query. The standard comparison only diagnoses rejected joins. The fixture
+  exercises the helper with fake native calls. Only live evidence can verify
+  the native call path. The validator can accept Missing after bounds change,
+  so apply the [run packet](windows-run-packet.md) independently of
+  `MatchesExpected`. Verify Duplicate matches the original primary bounds,
+  both original bindings resolve on return, revisions strictly advance and
+  Jeff confirms the physical configuration and Identify numbers. Preserve
+  records and restore Extend on failure. Native error paths, diagnostic
+  attachment and changes between monitor and route reads remain risks.
+  **Automatic rollback run passed on 2026-12-15.** Integration
+  `3f909151fa968e8017775d6249280a5f297e8f46`, .NET SDK 10.0.405 on Windows,
+  locked build `q53-c8810693efae4f3b8e175b0142805b1f` (0 warnings, 0 errors).
+  Run `windows-80747d5882904d76aa9f237e04368664` passed the single live
+  desktop test in the TRX with zero failures and skips. Jeff selected
+  Duplicate and confirmed it. He did not select Keep changes. Windows
+  automatically reverted to Extend before a manual return was needed.
+  Jeff confirmed Extend (left 1, right 2) before and after the test.
+  This differs from the packet's manual return step. The run verifies
+  discovery through automatic rollback. It does not test persistence of
+  Duplicate or a manual switch back. Times below are journal observations in MST,
+  not independently timed chat confirmations. All stage failures were empty.
+  - 20:57:27 Extend, revision 1. Two independent 1920×1080 panels at 100%,
+    primary 1 at (0,0), 2 at (1920,0), one route each, both bindings Resolved.
+    Both work areas were 1920×1040, differing from the earlier full-height setup.
+  - 20:57:56.783 Duplicate, revision 2, after 29.444 seconds. One available
+    cross-view surface at the original primary bounds, two routes and two
+    distinct sources. Binding 1 Resolved, binding 2 Missing as expected.
+    During the wait for Extend the journal still showed Clone at revision 3
+    from 20:57:57.042 through 20:58:11.961 (59 stable samples).
+  - 20:58:12.215 Extend restored, revision 4, after 15.430 seconds. Both original
+    bounds, numbers, scale, primary and bindings returned. Both bindings
+    matched the initial records exactly. The immediate work areas measured
+    1920×1080. A later read-only Windows Forms screen check verified both
+    had returned to 1920×1040. No further mode switch was needed.
+
+  **Manual return confirmed on 2026-12-15.** A second reserved run at
+  the same commit, `windows-070bacfd32704857a8bd8d04365622b0`, passed
+  the single live desktop test with no failures or skips. Jeff confirmed
+  Duplicate after the Keep changes prompt and Extend after the return cue.
+  Journal observations in MST:
+  - 21:01:42.871 Extend, revision 1. Both original bindings resolved.
+  - 21:01:56.112 Duplicate, revision 2. One available 1920×1080 primary
+    surface with two routes and two distinct sources. Binding 1 resolved
+    and binding 2 was missing. The restoration journal recorded 117 stable
+    Clone samples through 21:02:25.892, beyond the prior automatic rollback.
+  - 21:02:26.159 Extend, revision 3. Both original bindings resolved.
+    Primary, bounds, scale and numbers 1 left and 2 right matched the start.
+    The right work area initially measured 1920×1080. A follow-up read
+    confirmed both original 1920×1040 work areas.
+
+  Each wrapper exited successfully, released the reservation and cleared
+  the process opt-in. Persistent PATH hashes and the User opt-out matched
+  the incident baseline. Keep the original run folders local. This verifies
+  Jeff's two-panel setup only.
+- [x] **P2-09 — Acceptance review.** The local Muse Ember 1.1 Max 300K
+  Fast Checker reconciled the locked artifacts, Windows suite, supervised
+  records and integration diff. The lead verified 121 Contracts and 47
+  Headless passes on Windows and [mapped all eight criteria](p2-09-acceptance.md).
+  Jeff accepted the scoped result on December 15, 2026.
+- [x] **P2-10 — Retention.** Jeff explicitly approved `spar-retain` and
+  the roadmap and link updates. The [closeout](p2-10-closeout.md) records
+  the archive and pending merge checks. Verify the approved merge on main
+  before Phase 4.
 
 ### Historical Revision 1 tasks (not production acceptance)
 
@@ -272,7 +334,7 @@ production arrangement in the private fixture engine.
 
 ### Q53 investigation
 
-The latest [supervised evidence](q53-virtual-clone-fix.md#hardware-evidence)
+The pre-fix [supervised evidence](q53-virtual-clone-fix.md#hardware-evidence)
 isolates target-set mismatch, not a geometry or timing failure. The following
 references explain how to interpret the trace:
 
@@ -355,7 +417,7 @@ projection or placement outcome is asserted by these fixtures.
 
 ### Q53 — supervised native evidence
 
-Q53 requires a supervised hardware check before Phase 2 acceptance. Record
+The following procedure was used for Q53. Record
 the two extended surfaces and their exact bounds and units on Jeff's computer.
 Jeff switches Windows to Duplicate; verify one selectable surface with native
 mirror confirmation. Jeff restores Extend; verify two independent surfaces and
@@ -403,7 +465,7 @@ the native evidence. See the [handoff](handoff.md) for the hardware observations
 ## Risks / Follow-ups
 
 - Missing native proof, unreliable numbering or failure signaling must not become
-  guessed facts. Resolve at P2-03/P2-05; failed or skipped Q53 leaves acceptance open.
+  guessed facts. Resolve at P2-03/P2-05; future regressions require fresh evidence.
 - Phase 4 owns L7: shared pure projection and exact geometry-vector replay using
   current work areas, the 640 × 480 floor, intentional overlap/overhang and
   inclusive work-area anchors. Phase 3 owns L6: native placement and session reset.

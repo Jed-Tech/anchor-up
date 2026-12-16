@@ -1,6 +1,6 @@
 # P2-10 closeout (draft) — Phase 2 Monitor Discovery
 
-**Draft only. Phase 2 acceptance is OPEN. Nothing in this file is signed.**
+**Historical template. The [completed closeout](p2-10-closeout.md) supersedes all status and signature fields below.**
 This is the closeout packet to fill in and sign once the evidence slots
 below are recorded. It claims no Windows suite pass, no Skilled Worker
 review pass, and no supervised hardware pass: those run on Jeff's Windows
@@ -13,8 +13,8 @@ retention (`spar-retain`), or merge approval, and it authorises no Phase
   assists with approved records; Jeff's approval is obtained for each PR
   merge; merged `main` is verified before Phase 4 starts. A merge alone
   does not constitute acceptance or retention.
-- Mapping this packet closes against: [P2-09 acceptance draft](p2-09-acceptance-draft.md)
-  (final mapping supersedes that draft), [Q53 fix note](q53-virtual-clone-fix.md),
+- Mapping this packet closes against: [P2-09 acceptance review](p2-09-acceptance.md),
+  [Q53 fix note](q53-virtual-clone-fix.md),
   and the [dev-manager handoff](dev-manager-handoff.md).
 - Sequential order ([roadmap](../../AVALONIA-ROADMAP.md#sequential-delivery)):
   Revision 2 → 2 → 4 → 3 → 5 → 6. **Phase 4 implementation stays gated on

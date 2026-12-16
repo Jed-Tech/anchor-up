@@ -1,12 +1,13 @@
 # Q53: Match Windows virtual clone targets consistently
 
-**Status: approved by Jeff on Dec 15, 2026; implemented at be58433; Windows
-suite, fresh independent Skilled Worker review, and supervised Q53 retry
-pending.** The guarded cross-view join and
-redacted diagnostics are in the working tree. The supervised test has not
-passed.
+Jeff approved the correction implemented at `be58433`. Windows regression,
+independent review and both supervised checks passed at `3f90915`.
+See [accepted evidence](p2-09-acceptance.md) for the tested scope.
 
 ## Hardware evidence
+
+The observations below explain the original failure before the fix.
+
 
 On Jeff's two-monitor Windows desktop, Extend exposed two independent
 1920×1080 surfaces. Duplicate showed the same image on both panels. Windows
@@ -44,7 +45,7 @@ rows. The final
 `duplicate.json` describes the last observed state, not the entire attempt.
 These ignored artifacts may not exist in a fresh checkout.
 
-## Proposed correction
+## Implemented correction
 
 In [WindowsNativeDisplayReader](../../../avalonia/src/EveWindowArranger.Windows/Displays/WindowsNativeDisplayReader.cs),
 `ReadPaths` uses `QDC_ONLY_ACTIVE_PATHS | QDC_VIRTUAL_MODE_AWARE` (0x12).
@@ -67,7 +68,7 @@ See Microsoft's [QueryDisplayConfig flags](https://learn.microsoft.com/en-us/win
 and the [research notes](plan.md#q53-investigation). This result concerns the
 observed configuration, not every Windows driver or mixed clone/extend setup.
 
-## Verification before acceptance
+## Regression checks for future changes
 
 - Add a regression at the query boundary: standard and virtual-aware database
   responses both say Clone with two targets, but only the latter matches the

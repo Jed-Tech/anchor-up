@@ -1,11 +1,10 @@
 # Windows run packet for Jeff's PC — Q53 Windows suite, fresh review, supervised retry
 
-**Status: prepared, not executed.** This packet was written as documentation
-only. No command in it has been run by the packet author, and no Windows
-suite pass, Skilled Worker review pass, or supervised hardware pass is
-claimed here unless a section below explicitly cites an already-recorded
-run. Copying this file to Jeff's PC does not run anything and changes no
-display settings.
+**Historical runbook.** The [accepted results](p2-09-acceptance.md)
+supersede the pre-run status and open questions below. For a repeat of
+the manual sequence, confirm Keep changes when prompted at both switches.
+Record automatic rollback separately and verify the original work areas
+once Windows settles. Keep the initial and restored readings distinct.
 
 **Run this packet only on Jeff's interactive Windows desktop, in this
 order:**
@@ -30,7 +29,7 @@ fix has landed there. They must not be pointed at `main`, raw
 `cursor/q53-virtual-clone-fix`, or the Phase 2 progress-docs branch as a
 substitute. Jeff may read this packet from wherever it was handed to him,
 but the checkout that executes the commands must be `integration/2026-12-15`
-verified by the content checks in §2.
+verified by the content checks in `2.
 
 | Fact | Recorded source |
 | --- | --- |
@@ -56,17 +55,17 @@ that last run the final stable pair still showed revision 1 because the
 reader never published Duplicate. **A revision-1 stable pair, or the
 final `duplicate.json` describing the last observed state, is not proof
 of restoration in any run.** Physical confirmation in Windows Settings
-is required (§7).
+is required (`7).
 
 ## 1. Hard rules for every step
 
 - **Integration only.** Execute on `integration/2026-12-15` after the Q53
-  content checks in §2 pass. Do not push to `main` or to
+  content checks in `2 pass. Do not push to `main` or to
   `integration/2026-12-15` from Jeff's PC as part of this packet, and do
-  not merge anything. Evidence returns to the lead for review (§8).
+  not merge anything. Evidence returns to the lead for review (`8).
 - **No edits during the run.** Do not patch product code, tests, or this
   packet on Jeff's PC to get a pass. Any change invalidates the recorded
-  HEAD. If something looks wrong, stop (§7), preserve the run directory,
+  HEAD. If something looks wrong, stop (`7), preserve the run directory,
   and report it.
 - **Process-scoped SDK safeguards only.** Before the first SDK call,
   including version probes, set
@@ -108,7 +107,7 @@ is required (§7).
 - **Jeff alone switches display modes.** No script, keyboard automation,
   or `Set-Display` call changes Extend/Duplicate. The operator reads
   prompts, Jeff acts and confirms, and **only a successful stage verdict
-  permits the next manual switch** (§4).
+  permits the next manual switch** (`4).
 - **No settings writes, no window movement.** These steps are read-only
   display discovery. The supervised test keeps one source instance and
   in-memory original bindings across stages; it writes no production
@@ -120,7 +119,7 @@ is required (§7).
 ## 2. Preflight — no reservation, no display change
 
 Run from the repository root in bundled pwsh. Fill in the evidence blanks
-in §8 as you go. Use separate lines (or semicolons), never `&&`.
+in `8 as you go. Use separate lines (or semicolons), never `&&`.
 
 ```powershell
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
@@ -146,7 +145,7 @@ The fix commits may arrive by merge or squash, so content, not just hash
 ancestry, governs. Every pattern below must hit; if any misses,
 `integration/2026-12-15` does not yet contain the Q53 fix — **stop**.
 Run nothing from a fix branch instead, and ask the lead when integration
-will contain it (open question OQ1, §9).
+will contain it (open question OQ1, `9).
 
 ```powershell
 Select-String -Path avalonia\src\EveWindowArranger.Windows\Displays\WindowsNativeDisplayReader.cs -Pattern 'ReadVirtualAwareDatabaseTopology','CompareStandardDatabase'
@@ -281,7 +280,7 @@ and findings (open question OQ2 names the person).
 
 Give the reviewer, read-only:
 
-- Integration HEAD recorded in §2 and the Q53 diff it contains
+- Integration HEAD recorded in `2 and the Q53 diff it contains
   (`be58433` + `89f4021`, or their integration equivalents):
   `WindowsNativeDisplayReader.cs`, `MonitorSequenceCapture.cs`,
   `VirtualCloneDiagnosticTests.cs`.
@@ -317,12 +316,12 @@ Reviewer prompt (adapt the bracketed fields; send it verbatim otherwise):
 > device paths/serials/panel IDs? (6) Does the step (a) TRX tie the
 > passed fixture to this HEAD with only the two opt-in skips? Return
 > PASS, PASS with Low findings, or FAIL (blocker), with file/line
-> findings, and state explicitly whether the supervised retry in §5 may
+> findings, and state explicitly whether the supervised retry in `5 may
 > proceed. Record your role, model, environment, scope, and rationale.
 
 ### Gate
 
-- **Proceed to §5 only on PASS** (Low findings may proceed only with the
+- **Proceed to `5 only on PASS** (Low findings may proceed only with the
   lead's recorded disposition). Any blocker — wrong flags, weakened
   guard, fallback diagnostic, tautological fixture, contract/settings
   change, leaked identifiers, or unbound evidence — stops the packet.
@@ -332,14 +331,14 @@ Reviewer prompt (adapt the bracketed fields; send it verbatim otherwise):
 - The reviewer does not run the Windows suite again, does not touch the
   reservation, and does not switch modes. If the reviewer believes a
   rerun is needed, that is a lead decision producing a new run id under
-  §3 rules.
+  `3 rules.
 
 ## 5. Step (c) — Supervised Q53 Extend → Duplicate → Extend retry
 
 Preconditions — all must be true before the reservation is taken:
 
 - [ ] Step (a) passed at the recorded HEAD with the new fixture passed;
-      step (b) returned PASS with no blocker (recorded in §8).
+      step (b) returned PASS with no blocker (recorded in `8).
 - [ ] Jeff is physically at the PC, console unlocked and interactive,
       Windows is in **Extend**, and Jeff has confirmed two independent
       panels. Jeff (or the operator reading prompts to Jeff) has noted,
@@ -385,9 +384,9 @@ Duplicate, ExtendRestored) has its own **one-minute** deadline
 every 250 ms. The stage clock starts when that stage's wait begins —
 not when you launched PowerShell — so prompts must be ready before
 launch and nothing else should be interleaved. Do not count on the
-§2.2 prebuild saving time inside the 240-second window: `Test.ps1`
+`2.2 prebuild saving time inside the 240-second window: `Test.ps1`
 always builds into its own fresh per-run artifacts path
-(`<run>/build` in the run summary), so §2.2 is a compile gate only
+(`<run>/build` in the run summary), so `2.2 is a compile gate only
 and this run's build time comes out of the wrapper budget.
 
 Timing honesty: in an earlier one-minute retry Jeff confirmed Duplicate
@@ -478,7 +477,7 @@ A passing Duplicate poll is judged by the live guarded join using the
 final-attempt row carries `CloneRejection` reasons and the
 standard-mode `StandardDatabase` comparison (topology id, target
 count, matches-active flag, error code); preserve it verbatim
-(redacted per §6). Note the older run folders may show the pre-fix
+(redacted per `6). Note the older run folders may show the pre-fix
 field name `VirtualDatabase`; post-fix rows use `StandardDatabase`.
 
 Wrapper summary for a pass: `Outcome: Passed`, `Evidence: Supervised
@@ -509,12 +508,12 @@ any further suite command in the same shell, run:
 Remove-Item Env:EVE_MONITOR_NATIVE_EVIDENCE -ErrorAction SilentlyContinue
 ```
 
-This is the same cleanup as P4 in §5 and applies to every row below and
+This is the same cleanup as P4 in `5 and applies to every row below and
 to every numbered abort step that follows. Without it, a later plain
 `./avalonia/tools/Test.ps1 -Suite Windows` in the same shell would see
 `EVE_MONITOR_NATIVE_EVIDENCE=1`, take the desktop reservation, and run
 the live native test — exactly what step (a) must not do. For a stop
-before the §5 launch set the variable, clearing it is likewise required
+before the `5 launch set the variable, clearing it is likewise required
 before any later suite command in that shell.
 
 | Trigger | Abort action |
@@ -531,7 +530,7 @@ After any abort/failure in (c):
 1. Jeff manually restores **Extend** and confirms two independent panels
    in Windows Settings/Win+P (physical check — never infer restoration
    from a revision-1 stable pair, a final `duplicate.json`, or a journal
-   `Stable` row). Record the confirmation time in §8.
+   `Stable` row). Record the confirmation time in `8.
 2. Let `Test.ps1` finish or time out within its 240-second budget so its
    `finally` releases the mutex; observe the printed summary. If the
    console must be interrupted, record that fact and time; do not claim
@@ -550,7 +549,7 @@ After any abort/failure in (c):
    execute the live native test.
 4. Preserve the entire run directory as-is (summary, TRX, logs, `data/`
    stage files and journals). Do not edit, delete, rename, or "tidy" it
-   on Jeff's PC; redacted copies are made per §7.
+   on Jeff's PC; redacted copies are made per `7.
 5. **No immediate rerun.** A failed/aborted Duplicate is diagnosed from
    its journal first (rejection reasons + `StandardDatabase` row) by the
    lead. Repeating the same capture without more specific evidence is
@@ -623,7 +622,7 @@ they differ; note the difference rather than rounding it away.
 ```text
 (a) Windows suite
   Integration HEAD: <full hash>   Date/time (local): <>
-  Build artifacts dir: <.tools/avalonia/q53-<guid> from §2.2>  Result: 0 warnings / 0 errors? <>
+  Build artifacts dir: <.tools/avalonia/q53-<guid> from `2.2>  Result: 0 warnings / 0 errors? <>
   Run id: windows-<guid>  Summary Outcome: <>  Passed/Failed/Skipped: <//>
   Skip reasons (verbatim, redacted paths): <>
   New query-boundary fixture in TRX: Passed / Failed / Absent <>
@@ -641,13 +640,13 @@ they differ; note the difference rather than rounding it away.
   Restored:  MatchesExpected <> Revision <> topology <> Jeff confirm time <>
   Final physical Extend check (Settings/Win+P, Jeff): <> at <>
   Deviations / abort reason if any: <>
-  Redaction checklist (§7) completed by: <> on <>
+  Redaction checklist (`7) completed by: <> on <>
   Full run dirs preserved at: .tools/avalonia/<run-ids> (ignored, not committed)
 ```
 
 Also record, per the Phase 2 staffing record, the actual role/model/
 environment/scope/rationale for any Fast Checker used to collect the
-§3 summaries and for the (b) reviewer. A Fast Checker summary never
+`3 summaries and for the (b) reviewer. A Fast Checker summary never
 upgrades a skip, a timeout, or a stage-file presence into a pass.
 
 ## 9. Open questions for Jeff
@@ -657,7 +656,7 @@ Jeff answers. They are also listed in the PR that introduces this packet.
 
 - **OQ1 — Landing pin.** When exactly will the Q53 commits (PR #12 stack:
   `be58433`, `89f4021`, plus docs commits) land on `integration/2026-12-15`,
-  and is that merge (not squash) the HEAD to pin? Until the §2.1 content
+  and is that merge (not squash) the HEAD to pin? Until the `2.1 content
   checks pass on integration, the packet is not runnable there. If the
   merge shape changes the hashes, say so — the content checks govern.
 - **OQ2 — Fresh reviewer.** Who is the fresh local Skilled Worker on
@@ -665,7 +664,7 @@ Jeff answers. They are also listed in the PR that introduces this packet.
   `be58433`? Is Muse Ember 1.1 Max 300K available locally, or is the
   disclosed fallback (GPT-6.1 Terra Medium) needed? No cloud substitute.
 - **OQ3 — Supervised slot and setup.** Date/time Jeff will be at the PC
-  for §5; Apps to save/close; confirmation that Extend is still the
+  for `5; Apps to save/close; confirmation that Extend is still the
   recorded two-panel 1920×1080 @ 100% primary-left setup, or the actual
   current bounds/scale/primary to record instead.
 - **OQ4 — Operator vs switcher.** Who operates the console/watch stage
@@ -676,14 +675,14 @@ Jeff answers. They are also listed in the PR that introduces this packet.
   on-time confirmation alone did not pass it). Any change is a lead/code
   decision before the run, not a packet improvisation.
 - **OQ6 — Evidence destination.** Where do redacted excerpts go after
-  §7 (integration PR comments, a tracking issue, or lead-held copies
+  `7 (integration PR comments, a tracking issue, or lead-held copies
   first)? Who is the second reviewer for redaction sign-off?
 - **OQ7 — Failure default.** Confirm the no-immediate-rerun default: if
   Duplicate fails again (possibly with a new rejection reason now that
   standard/virtual-aware modes are separated), the journal is preserved
   and diagnosed by the lead, no guard is relaxed, and no second capture
   runs the same day without that diagnosis.
-- **OQ8 — Count accountability.** Confirm the §3 accounting rule: at the
+- **OQ8 — Count accountability.** Confirm the `3 accounting rule: at the
   pinned HEAD, 0 failed + exactly two opt-in skips + new fixture Passed
   is the gate, with 129 passed predicted for PR #12 content; if
   integration gains other test changes before execution, the lead

@@ -114,7 +114,7 @@ diagnostic-only) — `avalonia/src/EveWindowArranger.Windows/Displays/WindowsNat
 Its static review (PR #16) records that the query-boundary fixture proves
 the helper with fakes, not the production call sites or the real delegate
 path, and that mixed clone+extend subgroups remain fail-closed
-(`specs/active/avalonia-02-monitor-discovery/reviews/q53-static-review.md`
+(`specs/completed/avalonia-02-monitor-discovery/reviews/q53-static-review.md`
 F-01/F-07). Phase 3 B1/B6 currently assume:
 
 | Assumption Phase 3 relies on | If Q53's outcome changes it | B-items to recheck |

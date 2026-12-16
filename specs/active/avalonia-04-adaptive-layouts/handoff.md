@@ -46,7 +46,7 @@ Phase 5 presents scenario results and edits intent.
 
 The [spec](avalonia-04-adaptive-layouts_spec.md) records settled product decisions.
 Use the [Phase 4 integration request](integration-request.md) for shared changes.
-The [Phase 2 request](../avalonia-02-monitor-discovery/integration-request.md)
+The [Phase 2 request](../../completed/avalonia-02-monitor-discovery/integration-request.md)
 defines surface matching. Join the [Phase 3 request](../avalonia-03-placement-parity/handoff.md)
 at the coordinator's Revision 2 checkpoint, not through a private model.
 

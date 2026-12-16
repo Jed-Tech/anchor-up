@@ -63,7 +63,7 @@ regions can also request sizes EVE cannot accept.
 
 ## Constraints
 
-- Follow [Phase 2](../avalonia-02-monitor-discovery/integration-request.md):
+- Follow [Phase 2](../../completed/avalonia-02-monitor-discovery/integration-request.md):
   restore each referenced surface by exact saved desktop bounds and coordinate
   space (`WindowsMonitorBindingResolver.ResolveSaved`, validated by
   `MonitorMatchResult.ValidateFor`), then project slots into its current work

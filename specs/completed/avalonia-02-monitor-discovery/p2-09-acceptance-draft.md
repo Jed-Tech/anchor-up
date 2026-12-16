@@ -1,6 +1,7 @@
 # P2-09 acceptance mapping (draft) — Phase 2 Monitor Discovery
 
-**Draft from recorded evidence only. Phase 2 acceptance is OPEN.**
+**Historical draft superseded by the [P2-09 review](p2-09-acceptance.md).**
+Open items below describe the state before local verification.
 This note maps every Phase 2 success criterion to the evidence already
 recorded in files, commits, and suite runs. It does not claim that any
 Windows test, review, or hardware run has passed unless a recorded file

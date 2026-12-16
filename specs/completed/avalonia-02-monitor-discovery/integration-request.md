@@ -19,7 +19,7 @@
   matching surfaces is Missing, one is Resolved, and multiple are Ambiguous.
   Physical identity does not change the result. An assignment with no saved
   bounds is invalid input, not an ordinary disconnected surface. See the
-  [Phase 5 state contract](../avalonia-05-workflows-settings/integration-request.md).
+  [Phase 5 state contract](../../active/avalonia-05-workflows-settings/integration-request.md).
 - Represent mirrored outputs that share a reliably established desktop surface
   as one selectable surface. Where the surface mapping cannot be established,
   expose an unavailable reason to the consumer and prohibit selecting it for
