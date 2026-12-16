@@ -6,22 +6,19 @@ specs for implementation details and release criteria.
 
 ## Now
 
-- Phase 2 (Monitor Discovery) passed Q53, was accepted and archived, and
-  was verified on `main` at `2a7eefa` (PR #22).
-- Phase 4 (Adaptive Layouts) is ready for planning. [Q2, Q3 and Q6](active/avalonia-04-adaptive-layouts/decision-packet.md)
-  are pending Dev Manager discussion and Jeff's decisions.
+- Foundation, Contract Revision 2, and Monitor Discovery are complete and archived
+  (merged on `main` at `2a7eefa`).
+- **M1 — Layout & Placement** ([spec](active/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | [plan](active/avalonia-m1-layout-and-placement/plan.md)) is ready for implementation.
 
 ## Next
 
-- After Jeff approves the reconciled plan, implement layouts (4), followed
-  by placement (3), workflows (5) and Windows release validation (6).
-  Contract Revision 2 is completed and archived.
+- **M2 — Workflows & Settings** ([spec](active/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | [plan](active/avalonia-m2-workflows-and-settings/plan.md))
+- **M3 — Windows Release** ([spec](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | [plan](active/avalonia-m3-windows-release/plan.md))
 
 ## Later
 
 - Consider an ordered-list alternative to the Windows monitor diagram.
 - Add percentage-based Window Size alongside per-monitor pixel sizing.
-- Develop and release the macOS backend after the Windows release and access to
-  Mac and EVE validation.
+- **M4 — macOS Support** ([spec](active/avalonia-m4-macos-support/avalonia-m4-macos-support_spec.md)) after Windows release and access to Mac/EVE hardware.
 - Revisit deferred ideas such as capturing an arrangement, a freeform editor,
   character-specific assignments, named layouts, and layout sharing.

@@ -17,17 +17,8 @@ Use the SPAR skills for phase guidance: `spar-specify`, `spar-plan`, `spar-act`,
 
 ## Avalonia C# migration
 
-See the [Avalonia migration roadmap](AVALONIA-ROADMAP.md) for seven linked phase
-specifications: foundation, monitor discovery, placement parity, adaptive layouts,
-app workflows/settings, the first Windows release, and deferred macOS support.
-Phase numbers are stable identifiers. After Phase 1, delivery is sequential:
-Contract Revision 2 (a shared checkpoint), then Phases 2, 4, 3, 5 and 6.
-Phase 7 is deferred. One engineering lead owns each step and may delegate
-bounded work within it. Verify and merge each step before starting the next;
-the roadmap tracks later acceptance evidence separately.
-Archived Phase 1 has a completed [implementation plan](completed/avalonia-01-foundation/plan.md),
-[contract baseline](completed/avalonia-01-foundation/contracts.md), and
-[research notes](completed/avalonia-01-foundation/research.md). Phases 2-5 have
-Revision 1 evidence, not production acceptance; phases 6-7
-remain drafts. The private Windows shell has since been implemented; see the roadmap
-for its current status and release gates.
+See the [Avalonia migration roadmap](AVALONIA-ROADMAP.md) for the active milestone plan.
+Foundation, Contract Revision 2, and Monitor Discovery are archived under `completed/`.
+Remaining work is organized into three sequential Windows milestones—**M1 Layout &
+Placement**, **M2 Workflows & Settings**, and **M3 Windows Release**—plus deferred
+**M4 macOS Support**.
