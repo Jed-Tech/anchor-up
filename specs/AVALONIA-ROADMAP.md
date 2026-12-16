@@ -2,12 +2,13 @@
 
 Phase 1, Contract Revision 2 and Phase 2 are archived. Jeff accepted
 [Phase 2 discovery](completed/avalonia-02-monitor-discovery/p2-10-closeout.md)
-on `integration/2026-12-15` at `3f90915`. Phases 3–5 retain earlier
-fixture evidence, and Phase 5 product decisions are recorded.
+on `integration/2026-12-15` at `3f90915`. PR #22 merged the accepted work
+and archive into `main` at `2a7eefa`. Both were verified on main.
 
-**Next is approval and verification of the integration merge to main.**
-Phase 4 implementation waits for Jeff's merge approval, verification of
-the accepted changes and archive on main, and approval of its reconciled plan.
+**Next is Phase 4 planning.** Q2, Q3 and Q6 are pending Dev Manager
+discussion in the [decision packet](active/avalonia-04-adaptive-layouts/decision-packet.md).
+Resolve them with Jeff and obtain approval of the reconciled plan before
+implementation. Phase 5 product decisions remain recorded.
 This roadmap supersedes the [parallel wave](AVALONIA-WAVE-1.md)
 for execution. The [foundation handoff](completed/avalonia-01-foundation/handoff.md)
 and [original contracts](completed/avalonia-01-foundation/contracts.md) remain evidence.

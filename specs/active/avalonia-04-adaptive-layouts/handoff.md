@@ -1,10 +1,10 @@
 # Lane C handoff for SPAR planning
 
 > Follow the [sequential plan](plan.md). Lane names describe earlier work only.
-> Reconciled against merged main (`0c534ba`) in the
-> [reconciliation note](reconciliation.md): Phase 4 has not started and
-> remains blocked on Phase 2 acceptance. Lane ownership below is historical;
-> the sequential lead owns the solver, rounding and shared wiring.
+> Phase 2 was accepted, archived and verified on `main` at `2a7eefa`.
+> Start with the [decision packet](decision-packet.md). Q2, Q3 and Q6 are
+> pending Dev Manager discussion. Lane ownership below is historical.
+> The sequential lead owns the solver, rounding and shared wiring.
 
 [Spec](avalonia-04-adaptive-layouts_spec.md) · [Plan](plan.md) · [Wave coordination](../../AVALONIA-WAVE-1.md)
 

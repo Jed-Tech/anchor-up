@@ -1,49 +1,25 @@
-# Phase 4 decision packet — answers needed from Jeff
+# Phase 4 decision packet
 
-**Status:** Decision packet only. No Phase 4 implementation has started.
-Jeff walked through Q1–Q8 on 2026-12-15; decisions recorded below are
-Q1 = A, Q2 = skipped (pending Dev manager discussion), Q3 = skipped,
-Q4 = A, Q5 = A, Q6 = skipped, Q7 = A, Q8 = A. Q2, Q3, and Q6 remain
-open. Recording these answers does not start Phase 4 and does not edit
-`plan.md` or the spec (see checklist item 2).
-**Baseline:** `integration/2026-12-15` at `eace110` (tip or later).
-**Inputs read:** [reconciliation.md](reconciliation.md) (14-row mismatch
-table, rows 1–14, and 8 open questions), [plan.md](plan.md),
-[avalonia-04-adaptive-layouts_spec.md](avalonia-04-adaptive-layouts_spec.md),
-[handoff.md](handoff.md), [integration-request.md](integration-request.md),
-and the shipped Revision 2 contracts
-([contracts.md](../../completed/avalonia-contract-revision-2/contracts.md)
-plus the merged code it describes under `avalonia/src/EveWindowArranger.Core/`).
+**Ready for planning.** Phase 2 passed Q53, was accepted and archived,
+and was verified on `main` at `2a7eefab73ce31313a480a4d837c08130f1597f9`
+([PR #22](https://github.com/Jed-Tech/anchor-up/pull/22)).
+See the [acceptance evidence](../../completed/avalonia-02-monitor-discovery/p2-09-acceptance.md).
 
-**Gate (unchanged):** Phase 4 *implementation* does not start until
-Phase 2 is accepted and merged — see the start checklist at the end of
-this packet. Phase 3 B2+ code stays after Phase 4. This packet, and a
-future edit of `plan.md`/`spec.md` recording Jeff's answers, are
-preparation only; they do not start Phase 4.
+## Decisions from the December 15 walkthrough
 
-**Non-claims:** Nothing here claims any Windows suite, review, or
-supervised hardware result has passed. The Phase 2 Windows run (Q53
-suite, fresh review, and supervised Duplicate retry on Jeff's PC) is
-still to run later today, per the Phase 2 records. Linux results
-recorded in the Phase 2 plan are not Windows or hardware evidence.
+Jeff chose A for Q1, Q4, Q5, Q7 and Q8. The Phase 2 prerequisite in Q8
+is satisfied. Product decisions 4.1–4.8 remain unchanged.
 
-## How Jeff answers
+**Pending Dev Manager discussion**
 
-For each question Q1–Q8 below: confirm the recommendation, pick a
-different option, or amend it in your own words. After the answers, the
-lead updates `plan.md` and the spec in a follow-up docs change and only
-then plans implementation. Until then, `plan.md` and the spec stay
-exactly as reconciled — this packet does not edit them. Product
-decisions 4.1–4.8 in the spec are settled and are not reopened here;
-Q1–Q8 are seams the merged Revision 2 contracts leave to Phase 4/3/5
-wiring (reconciliation.md, closing note).
+- Q2 — Who provides the Resizable constraints for each surface?
+- Q3 — Can a blocked preview show attempted outlines?
+- Q6 — Which test projects own replay coverage?
 
-**Recorded 2026-12-15 (walkthrough, one question at a time):**
-Q1 = A, Q2 = skipped pending Dev manager discussion, Q3 = skipped,
-Q4 = A, Q5 = A, Q6 = skipped, Q7 = A, Q8 = A. Each question section
-below carries its recorded decision under its recommendation. Skipped
-questions keep their recommendation as a proposal only — not a
-decision — until Jeff answers.
+The recommendations for these three questions remain proposals. Record
+Jeff's answers in the [plan](plan.md) and [spec](avalonia-04-adaptive-layouts_spec.md)
+and complete the [start checklist](#phase-4-start-checklist) before implementation.
+The [reconciliation note](reconciliation.md) preserves the earlier analysis.
 
 ## What the shipped Revision 2 contracts already decide
 
@@ -75,7 +51,7 @@ this branch, not proposals:
   `round(i * max(E-size, 10*(N-1)) / (N-1))`, N=1 offset 0; natural
   size `round(max(P, E*ratio))` (split 21/40, tile 4/5; preferred
   P = 1040×739) clamped to `[F, max(F, E-10)]`; fixed axis effective
-  size `max(E, F)`. See contracts.md § Slots and geometry.
+  size `max(E, F)`. See contracts.md ` Slots and geometry.
 - **Selection rules:** `MonitorSelection` skips `Missing`, blocks the
   whole command on `Ambiguous`/`Unavailable`, distinguishes `NoEnabled`
   from `NoneConnected`, and returns empty monitors on any blocker.
@@ -98,14 +74,14 @@ this branch, not proposals:
 
 | # | Question (short) | Recommendation in one line | Jeff decision (2026-12-15) | Gate effect |
 | --- | --- | --- | --- | --- |
-| Q1 | Absent-intent natural size | Derive ephemerally per command/preview; materialize only on explicit customization/save (Phase 5) | **A — decided** | Confirmed; still gated by checklist item 1 |
-| Q2 | Resizable constraints | Phase 4 projection synthesizes one `Unknown` record per surface | **Skipped — pending Dev manager discussion** (recommendation not decided) | Open; needs Jeff answer before Phase 4 implementation |
-| Q3 | Blocked preview | Separate presentation-only outlines; dispatch only on `Ready`; no frames for blocked surfaces | **Skipped** (recommendation not decided) | Open; needs Jeff answer; Phase 5 rendering follows later |
+| Q1 | Absent-intent natural size | Derive ephemerally per command/preview; materialize only on explicit customization/save (Phase 5) | **A — decided** | Confirmed |
+| Q2 | Resizable constraints | Phase 4 projection synthesizes one `Unknown` record per surface | **Pending Dev Manager discussion** | Open; needs Jeff answer before Phase 4 implementation |
+| Q3 | Blocked preview | Separate presentation-only outlines; dispatch only on `Ready`; no frames for blocked surfaces | **Pending Dev Manager discussion** | Open; needs Jeff answer; Phase 5 rendering follows later |
 | Q4 | Mac scope | Phase 4 production projection is Windows-physical-pixels only; Mac deferred to Phase 7 | **A — decided** | Scope guard confirmed |
 | Q5 | Completion boundary | Merge gate = pure projection + replay; native correction evidence counted at Phase 3; merge ≠ acceptance | **A — decided** | Wording fix in spec/plan after all answers complete |
-| Q6 | Replay test location | Split: Core.Tests owns solver vs vectors; Windows.Tests owns downstream replay to projection | **Skipped** (recommendation not decided) | Open; needs Jeff answer; both suites reported separately if A later chosen |
+| Q6 | Replay test location | Split: Core.Tests owns solver vs vectors; Windows.Tests owns downstream replay to projection | **Pending Dev Manager discussion** | Open; needs Jeff answer; both suites reported separately if A later chosen |
 | Q7 | Staffing | Roadmap default: lead owns solver/rounding/wiring; worker expands fixtures; record at start | **A — decided** | Recorded in plan at Phase 4 start |
-| Q8 | Q53 gate | Start only after P2-08 passes on Jeff's PC, P2-09 accepted, P2-10 retain + merged-main verification | **A — decided** | Checklist item 1; blocks all implementation |
+| Q8 | Q53 gate | Start only after P2-08 passes on Jeff's PC, P2-09 accepted, P2-10 retain + merged-main verification | **A — decided** | Checklist item 1 complete at `2a7eefa` |
 
 ---
 
@@ -118,7 +94,7 @@ project — do we work the size out fresh from the current screen each
 time, or do we write a saved record the first time the user customizes
 something and only then have a size to use?
 
-**Why it is open:** `EffectiveMonitor` for absent intent
+**Decision context.** `EffectiveMonitor` for absent intent
 (`Saved == null`) exposes preset (`HalvesLeftRight`) and count (4) but
 no `WidthPx`/`HeightPx` (reconciliation row 9). The contracts say
 defaults use "natural sizes" (Phase 5 decision 5.7a) and that natural
@@ -195,7 +171,7 @@ to the *draft*; only successful Save commits).
   no settings object is produced/mutated. Existing
   `MonitorSelectionTests` default-selection cases stay as they are.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 If the Windows run changes default selection (primary/secondary
 ordering, numbering, mirror counting under Q53, or the ephemeral-key
@@ -217,7 +193,7 @@ not probe EVE for a minimum. So who fills in that record — the Phase 4
 calculation, the Phase 3 placement engine, or the Phase 5 workflow/UI
 layer — and what exactly should it say?
 
-**Why it is open:** `ValidateProjection` requires, per surface: the
+**Decision context.** `ValidateProjection` requires, per surface: the
 record's display/space/revision match the selection snapshot, and
 *one equal record for every slot on that surface* (conflicting records
 → `NeedsInformation`/`UnknownConstraint`). For `SizingPolicy.Resizable`,
@@ -256,9 +232,7 @@ not name the synthesizer for the production path.
 
 ### Recommendation: A
 
-**Jeff decision (2026-12-15): Skipped — pending discussion with the
-Dev manager.** No decision recorded for Q2 yet; the recommendation
-below remains a proposal only until Jeff answers.
+**Pending Dev Manager discussion.** Jeff has not selected an option.
 
 Reasoning: A matches the shipped precedent exactly — the fixture
 `MoveOnlyLayoutResolver` already synthesizes its per-display record
@@ -288,7 +262,7 @@ contract-change proposal first, not silently replace the record.
   blocking — several already exist for `ValidateProjection` and must
   keep passing unchanged against the new synthesizer.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 If revision/space/display identity on constraints changes (e.g.
 snapshot revision semantics, surface identity under a changed mirror
@@ -308,7 +282,7 @@ off-screen, the snapshot went stale), should the preview still show
 the outlines it attempted, clearly marked as not runnable — or should
 it show nothing at all for that monitor?
 
-**Why it is open:** `ValidateProjection` returns *empty* targets on
+**Decision context.** `ValidateProjection` returns *empty* targets on
 any blocker, and Rev2 says "Never dispatch partial preview candidates."
 But the Phase 4 spec also says "blocked candidates are for
 presentation only," Phase 5 must "draw every intended position, even
@@ -344,9 +318,7 @@ presentation-only channel separate from dispatchable `ResolvedTarget[]`.
 
 ### Recommendation: A
 
-**Jeff decision (2026-12-15): Skipped.** No decision recorded for Q3
-yet; the recommendation below remains a proposal only until Jeff
-answers.
+**Pending Dev Manager discussion.** Jeff has not selected an option.
 
 Reasoning: A honors both shipped rules simultaneously — dispatch stays
 all-or-nothing on `Ready` (Q54 anchor visibility, whole-command
@@ -380,7 +352,7 @@ inventing a new one.
   (`R2-06-horizontal-tiles-n16-tiny-anchor-outside`) is the canonical
   blocked case: frames exist for presentation, bundle is `Invalid`.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 If selection/validation semantics change (e.g. partial selections
 become `Ready`, ambiguous candidates become presentable, finding kinds
@@ -399,7 +371,7 @@ points," Windows in whole physical pixels. Do we build the fractional
 Mac version of these layouts now, or ship Phase 4 for Windows pixels
 only and leave Mac geometry to the later Mac phase?
 
-**Why it is open:** The contracts are Mac-capable in type
+**Decision context.** The contracts are Mac-capable in type
 (`CoordinateSpace.MacDesktopPoints`; `DesktopRect` allows fractions
 there and forbids them on Windows; saved Mac bounds must not be
 quantized). But every Rev2 number — 640×480 floor, 1040×739 preferred,
@@ -459,7 +431,7 @@ during implementation.
   values representable) keep passing — types stay capable; only the
   production projection declines Mac input.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 Phase 2 is Windows discovery, so a forced change most likely touches
 Windows bounds/work-area/revision semantics — recheck that the guard
@@ -479,7 +451,7 @@ recorded screen data — with real-placement proof counted in Phase 3 —
 or must Phase 4 itself prove corrected placement on real windows
 before it is allowed to merge?
 
-**Why it is open:** Two shipped wordings collide. The spec Scope says
+**Decision context.** Two shipped wordings collide. The spec Scope says
 "Passing pure calculations alone does not complete this phase" and
 requires integrating Phase 3 sizing/control at the adaptive native
 checkpoint; the roadmap gate table requires only "Eight presets,
@@ -544,7 +516,7 @@ Windows replay suite results reported separately, never substituted).
   touches a headless-owned surface, which under Q3/Q6 it should not);
   Windows downstream replay = Windows suite, reported as its own line.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 The replay half of the merge gate is only as good as Phase 2's
 fixtures: if the Windows run changes snapshot/selection semantics,
@@ -563,7 +535,7 @@ disappearing and returning). Phase 4's math should be proven against
 those setups. Should that proof live with the pure-math tests, with
 the Windows display tests, or split between them?
 
-**Why it is open:** Today the two test projects cannot see each other's
+**Decision context.** Today the two test projects cannot see each other's
 fixtures: `EveWindowArranger.Core.Tests` references Core + TestSupport
 (where `GeometryVectors` lives), while `EveWindowArranger.Windows.Tests`
 references the Windows project only (which is where
@@ -599,9 +571,7 @@ tests consuming Windows fixtures as-is.
 
 ### Recommendation: A
 
-**Jeff decision (2026-12-15): Skipped.** No decision recorded for Q6
-yet; the recommendation below remains a proposal only until Jeff
-answers.
+**Pending Dev Manager discussion.** Jeff has not selected an option.
 
 Reasoning: The two suites answer different questions — "is the math
 right?" (vectors, anywhere) vs. "does the real Phase 2 pipeline feed
@@ -629,7 +599,7 @@ reference to Windows.Tests is a later, separately approved change.
   Windows suite (replay) runs on Jeff's PC only and is reported as
   Windows evidence. Neither substitutes for the other at the Q5 gate.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 This is the most exposed answer: any change to `DisplayDescriptor`,
 `ResolveSaved`, revision behavior, or the downstream fixture revisions
@@ -649,7 +619,7 @@ specifically it says: lead owns the solver and rounding, a worker
 expands the test fixtures. Is that the staffing Jeff wants, and what
 do we write down (who, which model, which machine) before starting?
 
-**Why it is open:** Reconciliation row 12 marks lane ownership and old
+**Decision context.** Reconciliation row 12 marks lane ownership and old
 evidence counts as historical; the sequential roadmap is the current
 model (one lead owns the step including shared wiring; only the lead
 delegates bounded work within the step; no concurrent phases). The
@@ -708,7 +678,7 @@ required) rather than importing Phase 2's Windows-only rule wholesale.
 - **Tests:** None directly. Worker-expanded fixtures still require
   lead review of expected values before they count as evidence.
 
-### If Phase 2's Windows run forces a contract change, revisit…
+### If the display contract changes
 
 A forced contract change is lead work by definition: worker fixture
 expansion pauses, the lead re-derives affected vectors and the
@@ -719,26 +689,13 @@ new fixtures instead of continuing the old list.
 
 ---
 
-## Q8. Q53 gate: what exactly must happen on the Phase 2 side before Phase 4 implementation starts?
+## Q8. Phase 2 prerequisite
 
-**Plain words:** Phase 4 builds on Phase 2's screen detection. The
-open hardware question Q53 (does Duplicate display mode report one
-mirrored screen correctly?) is still being run on Jeff's PC. Is it
-enough for the Q53 *code fix* to be merged into today's integration
-branch — or must the hardware check pass, the acceptance be written
-and approved, and the result be merged to `main` and verified there
-first?
+**A — decided and satisfied.** Jeff required supervised hardware verification,
+acceptance, retention and verification on merged main. All four are recorded
+in the [start checklist](#phase-4-start-checklist).
 
-**Why it is open:** Merging to `integration/2026-12-15` is not merging
-to `main` (that needs Jeff's explicit end-of-day approval), and neither
-merge is acceptance. The Phase 2 plan P2-08/P2-09/P2-10 sequence and
-the P2-09 acceptance draft define three distinct gates (Windows suite
-→ fresh independent review → supervised retry, then final mapping,
-then separate retain/merge approvals with merged-`main` verification).
-Reconciliation row 1 and open question 8 ask Jeff to confirm that
-Phase 4 waits for all of it.
-
-### Options
+### Options considered
 
 - **A. Full gate before implementation.** Phase 4 *implementation*
   (solver, fixtures, tests, code) starts only after: (1) P2-08 passes
@@ -765,49 +722,11 @@ Phase 4 waits for all of it.
   from a `main` that does not yet contain the accepted work (or
   containing a fix revision Jeff has not accepted).
 
-### Recommendation: A
+### Outcome
 
-**Jeff decision (2026-12-15): A — decided.** Phase 4 implementation
-starts only after P2-08 passes on Jeff's PC, P2-09 is accepted, and
-P2-10 retain + merged-`main` verification complete — not merely
-after the Q53 code merges to `integration/2026-12-15`.
-
-Reasoning: A is the roadmap's own rule restated for this boundary,
-and the Phase 2 records already define its steps precisely (P2-09
-draft: "Separate gates follow: Jeff's acceptance, then `spar-retain`
-approval (P2-10), then merge approval; verify merged main before
-Phase 4"). The cost of waiting is small — preparation continues now —
-while the cost of B/C is building the layout math on unvalidated
-surface semantics, the most expensive place to discover a contract
-change. Note the deliberate distinction in A: *preparation* (this
-packet, answers, plan updates) is allowed pre-gate; *implementation*
-is not. Jeff's confirmation should also settle the branch base:
-Phase 4 branches from the verified merged-`main` SHA, not from an
-integration tip carrying unaccepted Phase 2 work.
-
-### Impact if A is adopted
-
-- **Scope:** Phase 4 start is gated; Phase 3 B2+ remains after Phase 4
-  regardless. No Phase 4 files are created beyond docs until the gate
-  clears.
-- **Files:** none for implementation. The start checklist below
-  becomes the gate record; the verified `main` SHA is recorded there
-  (or in the plan at start) when it exists.
-- **Tests:** P2-08's Windows-suite/review/hardware evidence is Phase 2
-  evidence collected on Jeff's PC; Phase 4 must not re-claim it, and
-  its own Q5/Q6 suites run fresh at Phase 4 start (stale counts from
-  earlier runs are not cited as current).
-
-### If Phase 2's Windows run forces a contract change, revisit…
-
-The gate resets rather than bends: the fix cycle repeats on the new
-code (Windows suite → fresh review → supervised retry), P2-09's
-mapping is updated to the new contract, P2-10 verifies the new merged
-`main`, and every answer above (Q1 defaults, Q2 records, Q3 findings,
-Q4 guard, Q6 fixtures) is rechecked against the changed contract
-before Phase 4 starts. Any fixture/projection work begun prematurely
-under B/C would be discarded and re-derived — which is precisely what
-A exists to avoid.
+Use the verified main revision as the Phase 4 baseline. Revisit the affected
+decisions and tests if the display contract changes. Phase 4 requires its own
+projection and replay evidence. Phase 3 B2+ follows Phase 4.
 
 ---
 
@@ -817,27 +736,16 @@ Phase 4 implementation does not start until every item below is
 checked. Item 1 is the gate; the rest prevent starting on stale or
 unrecorded assumptions.
 
-- [ ] **1. Phase 2 gate cleared (P2-08, P2-09, P2-10 accepted and
-  merged).** P2-08 Q53 passes on Jeff's Windows PC (post-fix Windows
-  suite incl. query-boundary fixture, fresh independent review,
-  supervised Duplicate retry) — no Windows/hardware result is claimed
-  passed here; P2-09 final acceptance mapping accepted by Jeff;
-  P2-10 `spar-retain` approved by Jeff, merges approved, and merged
-  `main` verified by the lead to contain the accepted Phase 2 work.
-  Record the verified `main` SHA. A merge to
-  `integration/2026-12-15` alone does not satisfy this item.
-- [ ] **2. Jeff's answers to Q1–Q8 recorded.** This packet annotated
-  or superseded; `plan.md` and the spec updated in a follow-up docs
-  change reflecting the answers (not before). Product decisions
-  4.1–4.8 unchanged unless Jeff explicitly reopens one.
-  *As of the 2026-12-15 walkthrough: Q1, Q4, Q5, Q7, Q8 decided (A);
-  Q2 skipped pending Dev manager discussion, Q3 skipped, Q6 skipped —
-  this item stays unchecked until Q2, Q3, and Q6 are answered and the
-  plan/spec follow-up is made.*
+- [x] **1. Phase 2 prerequisite satisfied.** P2-08 passed the Windows suite,
+  independent review and supervised Duplicate checks. Jeff accepted P2-09
+  and approved P2-10 retention and the merge. The lead verified the fix,
+  regression test and archived records on `main` at `2a7eefa` (PR #22).
+- [ ] **2. Jeff's answers to Q1–Q8 recorded.** Q2, Q3 and Q6 are pending
+  Dev Manager discussion. Confirm the choices with Jeff and reconcile
+  all eight decisions in the plan and spec.
 - [ ] **3. Baseline re-verified on the branch point.** Lead reconciles
-  the Phase 4 plan against the verified `main` SHA (not `eace110` by
-  assumption), re-confirms the Revision 2 contract surface actually
-  merged (production seam, `ValidateProjection`, `Fits`, capacity/
+  the Phase 4 plan against the verified `main` revision, re-confirms the
+  merged Revision 2 contract surface (production seam, `ValidateProjection`, `Fits`, capacity/
   anchors), and re-runs the smallest relevant suites once to refresh
   stale evidence counts — earlier run IDs/counts are historical.
 - [ ] **4. Staffing recorded (Q7).** Actual role/model/environment/

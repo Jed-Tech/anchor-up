@@ -1,23 +1,17 @@
-# Phase 4 plan reconciliation against merged main (0c534ba)
+# Phase 4 reconciliation
 
-**Baseline:** `integration/2026-12-15` at `0c534ba` (PR #11 merge, also
-`main`). **Scope of this note:** documentation only — no Phase 4 code.
-**Gate:** Phase 4 does not start until Phase 2 is accepted and merged.
-Revision 2 is shipped and archived
-([contracts](../../completed/avalonia-contract-revision-2/contracts.md)).
-Phase 2 P2-00–P2-07 merged in PR #11; P2-08 (Q53), P2-09 (acceptance)
-and P2-10 (retain / verify merged `main`) remain open. The Q53 fix on
-`cursor/q53-virtual-clone-fix` (`be58433`, docs `89f4021`, carried in
-PR #12 targeting `integration/2026-12-15`) is not on `main` and still
-needs the Windows suite, a fresh review, and Jeff's supervised
-Duplicate retry. Nothing here claims a Windows, review, or hardware
-run passed.
+PR #22 completed the Phase 2 prerequisite on `main` at `2a7eefa`.
+The [decision packet](decision-packet.md) records Jeff's choices and
+the remaining planning steps. Phase 4 implementation awaits approval.
 
-## Where the Phase 4 documents no longer match main
+## Historical comparison at `0c534ba`
 
-| # | Phase 4 assumption today | What main (`0c534ba`) actually has | Edit made in this PR |
+This table explains the original planning changes. The decision packet
+supersedes question statuses from that comparison.
+
+| # | Original assumption | Evidence at the time | Planning response |
 | --- | --- | --- | --- |
-| 1 | Plan: "After Revision 2 and Phase 2 merge" implement. | Revision 2 merged/archived. Phase 2 only partly merged (P2-00–P2-07); Q53/acceptance/retain open (see gate above). | Gate corrected in `plan.md`, spec summary, and this note. |
+| 1 | Phase 4 follows Revision 2 and Phase 2. | Both are now archived. Q53 passed on Jeff’s two-panel setup. | Q8 is satisfied at `2a7eefa`. |
 | 2 | Handoff/plan centre on `ILayoutResolver.Resolve(LayoutRequest)` over `LayoutDefinition` + `NormalizedRect` positions. | `LayoutRequest` is retained only as the transient fixture/private shape ([Rev2 boundary map](../../completed/avalonia-contract-revision-2/contracts.md#boundary-map)). Production seam is `MonitorSelection.Select` → `EffectiveMonitor` (preset, count, capacity, anchors) → Phase 4 `ResolvedTarget[]` → `LayoutResolution.ValidateProjection`. | Production entry point corrected in all four docs; Rev1 resolver kept labelled fixture/private only. |
 | 3 | `AdaptiveLayoutResolver` examples (known minimum required, expand-to-minimum, containment, Disallow-overlap = Invalid) read as the target behaviour. | That resolver still exists for fixture/private paths and contradicts Rev2 Resizable rules (decisions 4.2–4.4, 4.7a; Q54/Q55/Q58). No production frame-projection or natural-size function exists in `src/` yet (validation/fit guards do — see row 10) — only independent test vectors in `tests/EveWindowArranger.TestSupport/GeometryVectors.cs` (R2-06/R2-07). | Rev1 results marked historical/fixture-only; new work pointed at `GeometryVectors` + `ValidateProjection`. |
 | 4 | "B requires Ready"/engine consumes the resolver result. | `ArrangementEngine` still requires `ExplicitLayoutIntent`, rejects `MonitorIntent`, and `LayoutRequest.Accepts` returns false for `SizingPolicy.Resizable`. `IBatchWindowBackend` exists in contracts with no production implementation. | Noted as Phase 3 wiring after Phase 4, not a Phase 4 deliverable. |
@@ -34,34 +28,7 @@ run passed.
 
 ## Open questions for Jeff
 
-1. **Absent-intent natural size:** when `Saved == null`, does the
-   projection derive natural size from the current work area on each
-   command, or does Phase 5 materialize `MonitorSettings` on first
-   customization/save? (Affects `WidthPx`/`HeightPx` for defaults.)
-2. **Resizable constraints:** who synthesizes the per-surface
-   `WindowConstraints` for `ResolvedTarget`s (projection, Phase 3
-   engine adapter, or workflow), and with what state/source/reason?
-   `ValidateProjection` requires current revision/space/display and
-   one equal record per surface; Known/Unknown pass for Resizable,
-   Unsupported/MoveOnly block.
-3. **Blocked preview:** may preview show presentation-only candidate
-   outlines from a projection attempt, or must it show no frames when
-   `ValidateProjection` rejects (it returns empty targets)?
-4. **Mac scope:** confirm Phase 4 production projection is
-   Windows-physical-pixels only, with Mac fractional geometry deferred
-   to Phase 7 (Rev1 fixture tests aside).
-5. **Completion boundary:** confirm the Phase 4 merge gate is the pure
-   projection plus downstream replay evidence, with native correction
-   evidence counted at Phase 3 — or state what else Phase 4 must show.
-6. **Replay test location:** Core.Tests with TestSupport surface
-   tuples, or Windows.Tests downstream replay calling the Core
-   projection? (Neither project references the other's fixtures today.)
-7. **Staffing:** confirm the roadmap assignment (lead owns solver and
-   rounding; worker expands fixtures) and record role/model/environment
-   at Phase 4 start. Lane A/B/C/D ownership is superseded.
-8. **Q53 gate:** confirm Phase 4 starts only after P2-08 passes on
-   Jeff's Windows PC, P2-09 maps acceptance, and P2-10 verifies merged
-   `main` — not merely after the Q53 code merges to `integration/2026-12-15`.
-
-Product decisions 4.1–4.8 are unchanged; items 1–8 are seams the
-merged contracts leave to Phase 4/3/5 wiring, not new product scope.
+Q2, Q3 and Q6 are **pending Dev Manager discussion**. Review Resizable
+constraints, blocked preview behavior and replay test ownership with Jeff.
+Q1, Q4, Q5, Q7 and Q8 are decided. Use the [recorded decisions](decision-packet.md#summary-of-recommendations-and-recorded-decisions)
+when reconciling the plan. Product decisions 4.1–4.8 remain unchanged.

@@ -3,14 +3,13 @@
 ## Summary
 
 Phase 4 of the [sequential roadmap](../../AVALONIA-ROADMAP.md) follows Phase 2
-and precedes Phase 3. Completion requires integration with real discovery
-and placement from phases 2 and 3. Phase 4 defines intended slots, their anchors
-and fit rules, not predicted EVE sizes. Revision 1 simulations are complete;
-product decisions are settled. [Revision 2 integration](integration-request.md)
-is shipped; native acceptance remains open. Phase 4 has not started:
-P2-00–P2-07 merged in PR #11 (`0c534ba`), but Phase 2 Q53, acceptance and
-retention remain open. See the [reconciliation note](reconciliation.md)
-against merged main, including the production projection seam
+and precedes Phase 3. Phase 2 passed Q53 and was accepted, archived and
+verified on `main` at `2a7eefa` (PR #22). Phase 4 planning can proceed.
+Implementation awaits the [start checklist](decision-packet.md#phase-4-start-checklist)
+and Jeff's approval. Phase 4 defines intended slots, anchors and fit rules.
+Its merge gate covers pure projection and replay. Phase 3 verifies native
+placement and correction. See the [reconciliation note](reconciliation.md)
+for the production projection seam
 (`MonitorSelection` → `ResolvedTarget[]` → `LayoutResolution.ValidateProjection`)
 that replaces the Revision 1 `ILayoutResolver`/`LayoutRequest` path for
 production presets.
@@ -67,7 +66,7 @@ regions can also request sizes EVE cannot accept.
   restore each referenced surface by exact saved desktop bounds and coordinate
   space (`WindowsMonitorBindingResolver.ResolveSaved`, validated by
   `MonitorMatchResult.ValidateFor`), then project slots into its current work
-  area. Reliable mirrors count once — still subject to the open Q53 check.
+  area. Count each confirmed mirror group once.
   Consume the effective sequence after Missing entries are excluded per
   Phase 5.7c. Reject empty, stale, ambiguous or unavailable required targets.
 - Follow [Phase 3 decisions 3.2, 3.4 and 3.5](../avalonia-03-placement-parity/avalonia-03-placement-parity_spec.md):
@@ -232,8 +231,10 @@ regions can also request sizes EVE cannot accept.
 
 ## Open Questions
 
-- None remaining for product decisions 4.1 through 4.8. Contract seams left
-  open by merged Revision 2 (defaults natural size, Resizable constraint
-  synthesis, blocked preview, Mac scope, completion boundary, replay-fixture
-  location, staffing, Q53 gate) are listed in the
-  [reconciliation note](reconciliation.md#open-questions-for-jeff) for Jeff.
+Product decisions 4.1 through 4.8 are settled. In the separate
+[decision packet](decision-packet.md), Q1, Q4, Q5, Q7 and Q8 are decided.
+Three questions are pending Dev Manager discussion and Jeff's decisions.
+
+- Q2 — Who supplies Resizable sizing evidence?
+- Q3 — What can preview show when projection is blocked?
+- Q6 — Where should replay tests run?
