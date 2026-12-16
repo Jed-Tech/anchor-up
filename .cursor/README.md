@@ -11,6 +11,9 @@ run `avalonia/tools/InstallLinuxToolchain.sh` from `baseInstall` and `install`.
 
 ## Windows
 
+Cloud agents already on a Windows VM: follow the ordered runbook in
+[WINDOWS-VM-TESTING.md](WINDOWS-VM-TESTING.md).
+
 Do not set `"platform": "windows"` on `.cursor/environment.json`. That would
 switch every auto-created environment for this repo to Windows.
 
