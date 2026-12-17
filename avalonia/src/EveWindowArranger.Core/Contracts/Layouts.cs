@@ -123,7 +123,7 @@ public sealed record LayoutRequest
     }
 }
 
-public enum SizingPolicy { StrictFixture, MoveOnly, Resizable }
+public enum SizingPolicy { StrictFixture, Resizable }
 public enum HorizontalAnchor { Left, Right }
 public enum VerticalAnchor { Top, Bottom }
 
@@ -179,7 +179,6 @@ public sealed record ResolvedTarget
     internal bool HasUsableSize => Policy switch
     {
         SizingPolicy.StrictFixture => Constraints.Minimum is { } minimum && Bounds.Width >= minimum.Width && Bounds.Height >= minimum.Height,
-        SizingPolicy.MoveOnly => Constraints.State == ConstraintState.MoveOnly,
         SizingPolicy.Resizable => Constraints.State is ConstraintState.Known or ConstraintState.Unknown &&
             (Bounds.Space != CoordinateSpace.WindowsPhysicalPixels || Bounds.Width >= 640 && Bounds.Height >= 480),
         _ => false

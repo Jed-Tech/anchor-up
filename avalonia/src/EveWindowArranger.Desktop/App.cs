@@ -20,7 +20,7 @@ public sealed class App : Application
 #endif
             desktop.MainWindow = fixture ? WorkflowFixtureComposition.Create(args)
                 : args.Contains("--data-root", StringComparer.Ordinal) ? FoundationComposition.Create(args)
-                : WindowsPrivateComposition.Create();
+                : ClientsComposition.Create();
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -8,11 +8,11 @@ specs for implementation details and release criteria.
 
 - Foundation, Contract Revision 2, and Monitor Discovery are complete and archived
   (merged on `main` at `2a7eefa`).
-- **M1 — Layout & Placement** ([spec](active/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | [plan](active/avalonia-m1-layout-and-placement/plan.md)) is ready for implementation.
+- **M1 — Layout & Placement** is complete and archived ([spec](completed/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | [execution record](completed/avalonia-m1-layout-and-placement/plan.md)).
+- **M2 — Workflows & Settings** ([spec](active/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | [plan](active/avalonia-m2-workflows-and-settings/plan.md))
 
 ## Next
 
-- **M2 — Workflows & Settings** ([spec](active/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | [plan](active/avalonia-m2-workflows-and-settings/plan.md))
 - **M3 — Windows Release** ([spec](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | [plan](active/avalonia-m3-windows-release/plan.md))
 
 ## Later

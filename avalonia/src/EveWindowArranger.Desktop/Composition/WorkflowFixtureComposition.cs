@@ -53,7 +53,6 @@ internal static class WorkflowFixtureComposition
         var settings = new AppSettingsV2(null, AppPreferences.Default with { TrayAction = TrayAction.OpenPanel });
         var store = new JsonSettingsStore();
         var bindings = new WindowsMonitorBindingResolver();
-        var resolver = new AdaptiveLayoutResolver();
         var settingsRoot = Path.Combine(root, "workflow-settings");
 
         var simulation = useNative ? null : new SimulatedFixtureWindow(new(30, 40, 1200, 850, space));
@@ -65,10 +64,10 @@ internal static class WorkflowFixtureComposition
         try
         {
             IWindowBackend backend = native is null ? simulation! : native.Backend;
-            engine = new ArrangementEngine(displays, backend, resolver);
+            engine = new ArrangementEngine(displays, backend, bindings.ResolveSaved);
             evidenceSubscription = engine.Subscribe(_ => { }, outcome => Volatile.Write(ref lastOutcome, outcome));
             model = new WorkflowViewModel(settings, recipe, snapshot, [new(useNative ? "Fixture halves" : "Full work area", layout)],
-                displays, bindings, resolver, current => current.Revision == snapshot.Revision
+                displays, bindings, null, current => current.Revision == snapshot.Revision
                     ? [new(ConstraintState.Known, new(1200, 850, space), display.Id, space, current.Revision,
                         useNative ? ConstraintEvidenceSource.Measured : ConstraintEvidenceSource.Simulated,
                         "Fixture envelope for this display and revision.")]
@@ -144,7 +143,7 @@ internal static class WorkflowFixtureComposition
             EvidenceKind.Simulated, null, "Native shell effects are disabled in fixture workflows.");
     }
 
-    private sealed class SimulatedFixtureWindow(DesktopRect initial) : IWindowBackend
+    private sealed class SimulatedFixtureWindow(DesktopRect initial) : IWindowBackend, IBatchWindowBackend
     {
         private readonly WindowIdentity _id = new("workflow-fixture-window");
         private DesktopRect _bounds = initial;
@@ -159,6 +158,26 @@ internal static class WorkflowFixtureComposition
             Discoveries++;
             return Task.FromResult(new OperationResult<ImmutableArray<WindowDescriptor>>(OperationStatus.Succeeded,
                 EvidenceKind.Simulated, [Descriptor()]));
+        }
+
+        public Task<OperationResult<WindowObservation>> ResizeWithoutActivationOrReorderAsync(DisplaySnapshot capture,
+            WindowIdentity identity, ResolvedTarget target, CancellationToken token) =>
+            MoveAsync(identity, new(capture, target.Display), target, token);
+
+        public Task<OperationResult<WindowObservation>> CorrectPositionAsync(DisplaySnapshot capture, WindowIdentity identity,
+            ResolvedTarget target, DesktopRect source, CancellationToken token) =>
+            MoveAsync(identity, new(capture, target.Display), target, token);
+
+        public Task<OperationResult<StackObservation>> RestackWithinBandsAsync(DisplaySnapshot capture,
+            ImmutableArray<StackEntry> order, CancellationToken token) =>
+            ObserveStackAsync(capture, [.. order.Select(entry => entry.Identity)], token);
+
+        public Task<OperationResult<StackObservation>> ObserveStackAsync(DisplaySnapshot capture,
+            ImmutableArray<WindowIdentity> identities, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(new OperationResult<StackObservation>(OperationStatus.Succeeded, EvidenceKind.Simulated,
+                new([new(_id, WindowBand.Normal)], _state.HasFlag(WindowState.Foreground) ? _id : null)));
         }
 
         public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,

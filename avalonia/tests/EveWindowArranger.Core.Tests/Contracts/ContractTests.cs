@@ -1,4 +1,5 @@
 using EveWindowArranger.Core.Contracts;
+using EveWindowArranger.Core.Layouts;
 using EveWindowArranger.TestSupport;
 using Xunit;
 using static EveWindowArranger.TestSupport.Scenarios;
@@ -56,11 +57,17 @@ public sealed class ContractTests
         Assert.Throws<ArgumentException>(() => new MonitorMatchResult("m2", MonitorMatchStatus.Resolved, [Right], reason));
         Assert.Throws<ArgumentException>(() => new LayoutRequest(Compatibility, snapshot,
             [S02.Matches[0], new("m2", MonitorMatchStatus.Resolved, [Right])], []));
-        var resolver = new Core.Layouts.MoveOnlyLayoutResolver();
-        var required = new LayoutRequest(Compatibility, snapshot, [S02.Matches[0], blocked], []);
-        Assert.NotEqual(LayoutStatus.Ready, resolver.Resolve(required).Status);
-        var leftOnly = new LayoutRequest(S02.Definition, snapshot, S02.Matches, []);
-        Assert.Equal(LayoutStatus.Ready, resolver.Resolve(leftOnly).Status);
+        var leftSettings = new MonitorSettings(new("m1", S01.RequireDisplay(Left).Bounds), true,
+            MonitorPreset.Full, 1040, 739);
+        var rightSettings = new MonitorSettings(binding, true, MonitorPreset.Full, 1040, 739);
+        var required = MonitorSelection.Select(snapshot, [leftSettings, rightSettings], [S02.Matches[0], blocked]);
+        Assert.Equal(SelectionStatus.NeedsInformation, required.Status);
+        var blockedResolution = LayoutProjection.Resolve(required);
+        Assert.Equal(LayoutStatus.NeedsInformation, blockedResolution.Status);
+        Assert.Empty(blockedResolution.Targets);
+        var leftOnly = MonitorSelection.Select(snapshot, [leftSettings], S02.Matches);
+        Assert.Equal(SelectionStatus.Ready, leftOnly.Status);
+        Assert.Equal(LayoutStatus.Ready, LayoutProjection.Resolve(leftOnly).Status);
     }
 
     [Fact]

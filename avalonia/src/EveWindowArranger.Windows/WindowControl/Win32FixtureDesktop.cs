@@ -169,7 +169,11 @@ internal sealed class Win32FixtureDesktop : IFixtureDesktop
     public bool Restore(FixtureWindowRegistration window) =>
         IsEligibleFixtureWindow(window.Handle) && IsCurrent(window) && ShowWindowAsync(window.Handle, ShowWithoutActivation);
 
-    public bool Move(FixtureWindowRegistration window, DesktopRect outerBounds)
+    public bool Move(FixtureWindowRegistration window, DesktopRect outerBounds) => Position(window, outerBounds, 0);
+
+    public bool Correct(FixtureWindowRegistration window, DesktopRect outerBounds) => Position(window, outerBounds, 1);
+
+    private bool Position(FixtureWindowRegistration window, DesktopRect outerBounds, uint flags)
     {
         var previous = SetThreadDpiAwarenessContext(-4);
         if (previous == 0)
@@ -180,9 +184,21 @@ internal sealed class Win32FixtureDesktop : IFixtureDesktop
             if (!IsEligibleFixtureWindow(hwnd) || IsIconic(hwnd) || IsZoomed(hwnd) || !IsCurrent(window))
                 return false;
             return SetWindowPos(hwnd, 0, checked((int)outerBounds.X), checked((int)outerBounds.Y),
-                checked((int)outerBounds.Width), checked((int)outerBounds.Height), AsyncNoActivate | NoZOrder);
+                checked((int)outerBounds.Width), checked((int)outerBounds.Height), AsyncNoActivate | NoZOrder | flags);
         }
         finally { SetThreadDpiAwarenessContext(previous); }
+    }
+
+    public bool PlaceBehind(FixtureWindowRegistration window, FixtureWindowRegistration higher,
+        bool topmost, CancellationToken token)
+    {
+        bool Valid(FixtureWindowRegistration item) =>
+            IsEligibleFixtureWindow(item.Handle) && !IsIconic(item.Handle) && !IsZoomed(item.Handle) &&
+            ((unchecked((uint)GetWindowLong(item.Handle, ExtendedStyleIndex)) & Topmost) != 0) == topmost &&
+            IsCurrent(item);
+
+        return window.Handle != higher.Handle && Valid(higher) && Valid(window) && !token.IsCancellationRequested &&
+            SetWindowPos(window.Handle, higher.Handle, 0, 0, 0, 0, AsyncNoActivate | NoMoveOrSize);
     }
 
     public bool Activate(FixtureWindowRegistration window, bool preserveTopmost)

@@ -79,7 +79,7 @@ public sealed class ScriptedLayout(Func<LayoutRequest, LayoutResolution> resolve
 }
 
 public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor window, WindowConstraints constraints)
-    : IWindowBackend
+    : IWindowBackend, IBatchWindowBackend
 {
     private event Action<WindowEvent>? Changed;
     public int Reads { get; private set; }
@@ -116,6 +116,26 @@ public sealed class ScriptedWindows(DisplaySnapshot snapshot, WindowDescriptor w
 
     public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken) => Effect(nameof(RestoreAsync), identity, context, cancellationToken);
+
+    public Task<OperationResult<WindowObservation>> ResizeWithoutActivationOrReorderAsync(DisplaySnapshot capture,
+        WindowIdentity identity, ResolvedTarget target, CancellationToken token) =>
+        MoveAsync(identity, new(capture, target.Display), target, token);
+
+    public Task<OperationResult<WindowObservation>> CorrectPositionAsync(DisplaySnapshot capture, WindowIdentity identity,
+        ResolvedTarget target, DesktopRect source, CancellationToken token) =>
+        MoveAsync(identity, new(capture, target.Display), target, token);
+
+    public Task<OperationResult<StackObservation>> RestackWithinBandsAsync(DisplaySnapshot capture,
+        ImmutableArray<StackEntry> order, CancellationToken token) =>
+        ObserveStackAsync(capture, [.. order.Select(entry => entry.Identity)], token);
+
+    public Task<OperationResult<StackObservation>> ObserveStackAsync(DisplaySnapshot capture,
+        ImmutableArray<WindowIdentity> identities, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.FromResult(new OperationResult<StackObservation>(OperationStatus.Succeeded, EvidenceKind.Simulated,
+            new([new(window.Identity, WindowBand.Normal)], window.State.HasFlag(WindowState.Foreground) ? window.Identity : null)));
+    }
 
     public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity, WindowOperationContext context, ResolvedTarget target,
         CancellationToken cancellationToken) =>
