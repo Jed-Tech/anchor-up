@@ -7,13 +7,14 @@
   - Contract Revision 2 (`avalonia-contract-revision-2`)
   - Phase 2 — Monitor Discovery (`avalonia-02-monitor-discovery`, merged to `main` at `2a7eefa`)
   - Merged Clients shell (`PrivateWindow`, PR #2)
-- **Next up:** **Milestone 1 — Layout & Placement** (`avalonia-m1-layout-and-placement`).
+  - Milestone 1 — Layout & Placement ([execution record](completed/avalonia-m1-layout-and-placement/plan.md))
+- **Next up:** **Milestone 2 — Workflows & Settings** (`avalonia-m2-workflows-and-settings`).
 
 ## Milestones (Sequential)
 
 | Milestone | Folder | Focus | Best Worker Leverage |
 | --- | --- | --- | --- |
-| **M1 — Layout & Placement** | [avalonia-m1-layout-and-placement](active/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | All 8 presets, natural sizing, anchors/fit rules, concurrent Win32 batch placement, stacking/focus/manual-release, and retiring legacy Rev1/move-only paths. | Expanding preset/edge-case test matrices and deleting retired Rev1/move-only files. |
+| **M1 — Layout & Placement** (complete) | [avalonia-m1-layout-and-placement](completed/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | All 8 presets, natural sizing, anchors/fit rules, concurrent Win32 batch placement, stacking/focus/manual-release, and retiring legacy Rev1/move-only paths. | Expanding preset/edge-case test matrices and deleting retired Rev1/move-only files. |
 | **M2 — Workflows & Settings** | [avalonia-m2-workflows-and-settings](active/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | Windows diagram & monitor editor, 3-second Identify overlays, schema-2 storage & recovery, Clients wiring, tray/hotkeys/startup/single-instance, notifications & logs. | XAML scaffolding after visual sign-off, Headless UI test matrices, and fault-injection storage tests. |
 | **M3 — Windows Release** | [avalonia-m3-windows-release](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | Distribution format & license decisions, reproducible x64 package, compiled smoke checks, docs, and final Windows verification. | Third-party license notices, isolated smoke-test log summaries, and troubleshooting docs. |
 | **M4 — macOS Support** *(deferred)* | [avalonia-m4-macos-support](active/avalonia-m4-macos-support/avalonia-m4-macos-support_spec.md) | Deferred until after M3 and real Mac/EVE hardware access. | Fixture tests and cross-platform regression checks. |

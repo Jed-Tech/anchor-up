@@ -1,3 +1,5 @@
+using EveWindowArranger.Core.Layouts;
+using EveWindowArranger.Core.Arrangement;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.ComponentModel;
@@ -22,7 +24,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 {
     private readonly IDisplaySource _displays;
     private readonly IMonitorBindingResolver _bindings;
-    private readonly ILayoutResolver _layouts;
+    private readonly ILayoutResolver? _layouts;
     private readonly Func<DisplaySnapshot, ImmutableArray<WindowConstraints>> _constraints;
     private readonly IArrangementEngine _engine;
     private readonly ISettingsStore _store;
@@ -35,7 +37,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private readonly IDisposable _engineSubscription;
     private readonly IDisposable _shellSubscription;
     private readonly Dictionary<string, DisplayId> _sessionSelections = new(StringComparer.Ordinal);
-    private LayoutRequest? _request;
+    private ArrangementIntent? _request;
     private string? _displayReadIssue;
     private long _displayAvailabilityVersion;
     private bool _starting;
@@ -64,7 +66,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _shellActive;
 
     public WorkflowViewModel(AppSettingsV2 initial, WorkflowRecipe recipe, DisplaySnapshot snapshot, IEnumerable<WorkflowPreset> presets,
-        IDisplaySource displays, IMonitorBindingResolver bindings, ILayoutResolver layouts,
+        IDisplaySource displays, IMonitorBindingResolver bindings, ILayoutResolver? layouts,
         Func<DisplaySnapshot, ImmutableArray<WindowConstraints>> constraints, IArrangementEngine engine,
         ISettingsStore store, string storageRoot, IAppShellAdapter shell,
         bool requireExplicitAssignment = false)
@@ -159,7 +161,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     partial void OnSelectedBindingChanged(string? value) => AssignDisplayCommand.NotifyCanExecuteChanged();
     partial void OnSelectedDisplayChanged(DisplayChoice? value) => AssignDisplayCommand.NotifyCanExecuteChanged();
 
-    private bool CanAssignDisplay() => _displayReadIssue is null && SelectedBinding is not null &&
+    private bool CanAssignDisplay() => !Recipe.MonitorBindings.IsEmpty && _displayReadIssue is null && SelectedBinding is not null &&
         SelectedDisplay is { Display.IsAvailable: true } selected && DisplayChoices.Contains(selected);
 
     [RelayCommand(CanExecute = nameof(CanAssignDisplay))]
@@ -292,6 +294,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var unchanged = ReferenceEquals(draft, Draft);
             if (result.Status == SettingsStatus.Valid)
             {
+                if (_engine is ArrangementEngine engine)
+                    engine.ApplyReset(SessionReset.AfterCommit(current.Settings ?? AppSettingsV2.Default, settings));
                 _savedPreferences = settings.Preferences;
                 if (unchanged)
                     Draft = settings;
@@ -343,7 +347,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var operation = _engine.StartAsync(new(mode, _request.ExplicitIntent()), _lifetime.Token);
+            var operation = _engine.StartAsync(new(mode, _request), _lifetime.Token);
             UpdateActions();
             var outcome = await operation;
             if (!_disposed && outcome.DisplayReadFailed && _displayAvailabilityVersion == availabilityVersion)
@@ -508,6 +512,19 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             ClearPreview(issue);
             return;
         }
+        if (_layouts is null && Recipe.MonitorBindings.IsEmpty)
+        {
+            var saved = Draft.Monitors;
+            var resolver = new WindowsMonitorBindingResolver();
+            var evidence = saved is { } records
+                ? resolver.ResolveSaved([.. records.Select(m => m.Binding)], Snapshot) : [];
+            _request = new MonitorIntent(saved);
+            Preview = LayoutProjection.Resolve(MonitorSelection.Select(Snapshot, saved, evidence));
+            PreviewSummary = string.Join(Environment.NewLine, Preview.Findings.Select(f => f.Reason)
+                .Concat(Preview.Targets.Select(t => $"{DisplayLabel(t.Display)}  {DescribeBounds(t.Bounds)}")));
+            UpdateActions();
+            return;
+        }
         var usedBindings = Recipe.MonitorBindings.Where(binding => BindingChoices.Contains(binding.Id)).ToImmutableArray();
         var unconfirmed = usedBindings.Where(binding => !_sessionSelections.ContainsKey(binding.Id)).ToImmutableArray();
         var matches = (_requireExplicitAssignment
@@ -525,8 +542,27 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         var constraints = _constraints(Snapshot).Where(constraint =>
             constraint.Revision == Snapshot.Revision && Snapshot.Displays.Any(display =>
                 display.Id == constraint.Display && display.Space == constraint.Space)).ToImmutableArray();
-        _request = new(Recipe.Layout, Snapshot, matches, constraints);
-        var result = _layouts.Resolve(_request);
+        LayoutResolution result;
+        if (_layouts is not null)
+        {
+            var request = new LayoutRequest(Recipe.Layout, Snapshot, matches, constraints);
+            _request = request.ExplicitIntent();
+            result = _layouts.Resolve(request);
+        }
+        else
+        {
+            var preset = Recipe.Layout.PresetId == "fixture-full" ? MonitorPreset.Full : MonitorPreset.HalvesLeftRight;
+            ImmutableArray<MonitorSettings> monitors = [.. matches.Where(m => m.ResolvedDisplay is not null).Select(m =>
+            {
+                var display = Snapshot.RequireDisplay(m.ResolvedDisplay!);
+                var size = LayoutProjection.Size(preset, (int)display.WorkArea.Width, (int)display.WorkArea.Height);
+                return new MonitorSettings(new(m.BindingId, display.Bounds), true, preset,
+                    Recipe.Layout.PresetId == "fixture-halves" ? 1200 : size.Width, size.Height);
+            })];
+            _request = new MonitorIntent(monitors);
+            result = LayoutProjection.Resolve(MonitorSelection.Select(Snapshot, monitors,
+                [.. matches.Where(m => m.ResolvedDisplay is not null)]));
+        }
         if (result.SnapshotRevision != Snapshot.Revision || result.Targets.Any(target => !target.IsCurrent(Snapshot)))
         {
             ClearPreview("Display topology changed. Refresh the preview.");
@@ -557,8 +593,6 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         if (unresolved)
             _request = null;
         var status = unresolved ? "Review display assignments." : $"Fit: {DescribeFit(result.Status)}.";
-        if (_requireExplicitAssignment && !unresolved)
-            status += " Current window sizes are checked when arranging; windows are not resized.";
         PreviewSummary = string.Join(Environment.NewLine, new[] { status }.Concat(findings).Concat(assignments).Concat(topology));
         UpdateActions();
     }

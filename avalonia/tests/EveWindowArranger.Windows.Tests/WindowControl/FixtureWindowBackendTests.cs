@@ -88,31 +88,38 @@ public sealed class FixtureWindowBackendTests
     {
         var api = new FixtureApi(First);
         using var backend = Open(api, First);
-        foreach (var policy in new[] { SizingPolicy.Resizable, SizingPolicy.MoveOnly })
-        {
-            var target = new ResolvedTarget(Target.PositionId, Display, Target.Bounds, Minimum, true, Target.Slot, policy);
-            Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Context, target, Token)).Status);
-        }
+        Assert.IsAssignableFrom<IBatchWindowBackend>(backend);
+        var target = new ResolvedTarget(Target.PositionId, Display, Target.Bounds, Minimum, true, Target.Slot,
+            SizingPolicy.Resizable);
+        Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, Context, target, Token)).Status);
         Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, UnavailableContext(), Target, Token)).Status);
         Assert.Empty(api.Effects);
     }
 
     [Fact]
-    public async Task R2_08_EveMoveOnlyRejectsUnsupportedEffectsAndInvalidContextsBeforeNativeAccess()
+    public async Task R2_08_WindowsBackendRejectsInvalidContextsBeforeNativeAccess()
     {
-        using var backend = new EveMoveOnlyBackend();
-        Assert.IsNotAssignableFrom<IBatchWindowBackend>(backend);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.RestoreAsync(First.Token, Context, Token)).Status);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.ActivateAsync(First.Token, Context, Token)).Status);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.MoveAsync(First.Token, Context, Target, Token)).Status);
-        Assert.Equal(OperationStatus.Unavailable, (await backend.GetConstraintsAsync(First.Token, Context, Token)).Status);
+        IWindowBackend backend = new WindowsWindowBackend();
+        var batch = Assert.IsAssignableFrom<IBatchWindowBackend>(backend);
+        var resizable = new ResolvedTarget(Target.PositionId, Display, Target.Bounds, Minimum, true, Target.Slot,
+            SizingPolicy.Resizable);
         var points = new DesktopRect(0, 0, 800, 600, CoordinateSpace.MacDesktopPoints);
         var mac = new DisplaySnapshot(1, [new(Display, new(), points, points, new(1600, 1200), 2, true)]);
         foreach (var context in new WindowOperationContext[] { new(new(1, []), Display), UnavailableContext(), new(mac, Display) })
         {
             Assert.Equal(OperationStatus.Stale, (await backend.ObserveAsync(First.Token, context, Token)).Status);
+            Assert.Equal(OperationStatus.Stale, (await backend.MoveAsync(First.Token, context, resizable, Token)).Status);
+        }
+        foreach (var capture in new[] { new DisplaySnapshot(1, []), UnavailableContext().Snapshot, mac })
+        {
             Assert.Equal(OperationStatus.Stale,
-                (await backend.MoveUnchangedAsync(First.Token, context, Target, Target.Bounds, Token)).Status);
+                (await batch.ResizeWithoutActivationOrReorderAsync(capture, First.Token, resizable, Token)).Status);
+            Assert.Equal(OperationStatus.Stale,
+                (await batch.CorrectPositionAsync(capture, First.Token, resizable, Target.Bounds, Token)).Status);
+            Assert.Equal(OperationStatus.Stale,
+                (await batch.RestackWithinBandsAsync(capture, [new(First.Token, WindowBand.Normal)], Token)).Status);
+            Assert.Equal(OperationStatus.Stale,
+                (await batch.ObserveStackAsync(capture, [First.Token], Token)).Status);
         }
     }
 
@@ -208,6 +215,117 @@ public sealed class FixtureWindowBackendTests
         Assert.Empty(api.Effects);
     }
 
+    [Fact]
+    public async Task BatchPlacementConvertsTheVisibleFloorAndCorrectsOnlyAnUnchangedFrame()
+    {
+        var api = new FixtureApi(First);
+        using var backend = Open(api, First);
+        var target = new ResolvedTarget("floor", Display, Rect(-1600, 0, 640, 480), Minimum, true,
+            Target.Slot, SizingPolicy.Resizable);
+        var resize = await backend.ResizeWithoutActivationOrReorderAsync(Context.Snapshot, First.Token, target, Token);
+        Assert.Equal(OperationStatus.Succeeded, resize.Status);
+        Assert.Equal(Rect(-1608, -3, 656, 490), api.LastOuter);
+        var source = Rect(-1200, 40, 640, 480);
+        api.Windows[First] = api.Windows[First] with { VisibleBounds = source, OuterBounds = Rect(-1208, 37, 656, 490) };
+        Assert.Equal(OperationStatus.Released, (await backend.CorrectPositionAsync(Context.Snapshot,
+            First.Token, target, target.Bounds, Token)).Status);
+        Assert.Equal(OperationStatus.Succeeded, (await backend.CorrectPositionAsync(Context.Snapshot,
+            First.Token, target, source, Token)).Status);
+        api.Notify(First, WindowEventKind.ManuallyAdjusted);
+        Assert.Equal(OperationStatus.Released, (await backend.CorrectPositionAsync(Context.Snapshot,
+            First.Token, target, source, Token)).Status);
+        Assert.Equal(new[] { "position", "correct" }, api.Effects);
+    }
+
+    [Fact]
+    public async Task RestackObservesNativeOrderAndRetainsTheTopmostBand()
+    {
+        var api = new FixtureApi(First, Second);
+        using var backend = Open(api, First, Second);
+        api.Windows[First] = api.Windows[First] with { Topmost = true };
+        ImmutableArray<StackEntry> order = [new(Second.Token, WindowBand.Normal), new(First.Token, WindowBand.Topmost)];
+        var result = await backend.RestackWithinBandsAsync(Context.Snapshot, order, Token);
+        Assert.Equal(OperationStatus.Succeeded, result.Status);
+        Assert.Equal(order.ToArray(), result.Value!.BottomToTop.ToArray());
+        Assert.Null(result.Value.Foreground);
+        Assert.Empty(api.Effects);
+        api.Windows[First] = api.Windows[First] with { Topmost = false };
+        order = [new(First.Token, WindowBand.Normal), new(Second.Token, WindowBand.Normal)];
+        api.Notify(Second, WindowEventKind.ManuallyAdjusted);
+        Assert.Equal(OperationStatus.Failed, (await backend.RestackWithinBandsAsync(Context.Snapshot, order, Token)).Status);
+        Assert.Empty(api.Effects);
+    }
+
+    [Fact]
+    public async Task ReversedFiveAndSixMovesOnlyFiveBehindSix()
+    {
+        ImmutableArray<StackEntry> order = [.. Enumerable.Range(1, 7)
+            .Select(i => new StackEntry(new(i.ToString()), WindowBand.Normal))];
+        var actual = order.ToList();
+        (actual[4], actual[5]) = (actual[5], actual[4]);
+        StackEntry? pending = null, reference = null;
+        var posted = new List<string>();
+        var reads = 0;
+        var result = await WindowStack.ApplyAsync(order, Observe, (entry, higher) =>
+        {
+            Assert.Null(pending);
+            pending = entry;
+            reference = higher;
+            posted.Add($"{entry.Identity.Token} behind {higher.Identity.Token}");
+            reads = 0;
+            return true;
+        }, Token);
+        Assert.Equal(OperationStatus.Succeeded, result.Status);
+        Assert.Equal(new[] { "5 behind 6" }, posted);
+        Assert.Equal(order.ToArray(), actual);
+
+        Task<OperationResult<StackObservation>> Observe()
+        {
+            if (pending is not null && ++reads == 2)
+            {
+                actual.Remove(pending);
+                actual.Insert(actual.IndexOf(reference!), pending);
+                pending = null;
+            }
+            return Task.FromResult(new OperationResult<StackObservation>(OperationStatus.Succeeded,
+                EvidenceKind.Simulated, new([.. actual], null)));
+        }
+    }
+
+    [Fact]
+    public async Task ReordersEachBandWithoutUsingACrossBandReference()
+    {
+        ImmutableArray<StackEntry> desired = [.. Enumerable.Range(1, 6)
+            .Select(i => new StackEntry(new(i.ToString()), i <= 3 ? WindowBand.Normal : WindowBand.Topmost))];
+        var stack = desired.OrderBy(e => e.Band).ThenByDescending(e => e.Identity.Token).ToList();
+        var result = await WindowStack.ApplyAsync(desired,
+            () => Task.FromResult(new OperationResult<StackObservation>(OperationStatus.Succeeded,
+                EvidenceKind.Simulated, new([.. stack], null))),
+            (lower, higher) =>
+            {
+                Assert.Equal(higher.Band, lower.Band);
+                stack.Remove(lower);
+                stack.Insert(stack.IndexOf(higher), lower);
+                return true;
+            }, Token);
+        Assert.Equal(OperationStatus.Succeeded, result.Status);
+        Assert.Equal(desired.ToArray(), stack);
+    }
+
+    [Fact]
+    public async Task CancellationDuringQueuedRestackStopsTheNextRequest()
+    {
+        using var stop = new CancellationTokenSource();
+        ImmutableArray<StackEntry> order = [new(new("1"), WindowBand.Normal),
+            new(new("2"), WindowBand.Normal), new(new("3"), WindowBand.Normal)];
+        var posts = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WindowStack.ApplyAsync(order,
+            () => Task.FromResult(new OperationResult<StackObservation>(OperationStatus.Succeeded,
+                EvidenceKind.Simulated, new([.. order.Reverse()], null))),
+            (_, _) => { posts++; stop.Cancel(); return true; }, stop.Token));
+        Assert.Equal(1, posts);
+    }
+
     private static FixtureWindowBackend Open(FixtureApi api, params FixtureWindowKey[] keys) =>
         new(api, Run, keys, "fixture.exe", "Fixture", @"C:\Fixture\fixture.exe");
 
@@ -244,6 +362,22 @@ public sealed class FixtureWindowBackendTests
         {
             Effects.Add("position");
             LastOuter = outerBounds;
+            return true;
+        }
+
+        public bool Correct(FixtureWindowKey key, DesktopRect outerBounds)
+        {
+            Effects.Add("correct");
+            LastOuter = outerBounds;
+            return true;
+        }
+
+        public bool PlaceBehind(FixtureWindowKey key, FixtureWindowKey higher, bool topmost, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Effects.Add(topmost ? "topmost" : "normal");
+            Stack = Stack.Remove(key);
+            Stack = Stack.Insert(Stack.IndexOf(higher) + 1, key);
             return true;
         }
 

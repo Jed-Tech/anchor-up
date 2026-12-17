@@ -19,11 +19,13 @@ public interface IFixtureWindowApi
     ImmutableArray<FixtureWindowKey> ReadStack();
     bool RestoreWithoutActivation(FixtureWindowKey key);
     bool PositionWithoutActivation(FixtureWindowKey key, DesktopRect outerBounds);
+    bool Correct(FixtureWindowKey key, DesktopRect outerBounds) => false;
+    bool PlaceBehind(FixtureWindowKey key, FixtureWindowKey higher, bool topmost, CancellationToken token) => false;
     bool ActivateAndRaise(FixtureWindowKey key, bool preserveTopmost);
     IDisposable Subscribe(Action<FixtureWindowKey, WindowEventKind> onEvent);
 }
 
-public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
+public sealed class FixtureWindowBackend : IWindowBackend, IBatchWindowBackend, IDisposable
 {
     private const uint Resizable = 0x40000;
     private const uint ToolWindow = 0x80;
@@ -33,6 +35,7 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
     private readonly string _executable;
     private readonly string _className;
     private readonly string? _path;
+    private readonly ConcurrentDictionary<FixtureWindowKey, byte> _released = new();
     private readonly ConcurrentDictionary<FixtureWindowKey, byte> _closed = new();
     private event Action<WindowEvent>? Changed;
     private readonly IDisposable _nativeEvents;
@@ -56,6 +59,7 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        _released.Clear();
         var windows = ImmutableArray.CreateBuilder<WindowDescriptor>();
         foreach (var key in _allowed.Values)
         {
@@ -81,6 +85,8 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
         CancellationToken cancellationToken) =>
         WithCurrentAsync(identity, context, cancellationToken, (window, _) =>
         {
+            if (_released.ContainsKey(window.Key))
+                return Result<WindowObservation>(OperationStatus.Released, null, "Manual adjustment.");
             if (IsNormal(window.State))
                 return Observe(window, context);
             return _api.RestoreWithoutActivation(window.Key)
@@ -109,11 +115,83 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
         });
     }
 
+    public Task<OperationResult<WindowObservation>> ResizeWithoutActivationOrReorderAsync(DisplaySnapshot capture,
+        WindowIdentity identity, ResolvedTarget target, CancellationToken token) =>
+        Position(capture, identity, target, null, token);
+
+    public Task<OperationResult<WindowObservation>> CorrectPositionAsync(DisplaySnapshot capture, WindowIdentity identity,
+        ResolvedTarget destination, DesktopRect expectedSource, CancellationToken token) =>
+        Position(capture, identity, destination, expectedSource, token);
+
+    private Task<OperationResult<WindowObservation>> Position(DisplaySnapshot capture, WindowIdentity identity,
+        ResolvedTarget target, DesktopRect? source, CancellationToken token)
+    {
+        var context = new WindowOperationContext(capture, target.Display);
+        return WithCurrentAsync(identity, context, token, (window, _) =>
+        {
+            if (target.Policy != SizingPolicy.Resizable || !target.Fits(capture))
+                return Result<WindowObservation>(OperationStatus.Stale, null, "Invalid placement target.");
+            if (window.Readiness != WindowReadiness.Ready || !IsNormal(window.State) ||
+                window.OuterBounds is not { } outer || window.VisibleBounds is not { } visible ||
+                OuterTarget(outer, visible, target.Bounds) is not { } request)
+                return Result<WindowObservation>(OperationStatus.Failed, null, "Frame unavailable.");
+            if (_released.ContainsKey(window.Key) || source is { } expected && (expected != visible ||
+                expected.Width != target.Bounds.Width || expected.Height != target.Bounds.Height))
+                return Result<WindowObservation>(OperationStatus.Released, null, "Source changed.");
+            token.ThrowIfCancellationRequested();
+            return (source.HasValue ? _api.Correct(window.Key, request) : _api.PositionWithoutActivation(window.Key, request))
+                ? ObserveAfterEffect(window.Key, context)
+                : Result<WindowObservation>(OperationStatus.Failed, null, "Placement denied.");
+        });
+    }
+
+    public Task<OperationResult<StackObservation>> ObserveStackAsync(DisplaySnapshot capture,
+        ImmutableArray<WindowIdentity> identities, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!capture.Displays.Any(d => d.IsAvailable && d.Space == Pixels) || identities.IsDefaultOrEmpty ||
+            identities.Distinct().Count() != identities.Length)
+            return Task.FromResult(Result<StackObservation>(OperationStatus.Stale, null, "Invalid stack context."));
+        var entries = ImmutableArray.CreateBuilder<StackEntry>();
+        WindowIdentity? foreground = null;
+        foreach (var key in _api.ReadStack().Reverse())
+        {
+            if (!identities.Contains(key.Token) || !_allowed.TryGetValue(key.Token, out var known) ||
+                known != key || ReadEligible(key) is not { } window)
+                continue;
+            entries.Add(new(key.Token, window.Topmost ? WindowBand.Topmost : WindowBand.Normal));
+            if (window.State.HasFlag(WindowState.Foreground))
+                foreground = key.Token;
+        }
+        return Task.FromResult(entries.Count == identities.Length
+            ? Result(OperationStatus.Succeeded, new StackObservation(entries.ToImmutable(), foreground))
+            : Result<StackObservation>(OperationStatus.Unavailable, null, "Incomplete stack."));
+    }
+
+    public Task<OperationResult<StackObservation>> RestackWithinBandsAsync(DisplaySnapshot capture,
+        ImmutableArray<StackEntry> order, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!capture.Displays.Any(d => d.IsAvailable && d.Space == Pixels) || order.IsDefaultOrEmpty ||
+            order.DistinctBy(e => e.Identity).Count() != order.Length)
+            return Task.FromResult(Result<StackObservation>(OperationStatus.Stale, null, "Invalid stack context."));
+        ImmutableArray<WindowIdentity> ids = [.. order.Select(e => e.Identity)];
+        return WindowStack.ApplyAsync(order, () => ObserveStackAsync(capture, ids, token), PlaceBehind, token);
+
+        bool PlaceBehind(StackEntry entry, StackEntry higher) =>
+            _allowed.TryGetValue(higher.Identity, out var reference) && ReadEligible(reference) is { } above &&
+            IsNormal(above.State) && !_released.ContainsKey(reference) &&
+            _allowed.TryGetValue(entry.Identity, out var key) && ReadEligible(key) is { } window &&
+            IsNormal(window.State) && window.Topmost == (entry.Band == WindowBand.Topmost) &&
+            !_released.ContainsKey(key) && above.Topmost == window.Topmost &&
+            !token.IsCancellationRequested && _api.PlaceBehind(key, reference, window.Topmost, token);
+    }
+
     public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity, WindowOperationContext context,
         CancellationToken cancellationToken) =>
         WithCurrentAsync(identity, context, cancellationToken, (before, _) =>
         {
-            if (before.Readiness != WindowReadiness.Ready || !IsNormal(before.State) ||
+            if (_released.ContainsKey(before.Key) || before.Readiness != WindowReadiness.Ready || !IsNormal(before.State) ||
                 !_api.ActivateAndRaise(before.Key, before.Topmost))
                 return Result<WindowObservation>(OperationStatus.Failed, null, "Activation request was denied.");
             if (ReadEligible(before.Key) is not { } after)
@@ -149,6 +227,8 @@ public sealed class FixtureWindowBackend : IWindowBackend, IDisposable
     {
         if (!_allowed.TryGetValue(key.Token, out var allowed) || allowed != key)
             return;
+        if (kind == WindowEventKind.ManuallyAdjusted)
+            _released.TryAdd(key, 0);
         if (kind == WindowEventKind.Closed)
             _closed.TryAdd(key, 0);
         if (kind == WindowEventKind.Closed || ReadEligible(key) is not null)

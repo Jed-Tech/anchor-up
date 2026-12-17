@@ -63,12 +63,14 @@ public sealed class NativeFixturePlacementTests
                 display.Id, display.Bounds, display.WorkArea, display.ActivePixels, display.UiScale,
                 HasDevicePath = display.Identity.DevicePath is not null
             }).ToArray();
+            // Only the adaptive scenario requires overlap.
             var display = snapshot.Displays.FirstOrDefault(candidate => candidate.Identity.DevicePath is not null &&
-                candidate.WorkArea.Width >= 1240 && candidate.WorkArea.Height >= 880 &&
-                (!adaptive || candidate.WorkArea.Width < 2400));
+                candidate.IsAvailable && candidate.WorkArea.Width >= 1240 && (!adaptive || candidate.WorkArea.Width < 2400) &&
+                candidate.WorkArea.Height >= 880 &&
+                snapshot.Displays.Count(other => other.Bounds == candidate.Bounds) == 1);
             Assert.SkipUnless(display is not null,
-                adaptive ? "No unambiguous work area with a width from 1240 to 2399 and height of at least 880 was observed."
-                    : "No unambiguous native display surface with a usable 1240 × 880 work area was observed.");
+                adaptive ? "No unambiguous work area 1240 to 2399 pixels wide and at least 880 pixels high."
+                    : "No unambiguous work area of at least 1240 by 880 pixels.");
 
             var launches = new FixtureLaunch[2];
             for (var i = 0; i < launches.Length; i++)
@@ -89,84 +91,185 @@ public sealed class NativeFixturePlacementTests
                     RequireIdleDesktop();
                 }
 
-                if (adaptive)
-                {
-                    await VerifyAdaptiveAsync(source, snapshot, display!, backend, api, observer, GrantForegroundAsync,
-                        evidence, token);
-                    return;
-                }
-
                 var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
                 var discovered = await backend.DiscoverAsync(token);
                 Assert.Equal(EvidenceKind.Native, discovered.Evidence);
                 Assert.True(keys.Select(key => key.Token).ToHashSet().SetEquals(
                     discovered.Value.Select(window => window.Identity)));
-                var work = display!.WorkArea;
-                var minimum = new WindowConstraints(ConstraintState.Known, new(1200, 850, work.Space), display.Id,
-                    work.Space, snapshot.Revision, ConstraintEvidenceSource.Simulated, "Explicit synthetic fixture extent.");
-                var targets = keys.Select((_, i) => new ResolvedTarget($"fixture-{i + 1}", display.Id,
-                    new(work.X + 10 + i * 20, work.Y + 10 + i * 10, 1200, 850, work.Space), minimum, true,
-                    new("fixture-display", i))).ToArray();
-                evidence["Targets"] = targets.Select((target, index) => new { Target = keys[index], target.Bounds }).ToArray();
-                evidence["Before"] = observer.Capture();
-                for (var i = 0; i < keys.Length; i++)
+
+                // One production path: saved monitor intent through the saved-bounds resolver
+                // into the engine. The halves preset takes its width from the saved intent
+                // (the height axis is fixed, so only the 1200 width is exercised here).
+                var resolver = new WindowsMonitorBindingResolver();
+                var binding = new MonitorBinding("fixture-display", display!.Bounds);
+                ImmutableArray<MonitorSettings> saved =
+                    [new(binding, true, MonitorPreset.HalvesLeftRight, 1200, 850, 4)];
+                evidence["Saved"] = saved;
+                var work = display.WorkArea;
+                var expected = new[]
                 {
-                    var move = await backend.MoveAsync(keys[i].Token, new(snapshot, display.Id), targets[i], token);
-                    Assert.True(move.Status == OperationStatus.Succeeded, move.Reason);
-                    var key = keys[i];
-                    var target = targets[i];
-                    evidence[$"Moved{i + 1}"] = await ObserveAsync(observer,
-                        frame => Near(frame.Windows.Single(window => window.Target == key).VisibleBounds, target.Bounds), token);
+                    new DesktopRect(work.X, work.Y, 1200, work.Height, work.Space),
+                    new DesktopRect(work.X + work.Width - 1200, work.Y, 1200, work.Height, work.Space)
+                };
+                evidence["ExpectedFrames"] = expected;
+                var preview = LayoutProjection.Resolve(MonitorSelection.Select(snapshot, saved,
+                    resolver.ResolveSaved(saved.Select(setting => setting.Binding).ToImmutableArray(), snapshot)));
+                evidence["Preview"] = preview;
+                Assert.Equal(LayoutStatus.Ready, preview.Status);
+                Assert.Equal(expected, preview.Targets.Select(target => target.Bounds).ToArray());
+                // Unknown minima stay valid: projection synthesizes unknown constraints and
+                // placement proceeds without any measured fixture minimum.
+                Assert.All(preview.Targets, target =>
+                {
+                    Assert.Equal(ConstraintState.Unknown, target.Constraints.State);
+                    Assert.Null(target.Constraints.Minimum);
+                    Assert.Equal(SizingPolicy.Resizable, target.Policy);
+                    Assert.True(target.PermitsOverlap);
+                });
+
+                var baseline = observer.Capture();
+                evidence["Before"] = baseline;
+                Assert.All(baseline.Windows, fixture => Assert.NotNull(fixture.VisibleBounds));
+
+                async Task VerifyBlockedAsync(string name, ImmutableArray<MonitorSettings> caseSaved,
+                    SelectionStatus expectedSelection, LayoutStatus expectedLayout, FitFindingKind expectedKind)
+                {
+                    var caseSelection = MonitorSelection.Select(snapshot, caseSaved,
+                        resolver.ResolveSaved(caseSaved.Select(setting => setting.Binding).ToImmutableArray(), snapshot));
+                    Assert.Equal(expectedSelection, caseSelection.Status);
+                    var casePreview = LayoutProjection.Resolve(caseSelection);
+                    Assert.Equal(expectedLayout, casePreview.Status);
+                    Assert.Empty(casePreview.Targets);
+                    Assert.Contains(casePreview.Findings, finding => finding.Kind == expectedKind);
+                    using var blockedEngine = new ArrangementEngine(source, backend, resolver.ResolveSaved);
+                    var beforeCase = observer.Capture();
+                    var outcome = await blockedEngine.StartAsync(new(ArrangeMode.All, new MonitorIntent(caseSaved)), token);
+                    var afterCase = observer.Capture();
+                    var events = observer.ReadEvents()
+                        .Where(change => change.Sequence > beforeCase.Sequence).ToArray();
+                    evidence[name] = new
+                    {
+                        Before = beforeCase, After = afterCase, Events = events, Preview = casePreview, Outcome = outcome
+                    };
+                    Assert.Equal(BatchStatus.Failed, outcome.Status);
+                    Assert.Empty(outcome.Windows);
+                    Assert.Empty(blockedEngine.ReadState().Assignments);
+                    Assert.Equal(beforeCase.Windows.Select(window => window.VisibleBounds).ToArray(),
+                        afterCase.Windows.Select(window => window.VisibleBounds).ToArray());
+                    Assert.DoesNotContain(events, change => change.Kind is FixtureDesktopEventKind.LocationChanged or
+                        FixtureDesktopEventKind.Foreground);
                 }
 
-                var beforeCancel = observer.Capture();
-                evidence["BeforeCancel"] = beforeCancel;
-                var cancelled = await CancelPendingAsync(source, backend, snapshot, minimum, targets.Reverse().ToImmutableArray(), token);
-                evidence["Cancellation"] = cancelled;
-                Assert.Equal(BatchStatus.Cancelled, cancelled.Status);
-                Assert.Equal(keys.Length, cancelled.Counts.Cancelled);
-                Assert.Equal(1, cancelled.Windows.Single(window => window.Identity == keys[0].Token).Attempts);
-                Assert.Equal(0, cancelled.Windows.Single(window => window.Identity == keys[1].Token).Attempts);
-                // Windows may finish the first request after cancellation. The second fixture must stay put.
-                var afterCancel = await ObserveAsync(observer,
-                    frame => Near(frame.Windows.Single(window => window.Target == keys[0]).VisibleBounds, targets[1].Bounds), token);
-                evidence["AfterCancel"] = afterCancel;
-                Assert.Equal(beforeCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds,
-                    afterCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds);
+                var missingBounds = new DesktopRect(display.Bounds.X + display.Bounds.Width + 100000,
+                    display.Bounds.Y, display.Bounds.Width, display.Bounds.Height, display.Bounds.Space);
+                await VerifyBlockedAsync("MissingBinding",
+                    [new(new MonitorBinding("missing-display", missingBounds), true,
+                        MonitorPreset.HalvesLeftRight, 1200, 850, 4)],
+                    SelectionStatus.NoneConnected, LayoutStatus.NeedsInformation, FitFindingKind.NoneConnected);
+                await VerifyBlockedAsync("InvalidSize",
+                    [new(binding, true, MonitorPreset.HalvesLeftRight, 0, 850, 4)],
+                    SelectionStatus.Invalid, LayoutStatus.Invalid, FitFindingKind.CannotFit);
 
                 await GrantForegroundAsync();
 
-                var context = new WindowOperationContext(snapshot, display.Id);
-                for (var i = 0; i < keys.Length; i++)
+                // Cancellation: the engine calls the batch resize functions in assignment
+                // order before awaiting them together, so cancelling the command token as
+                // soon as the first resize is accepted must stop every later effect while
+                // the already-accepted first request is allowed to finish.
+                var beforeCancel = observer.Capture();
+                evidence["BeforeCancel"] = beforeCancel;
+                using var cancelSource = CancellationTokenSource.CreateLinkedTokenSource(token);
+                var cancelWrapper = new ControlledFixtureBackend(backend);
+                using var cancelEngine = new ArrangementEngine(source, cancelWrapper, resolver.ResolveSaved);
+                cancelWrapper.OnFirstAcceptedResize = () => cancelSource.Cancel();
+                var cancelled = await cancelEngine.StartAsync(new(ArrangeMode.All, new MonitorIntent(saved)),
+                    cancelSource.Token);
+                evidence["Cancellation"] = cancelled;
+                Assert.Equal(BatchStatus.Cancelled, cancelled.Status);
+                var firstCancelled = cancelled.Windows.Single(window => window.Identity == keys[0].Token);
+                var secondCancelled = cancelled.Windows.Single(window => window.Identity == keys[1].Token);
+                Assert.True(firstCancelled.Attempts >= 1, firstCancelled.Reason);
+                Assert.Equal(0, secondCancelled.Attempts);
+                Assert.Equal(OperationStatus.Cancelled, secondCancelled.Status);
+                // Windows may finish the first request after cancellation. The second fixture must stay put.
+                var afterCancel = await ObserveAsync(observer,
+                    frame => Near(frame.Windows.Single(window => window.Target == keys[0]).VisibleBounds, expected[0]), token);
+                evidence["AfterCancel"] = afterCancel;
+                var cancelEvents = observer.ReadEvents()
+                    .Where(change => change.Sequence > beforeCancel.Sequence).ToArray();
+                evidence["CancelEvents"] = cancelEvents;
+                Assert.Equal(beforeCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds,
+                    afterCancel.Windows.Single(window => window.Target == keys[1]).VisibleBounds);
+                Assert.DoesNotContain(cancelEvents, change => change.Target == keys[1] &&
+                    change.Kind is FixtureDesktopEventKind.LocationChanged or FixtureDesktopEventKind.Foreground);
+
+                // Manual release: injecting a manually-adjusted event after the first accepted
+                // resize releases the second fixture before its own resize is dispatched.
+                var beforeManual = observer.Capture();
+                evidence["BeforeManualRelease"] = beforeManual;
+                var manualWrapper = new ControlledFixtureBackend(backend);
+                using var manualEngine = new ArrangementEngine(source, manualWrapper, resolver.ResolveSaved);
+                manualWrapper.OnFirstAcceptedResize = () =>
+                    manualWrapper.Raise(new WindowEvent(keys[1].Token, WindowEventKind.ManuallyAdjusted));
+                var manual = await manualEngine.StartAsync(new(ArrangeMode.All, new MonitorIntent(saved)), token);
+                evidence["ManualRelease"] = manual;
+                var released = manual.Windows.Single(window => window.Identity == keys[1].Token);
+                Assert.Equal(OperationStatus.Released, released.Status);
+                Assert.Equal(0, released.Attempts);
+                Assert.Equal(1, manual.Counts.Released);
+                var afterManual = observer.Capture();
+                evidence["AfterManualRelease"] = afterManual;
+                var manualEvents = observer.ReadEvents()
+                    .Where(change => change.Sequence > beforeManual.Sequence).ToArray();
+                evidence["ManualReleaseEvents"] = manualEvents;
+                Assert.Equal(beforeManual.Windows.Single(window => window.Target == keys[1]).VisibleBounds,
+                    afterManual.Windows.Single(window => window.Target == keys[1]).VisibleBounds);
+                Assert.DoesNotContain(manualEvents, change => change.Target == keys[1] &&
+                    change.Kind is FixtureDesktopEventKind.LocationChanged or FixtureDesktopEventKind.Foreground);
+
+                var beforePlacement = observer.Capture();
+                using var engine = new ArrangementEngine(source, backend, resolver.ResolveSaved);
+                var placement = await engine.StartAsync(new(ArrangeMode.All, new MonitorIntent(saved)), token);
+                var observed = observer.Capture();
+                evidence["Placement"] = placement;
+                evidence["ObservedFrames"] = observed;
+                var actual = keys.Select(key => observed.Windows.Single(window => window.Target == key)).ToArray();
+                for (var index = 0; index < actual.Length; index++)
                 {
-                    var key = keys[i];
-                    var activation = await backend.ActivateAsync(key.Token, context, token);
-                    var attempts = new List<OperationResult<WindowObservation>> { activation };
-                    for (var retry = 0; retry < 3 && activation.Status == OperationStatus.Failed; retry++)
-                    {
-                        await Task.Delay(350, token);
-                        activation = await backend.ActivateAsync(key.Token, context, token);
-                        attempts.Add(activation);
-                    }
-                    evidence[$"Activation{i + 1}"] = attempts;
-                    var sample = observer.Capture();
-                    evidence[$"Stack{i + 1}"] = sample;
-                    Assert.SkipWhen(activation.Reason == "Activation request was denied." &&
-                        sample.Windows.Single(window => window.Target == key).Foreground != true,
-                        "Windows did not grant foreground activation to this controller invocation. See fixture evidence.");
-                    Assert.True(activation.Status == OperationStatus.Succeeded, activation.Reason);
-                    var active = sample.Windows.Single(window => window.Target == key);
-                    Assert.True(active.Foreground);
-                    Assert.NotNull(active.StackPosition);
-                    Assert.All(sample.Windows.Where(window => window.Target != key),
-                        window => Assert.True(window.StackPosition > active.StackPosition));
+                    Assert.True(Near(actual[index].VisibleBounds, expected[index]),
+                        $"Fixture {index + 1} missed its halves target.");
+                    Assert.True(work.Contains(actual[index].VisibleBounds!.Value));
+                    var placed = placement.Windows.Single(window => window.Identity == keys[index].Token);
+                    Assert.True(placed.Intended is { } intended && intended == expected[index], placed.Reason);
+                    Assert.True(Near(placed.Observed, expected[index]), placed.Reason);
                 }
-                await ObserveAsync(observer, _ =>
-                    observer.ReadEvents().Count(change => change.Kind == FixtureDesktopEventKind.Foreground) >= 2, token);
-                var activationOrder = observer.ReadEvents().Where(change => change.Kind == FixtureDesktopEventKind.Foreground)
+                var first = actual[0].VisibleBounds!.Value;
+                var second = actual[1].VisibleBounds!.Value;
+                var overlap = Math.Min(first.X + first.Width, second.X + second.Width) - Math.Max(first.X, second.X);
+                evidence["MeasuredOverlapPixels"] = overlap;
+                Assert.InRange(Math.Abs(overlap - (2400 - work.Width)), 0, 4);
+                if (adaptive)
+                    Assert.True(overlap > 0);
+                Assert.SkipWhen(placement.Windows.Any(window => window.Reason == "Activation request was denied."),
+                    "Windows did not grant the final-client activation in the fixture batch. See fixture evidence.");
+                Assert.Equal(EvidenceKind.Native, placement.Evidence);
+                Assert.Equal(BatchStatus.Completed, placement.Status);
+                Assert.Equal(2, placement.Counts.Completed);
+                var final = await ObserveAsync(observer,
+                    frame => frame.Windows.Single(window => window.Target == keys[1]).Foreground == true, token);
+                evidence["FinalFrame"] = final;
+                var finalFirst = final.Windows.Single(window => window.Target == keys[0]);
+                var finalSecond = final.Windows.Single(window => window.Target == keys[1]);
+                Assert.True(finalSecond.Foreground);
+                Assert.NotNull(finalFirst.StackPosition);
+                Assert.NotNull(finalSecond.StackPosition);
+                Assert.True(finalSecond.StackPosition < finalFirst.StackPosition);
+                var activationOrder = observer.ReadEvents()
+                    .Where(change => change.Sequence > beforePlacement.Sequence &&
+                        change.Kind == FixtureDesktopEventKind.Foreground)
                     .Select(change => change.Target).Distinct().ToArray();
                 evidence["ActivationOrder"] = activationOrder;
-                Assert.Equal(keys, activationOrder);
+                Assert.Equal(new[] { keys[1] }, activationOrder);
             }
             finally
             {
@@ -195,100 +298,6 @@ public sealed class NativeFixturePlacementTests
         }
     }
 
-    private static async Task VerifyAdaptiveAsync(IDisplaySource source, DisplaySnapshot snapshot, DisplayDescriptor display,
-        FixtureWindowBackend backend, RunScopedFixtureApi api, FixtureMeasurementObserver observer,
-        Func<Task> grantForeground, Dictionary<string, object?> evidence, CancellationToken token)
-    {
-        const double fixtureWidth = 1200;
-        const double fixtureHeight = 850;
-        const string bindingId = "fixture-display";
-        var work = display.WorkArea;
-        var requirement = new WindowConstraints(ConstraintState.Known, new(fixtureWidth, fixtureHeight, work.Space),
-            display.Id, work.Space, snapshot.Revision, ConstraintEvidenceSource.Measured,
-            "Conservative achievable visible size recorded for these synthetic fixtures.");
-        var selected = new MonitorMatchResult(bindingId, MonitorMatchStatus.Resolved, [display.Id]);
-        var missing = new MonitorMatchResult(bindingId, MonitorMatchStatus.Missing, []);
-        var positions = ImmutableArray.Create(
-            new LayoutPosition("left", bindingId, new(0, 0, 0.5, 1)),
-            new LayoutPosition("right", bindingId, new(0.5, 0, 0.5, 1)));
-        LayoutRequest Request(OverlapPolicy policy, MonitorMatchResult binding,
-            ImmutableArray<WindowConstraints> sizing) => new(
-                new LayoutDefinition("fixture-halves", ImmutableDictionary<string, double>.Empty, positions,
-                    OverflowPolicy.ReportCapacity, policy), snapshot, [binding], sizing);
-
-        var resolver = new AdaptiveLayoutResolver();
-        using var engine = new ArrangementEngine(source, backend, resolver);
-        var blockedCases = new[]
-        {
-            (Name: "DisallowedOverlap", Input: Request(OverlapPolicy.Disallow, selected, [requirement]),
-                Status: LayoutStatus.Invalid, Finding: FitFindingKind.Overlap),
-            (Name: "UnknownSize", Input: Request(OverlapPolicy.Allow, selected, []),
-                Status: LayoutStatus.NeedsInformation, Finding: FitFindingKind.UnknownConstraint),
-            (Name: "MissingBinding", Input: Request(OverlapPolicy.Allow, missing, [requirement]),
-                Status: LayoutStatus.NeedsInformation, Finding: FitFindingKind.MissingMonitor)
-        };
-        var baseline = observer.Capture();
-        Assert.All(baseline.Windows, fixture => Assert.NotNull(fixture.VisibleBounds));
-        foreach (var blocked in blockedCases)
-        {
-            var preview = resolver.Resolve(blocked.Input);
-            Assert.Equal(blocked.Status, preview.Status);
-            Assert.Contains(preview.Findings, finding => finding.Kind == blocked.Finding);
-            var expectedNoEffectAfter = observer.Capture();
-            var result = await engine.StartAsync(new(ArrangeMode.All, blocked.Input.ExplicitIntent()), token);
-            var unchanged = observer.Capture();
-            var events = observer.ReadEvents().Where(change => change.Sequence > expectedNoEffectAfter.Sequence).ToArray();
-            evidence[blocked.Name] = new { Before = expectedNoEffectAfter, After = unchanged, Events = events, Preview = preview, Outcome = result };
-            Assert.Equal(BatchStatus.Failed, result.Status);
-            Assert.Empty(result.Windows);
-            Assert.Empty(engine.ReadState().Assignments);
-            Assert.Equal(baseline.Windows.Select(window => window.VisibleBounds).ToArray(),
-                unchanged.Windows.Select(window => window.VisibleBounds).ToArray());
-            Assert.DoesNotContain(events, change => change.Kind is FixtureDesktopEventKind.LocationChanged or
-                FixtureDesktopEventKind.Foreground);
-        }
-
-        // The anchored half targets are calculated from the observed work area and the independent fixture bound.
-        var expected = new[]
-        {
-            new DesktopRect(work.X, work.Y, fixtureWidth, work.Height, work.Space),
-            new DesktopRect(work.X + work.Width - fixtureWidth, work.Y, fixtureWidth, work.Height, work.Space)
-        };
-        var allowed = Request(OverlapPolicy.Allow, selected, [requirement]);
-        var resolution = resolver.Resolve(allowed);
-        evidence["ExpectedFrames"] = expected;
-        evidence["AllowedPreview"] = resolution;
-        Assert.Equal(LayoutStatus.Ready, resolution.Status);
-        Assert.Equal(expected, resolution.Targets.Select(target => target.Bounds).ToArray());
-        Assert.Equal(2, resolution.Findings.Count(finding => finding.Kind == FitFindingKind.Overlap));
-
-        await grantForeground();
-        var placement = await engine.StartAsync(new(ArrangeMode.All, allowed.ExplicitIntent()), token);
-        var keys = api.Keys.OrderBy(key => key.ProcessStarted).ToArray();
-        var observed = observer.Capture();
-        evidence["Placement"] = placement;
-        evidence["ObservedFrames"] = observed;
-        var actual = keys.Select(key => observed.Windows.Single(window => window.Target == key)).ToArray();
-        for (var index = 0; index < actual.Length; index++)
-        {
-            Assert.True(Near(actual[index].VisibleBounds, expected[index]), $"Fixture {index + 1} missed its adaptive target.");
-            Assert.True(work.Contains(actual[index].VisibleBounds!.Value));
-        }
-        var first = actual[0].VisibleBounds!.Value;
-        var second = actual[1].VisibleBounds!.Value;
-        var overlap = Math.Min(first.X + first.Width, second.X + second.Width) - Math.Max(first.X, second.X);
-        evidence["MeasuredOverlapPixels"] = overlap;
-        Assert.True(overlap > 0);
-        Assert.SkipWhen(placement.Windows.Any(window => window.Reason == "Activation request was denied."),
-            "Windows did not grant all foreground transitions in the adaptive fixture batch. See fixture evidence.");
-        Assert.Equal(BatchStatus.Completed, placement.Status);
-        Assert.Equal(2, placement.Counts.Completed);
-        Assert.True(actual[1].Foreground);
-        Assert.NotNull(actual[0].StackPosition);
-        Assert.NotNull(actual[1].StackPosition);
-        Assert.True(actual[1].StackPosition < actual[0].StackPosition);
-    }
-
     private static async Task<(int ProcessId, string Status)> RequestForegroundAsync(string interpreter, string script,
         string root, List<Process> children, TimeSpan wait, CancellationToken token)
     {
@@ -304,7 +313,7 @@ public sealed class NativeFixturePlacementTests
         {
             if (File.Exists(responseFile))
             {
-                var response = await File.ReadAllTextAsync(responseFile, token);
+                var response = await ReadHandshakeAsync(responseFile, token);
                 if (response is "Granted" or "Denied")
                     return (controller.Id, response);
             }
@@ -327,32 +336,21 @@ public sealed class NativeFixturePlacementTests
         for (var i = 0; i < 140 && !process.HasExited; i++)
         {
             if (File.Exists(ready) &&
-                long.TryParse(await File.ReadAllTextAsync(ready, token), out var handle) && handle > 0)
+                long.TryParse(await ReadHandshakeAsync(ready, token), out var handle) && handle > 0)
                 return new(process, number, (nint)handle);
             await Task.Delay(50, token);
         }
         throw new InvalidOperationException($"Fixture {number} did not publish its window handshake.");
     }
 
-    private static async Task<BatchOutcome> CancelPendingAsync(IDisplaySource source, IWindowBackend backend,
-        DisplaySnapshot snapshot, WindowConstraints minimum, ImmutableArray<ResolvedTarget> targets, CancellationToken token)
+    private static async Task<string?> ReadHandshakeAsync(string path, CancellationToken token)
     {
-        const string bindingId = "fixture-display";
-        var definition = new LayoutDefinition("fixture-cancel", ImmutableDictionary<string, double>.Empty,
-            [.. targets.Select(target => new LayoutPosition(target.PositionId, bindingId, new NormalizedRect(0, 0, 1, 1)))],
-            OverflowPolicy.RepeatAndStack, OverlapPolicy.Allow);
-        var request = new LayoutRequest(definition, snapshot,
-            [new MonitorMatchResult(bindingId, MonitorMatchStatus.Resolved, [minimum.Display])], [minimum]);
-        var batchId = Guid.Empty;
-        Task<OperationResult<Guid>>? cancel = null;
-        var intercepted = new CancelAfterMove(backend);
-        using var engine = new ArrangementEngine(source, intercepted, new FixedTargets(targets));
-        intercepted.OnAcceptedMove = () => cancel ??= engine.CancelAsync(batchId, token);
-        using var subscription = engine.Subscribe(progress => batchId = progress.BatchId, _ => { });
-        var result = await engine.StartAsync(new(ArrangeMode.All, request.ExplicitIntent()), token);
-        Assert.NotNull(cancel);
-        Assert.Equal(OperationStatus.Succeeded, (await cancel).Status);
-        return result;
+        try { return await File.ReadAllTextAsync(path, token); }
+        catch (IOException error) when (error.HResult == unchecked((int)0x80070020))
+        {
+            // FileAppend creates the file before closing its writer. Retry on the next bounded poll.
+            return null;
+        }
     }
 
     private static async Task<FixtureMeasurementFrame> ObserveAsync(FixtureMeasurementObserver observer,
@@ -381,9 +379,17 @@ public sealed class NativeFixturePlacementTests
         await process.WaitForExitAsync(timeout.Token);
     }
 
-    private sealed class CancelAfterMove(IWindowBackend backend) : IWindowBackend
+    // Delegates every production effect to the fixture backend while letting the test
+    // react to the first accepted batch resize and inject window events synchronously,
+    // before the engine dispatches the next resize.
+    private sealed class ControlledFixtureBackend(FixtureWindowBackend backend) : IWindowBackend, IBatchWindowBackend
     {
-        internal Action? OnAcceptedMove { get; set; }
+        private readonly object _gate = new();
+        private readonly List<Action<WindowEvent>> _handlers = [];
+        private bool _forwarding;
+        private int _acceptedResizes;
+
+        internal Action? OnFirstAcceptedResize { get; set; }
 
         public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken token) =>
             backend.DiscoverAsync(token);
@@ -393,24 +399,62 @@ public sealed class NativeFixturePlacementTests
             CancellationToken token) => backend.GetConstraintsAsync(id, context, token);
         public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity id, WindowOperationContext context,
             CancellationToken token) => backend.RestoreAsync(id, context, token);
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, WindowOperationContext context, ResolvedTarget target,
+            CancellationToken token) => backend.MoveAsync(id, context, target, token);
         public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity id, WindowOperationContext context,
             CancellationToken token) => backend.ActivateAsync(id, context, token);
-        public IDisposable Subscribe(Action<WindowEvent> onEvent) => backend.Subscribe(onEvent);
 
-        public async Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity id, WindowOperationContext context, ResolvedTarget target,
-            CancellationToken token)
+        public async Task<OperationResult<WindowObservation>> ResizeWithoutActivationOrReorderAsync(DisplaySnapshot capture,
+            WindowIdentity id, ResolvedTarget target, CancellationToken token)
         {
-            var result = await backend.MoveAsync(id, context, target, token);
-            if (result.Status == OperationStatus.Succeeded)
-                OnAcceptedMove?.Invoke();
+            var result = await backend.ResizeWithoutActivationOrReorderAsync(capture, id, target, token);
+            if (result.Status == OperationStatus.Succeeded &&
+                Interlocked.Increment(ref _acceptedResizes) == 1)
+                OnFirstAcceptedResize?.Invoke();
             return result;
         }
-    }
 
-    private sealed class FixedTargets(ImmutableArray<ResolvedTarget> targets) : ILayoutResolver
-    {
-        public LayoutResolution Resolve(LayoutRequest request) => new(LayoutStatus.Ready, request.Displays.Revision,
-            [.. targets.Select((target, index) => new ResolvedTarget(target.PositionId, target.Display, target.Bounds,
-                target.Constraints, target.PermitsOverlap, request.SlotFor(request.Definition.Positions[index])))], []);
+        public Task<OperationResult<WindowObservation>> CorrectPositionAsync(DisplaySnapshot capture, WindowIdentity id,
+            ResolvedTarget destination, DesktopRect expectedSource, CancellationToken token) =>
+            backend.CorrectPositionAsync(capture, id, destination, expectedSource, token);
+        public Task<OperationResult<StackObservation>> RestackWithinBandsAsync(DisplaySnapshot capture,
+            ImmutableArray<StackEntry> bottomToTop, CancellationToken token) =>
+            backend.RestackWithinBandsAsync(capture, bottomToTop, token);
+        public Task<OperationResult<StackObservation>> ObserveStackAsync(DisplaySnapshot capture,
+            ImmutableArray<WindowIdentity> identities, CancellationToken token) =>
+            backend.ObserveStackAsync(capture, identities, token);
+
+        public IDisposable Subscribe(Action<WindowEvent> onEvent)
+        {
+            lock (_gate)
+            {
+                _handlers.Add(onEvent);
+                if (!_forwarding)
+                {
+                    _forwarding = true;
+                    _ = backend.Subscribe(Raise);
+                }
+            }
+            return new Subscription(() =>
+            {
+                lock (_gate)
+                    _handlers.Remove(onEvent);
+            });
+        }
+
+        internal void Raise(WindowEvent change)
+        {
+            Action<WindowEvent>[] handlers;
+            lock (_gate)
+                handlers = [.. _handlers];
+            foreach (var handler in handlers)
+                handler(change);
+        }
+
+        private sealed class Subscription(Action remove) : IDisposable
+        {
+            private Action? _remove = remove;
+            public void Dispose() => Interlocked.Exchange(ref _remove, null)?.Invoke();
+        }
     }
 }

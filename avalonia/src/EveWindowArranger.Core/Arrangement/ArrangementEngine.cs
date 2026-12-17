@@ -1,3 +1,4 @@
+using EveWindowArranger.Core.Layouts;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using EveWindowArranger.Core.Contracts;
@@ -9,9 +10,12 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     private readonly object _gate = new();
     private readonly IDisplaySource _displays;
     private readonly IWindowBackend _windows;
-    private readonly ILayoutResolver _layouts;
+    private readonly Func<ImmutableArray<MonitorBinding>, DisplaySnapshot, ImmutableArray<MonitorMatchResult>> _resolveSaved;
+    private readonly IBatchWindowBackend _batchWindows;
+    private readonly HashSet<string> _localResets = [];
+    private bool _globalReset;
+    private readonly List<SessionReset> _deferredResets = [];
     private readonly TimeProvider _clock;
-    private readonly bool _moveOnly;
     private readonly IDisposable _windowEvents;
     private readonly Dictionary<WindowIdentity, Reservation> _session = [];
     private ActiveBatch? _active;
@@ -20,11 +24,12 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     private event Action<BatchProgress>? Progress;
     private event Action<BatchOutcome>? Outcome;
 
-    public ArrangementEngine(IDisplaySource displays, IWindowBackend windows, ILayoutResolver layouts,
-        TimeProvider? clock = null, bool moveOnly = false)
+    public ArrangementEngine(IDisplaySource displays, IWindowBackend windows,
+        Func<ImmutableArray<MonitorBinding>, DisplaySnapshot, ImmutableArray<MonitorMatchResult>> resolveSaved,
+        TimeProvider? clock = null)
     {
-        (_displays, _windows, _layouts, _clock) = (displays, windows, layouts, clock ?? TimeProvider.System);
-        _moveOnly = moveOnly;
+        (_displays, _windows, _resolveSaved, _clock) = (displays, windows, resolveSaved, clock ?? TimeProvider.System);
+        _batchWindows = windows as IBatchWindowBackend ?? throw new ArgumentException("Batch placement is required.", nameof(windows));
         _windowEvents = windows.Subscribe(OnWindowEvent);
     }
 
@@ -54,22 +59,14 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
         {
             Publish(Progress, batch.Progress());
             reason = await PrepareAsync(batch, request, cancellation.Token).ConfigureAwait(false);
-            if (reason is null)
-            {
-                foreach (var job in batch.Jobs)
-                {
-                    var placement = _moveOnly ? await PlaceMoveOnlyAsync(batch, job).ConfigureAwait(false)
-                        : await PlaceAsync(batch, job).ConfigureAwait(false);
-                    RecordResult(batch, placement);
-                }
-            }
-
+            if (reason is null && !batch.Jobs.IsEmpty)
+                await RunBatchAsync(batch).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             reason = "Arrangement cancelled.";
             foreach (var pending in batch.Jobs.Skip(batch.Results.Count))
-                RecordResult(batch, new(pending.Identity, OperationStatus.Cancelled, pending.Target?.Bounds, null, 0, reason));
+                RecordResult(batch, new(pending.Identity, OperationStatus.Cancelled, pending.Target?.Bounds, null, pending.Attempts, reason));
         }
         finally
         {
@@ -78,6 +75,9 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
                 var status = GetStatus(batch, reason);
                 result = batch.Outcome(status, reason ?? (status == BatchStatus.Cancelled ? "Arrangement cancelled." : null));
                 _active = null;
+                foreach (var reset in _deferredResets)
+                    ApplyReset(reset);
+                _deferredResets.Clear();
             }
             await batch.CancellationCallbacks.ConfigureAwait(false);
         }
@@ -135,26 +135,24 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
             return $"Display information is unavailable. {error.Message}";
         }
         token.ThrowIfCancellationRequested();
-        if (!Enum.IsDefined(request.Mode) || request.Intent is not ExplicitLayoutIntent intent)
-            return "This engine requires an explicit fixture or MoveOnly layout.";
-        if (snapshot.Revision != intent.ExpectedRevision)
-            return "The requested topology revision is stale.";
+        if (!Enum.IsDefined(request.Mode) || request.Intent is not MonitorIntent intent)
+            return "A monitor intent is required.";
 
-        LayoutRequest layout;
+        LayoutResolution resolution;
         try
         {
-            layout = new(intent.Definition, snapshot, intent.Matches, intent.Constraints);
+            if (intent.Monitors is { } saved)
+                MonitorSettings.ValidateCollection(saved);
+            var matches = intent.Monitors is { } monitors
+                ? _resolveSaved([.. monitors.Select(m => m.Binding)], snapshot) : [];
+            resolution = LayoutProjection.Resolve(MonitorSelection.Select(snapshot, intent.Monitors, matches));
         }
         catch (ArgumentException error)
         {
             return error.Message;
         }
-        var resolution = _layouts.Resolve(layout);
         if (resolution.Status != LayoutStatus.Ready)
             return resolution.Findings.FirstOrDefault()?.Reason ?? "The layout has no ready targets.";
-        var policy = _moveOnly ? SizingPolicy.MoveOnly : SizingPolicy.StrictFixture;
-        if (!layout.Accepts(resolution, policy) || resolution.Targets.Any(target => !IsCurrent(target, snapshot)))
-            return "A resolved target is stale, outside its display work area or inconsistent with the requested slots.";
 
         var discovered = await _windows.DiscoverAsync(token).ConfigureAwait(false);
         BatchProgress progress;
@@ -165,10 +163,24 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
             if (discovered.Status != OperationStatus.Succeeded)
                 return discovered.Reason ?? "Window discovery failed.";
 
-            if (request.Mode == ArrangeMode.All)
+            if (request.Mode == ArrangeMode.All || _globalReset)
             {
                 _session.Clear();
                 _nextPosition = 0;
+                _globalReset = false;
+                _localResets.Clear();
+            }
+
+            foreach (var binding in _localResets.ToArray())
+            {
+                var slots = resolution.Targets.Where(t => t.Slot.BindingId == binding).ToArray();
+                if (slots.Length == 0)
+                    continue;
+                var index = 0;
+                foreach (var old in _session.Values.Select(r => r.Assignment)
+                    .Where(a => a.Slot.BindingId == binding).OrderBy(a => a.Sequence).ToArray())
+                    _session[old.Window] = new(old with { Slot = slots[index++ % slots.Length].Slot, Released = false }, null);
+                _localResets.Remove(binding);
             }
 
             var jobs = ImmutableArray.CreateBuilder<Job>();
@@ -185,30 +197,33 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
 
                 var sequence = reservation?.Assignment.Sequence ?? _nextPosition;
                 var target = reservation is null
-                    ? ReserveNext(layout.Definition, resolution.Targets)
+                    ? resolution.Targets[(int)(_nextPosition++ % resolution.Targets.Length)]
                     : resolution.Targets.FirstOrDefault(target => target.Slot == reservation.Assignment.Slot);
                 if (target is not null)
                     _session[window.Identity] = new(new(window.Identity, target.Slot, sequence,
                         target.SnapshotRevision, Released: false), null);
-                jobs.Add(new(window.Identity, target, snapshot, reservation is null
-                    ? "The layout has reached capacity." : "The reserved position is missing. Arrange all to reset assignments."));
+                jobs.Add(new(window.Identity, target, snapshot));
             }
-            batch.Jobs = jobs.ToImmutable();
+            batch.Jobs = [.. jobs.OrderBy(j => _session[j.Identity].Assignment.Sequence)];
             progress = batch.Progress();
         }
         Publish(Progress, progress);
         return null;
     }
 
-    private ResolvedTarget? ReserveNext(LayoutDefinition definition, ImmutableArray<ResolvedTarget> targets)
+    // A committed edit affects only the next admitted command, never an in-flight batch.
+    public void ApplyReset(SessionReset reset)
     {
-        if (_nextPosition >= targets.Length && (_moveOnly || definition.Overflow == OverflowPolicy.ReportCapacity))
-            return null;
-        return targets[(int)(_nextPosition++ % targets.Length)];
+        lock (_gate)
+        {
+            if (_active is not null)
+                _deferredResets.Add(reset);
+            else if (reset.Scope == ResetScope.Global)
+                _globalReset = true;
+            else if (reset.Scope == ResetScope.Local)
+                _localResets.UnionWith(reset.Bindings);
+        }
     }
-
-    private static bool IsCurrent(ResolvedTarget target, DisplaySnapshot snapshot) =>
-        target.Fits(snapshot);
 
     private void RecordResult(ActiveBatch batch, WindowResult result)
     {
@@ -273,7 +288,10 @@ public sealed partial class ArrangementEngine : IArrangementEngine, IDisposable
     }
 
     private sealed record Reservation(SessionAssignment Assignment, OperationStatus? Status);
-    private sealed record Job(WindowIdentity Identity, ResolvedTarget? Target, DisplaySnapshot Snapshot, string UnassignedReason);
+    private sealed record Job(WindowIdentity Identity, ResolvedTarget? Target, DisplaySnapshot Snapshot)
+    {
+        public int Attempts { get; set; }
+    }
 
     private sealed class ActiveBatch(CancellationTokenSource cancellation)
     {

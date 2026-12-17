@@ -2,11 +2,11 @@
 
 ## Summary
 
-Milestone 1 of the [Avalonia roadmap](../../AVALONIA-ROADMAP.md). Builds on archived
-Phase 1 (Foundation), Contract Revision 2, and Phase 2 (Monitor Discovery, merged at
-`2a7eefa`). Delivers the complete **layout projection** and **concurrent Windows
-placement engine** on one clean production path, ready for Milestone 2 to wire into
-the full UI and shell.
+Milestone 1 of the [Avalonia roadmap](../../AVALONIA-ROADMAP.md) is complete.
+The Clients shell uses the same eight-preset projection and concurrent Windows
+placement engine verified in the [execution record](plan.md). M1 builds on
+Foundation, Contract Revision 2 and Monitor Discovery (`2a7eefa`). M2 owns the
+monitor editor, settings workflows and verification across all invocation paths.
 
 ## Problem
 
@@ -45,9 +45,11 @@ the full UI and shell.
   together, observe concurrently, correct position only when a client settles larger,
   stack later-above-earlier within each topmost band, activate only the final assigned
   client, and independently verify final geometry, stack, and foreground.
-- Single production architecture: retire legacy Revision 1 and move-only seams
+- The production engine accepts `MonitorIntent`. M1 retired the legacy resolvers
+  and move-only implementations
   (`AdaptiveLayoutResolver`, `MoveOnlyLayoutResolver`, `MoveOnlyPlacement`,
   `MoveOnlyTarget`, `EveMoveOnlyBackend`, `WindowsPrivateComposition`).
+  The simulated Foundation sample still uses explicit layout requests.
 
 ## Out of Scope
 
@@ -83,15 +85,17 @@ the full UI and shell.
 - Out-of-order completion never alters reservations or final focus. Stable larger
   frames are preserved at their assigned anchor via position-only correction without
   probing or caching minima.
-- All automated Contracts and Windows suites pass on the single production path, and
-  native fixture checks independently verify geometry, stacking, focus, cancellation,
-  manual release, and cleanup.
-- **Performance target (with Jeff's explicit authorization on 7 live EVE clients):**
-  median verified completion time ≤ 2,179.5 ms (50% reduction from the 4,359 ms
-  baseline) across 5 comparable trials starting off target (timed from command receipt
-  to verified final result including corrections, stacking, and focus; record visible
-  placement separately; any incorrect or incomplete trial prevents a pass). Sub-second
-  is a stretch goal.
+- The five automated suites recorded 388 passes, zero failures and two opt-in
+  skips in their final runs. Native fixtures verified geometry, order, focus,
+  cancellation and cleanup. Supervised live checks confirmed manual release
+  and preservation of larger frames at the assigned anchors.
+- **Performance target met.** All five authorized trials started with seven live
+  clients off target and ended with verified geometry, order and foreground.
+  Median time from command receipt through final verification was **274.6 ms**,
+  below the 2,179.5 ms limit and the one-second stretch goal. The historical
+  baseline was 4,359 ms. Median sampled visible placement was 55.5 ms.
+  These results apply to the tested desktop and workload. Any incorrect or
+  incomplete trial invalidates a benchmark pass.
 
 ## Settled Product Decisions
 
@@ -160,6 +164,14 @@ the full UI and shell.
   requests may finish). Initial safeguards: 6 active seconds per client (excluding
   queue time), max 4 move attempts (including corrections), 2 physical px tolerance
   per visible edge, and 100 ms stability.
+- **Relative stacking.** Within each topmost band, work from the highest assigned
+  client down. If a pair is reversed, place the lower client immediately behind
+  its higher neighbor without activation. Observe the pair before continuing.
+  Requests sent to separate GUI threads can complete out of order.
+- **Manual release and foreground.** A user drag releases that client and can
+  revoke Windows foreground permission. Verify the remaining stack even when
+  activation fails. Report denied focus as a failure and leave control with the
+  user. The second foreground grant used during verification was a test control.
 - **3.2 & 3.4 Request floor & larger frames (Q55):** Reject invalid targets before
   applying the fixed 640 × 480 physical visible-frame floor (before outer-frame
   conversion). Never probe, predict, or cache EVE minima. If a client settles at a

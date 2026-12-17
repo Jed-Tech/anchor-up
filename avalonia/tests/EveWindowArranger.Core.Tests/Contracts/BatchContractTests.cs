@@ -1,6 +1,7 @@
+using System.Collections.Immutable;
 using EveWindowArranger.Core.Arrangement;
 using EveWindowArranger.Core.Contracts;
-using EveWindowArranger.Core.Layouts;
+using EveWindowArranger.Core.Tests.Arrangement;
 using EveWindowArranger.TestSupport;
 using Xunit;
 using static EveWindowArranger.TestSupport.Scenarios;
@@ -10,25 +11,114 @@ namespace EveWindowArranger.Core.Tests.Contracts;
 public sealed class BatchContractTests
 {
     [Fact]
-    public async Task R2_08_MonitorIntentCannotFallBackToPrivateOrFixtureEffects()
+    public async Task MonitorIntentReachesTheEngineWithDefaultsAndSavedExactBounds()
     {
-        var windows = new ScriptedWindows(S01, S08Window, S07Unknown);
-        foreach (var moveOnly in new[] { false, true })
+        await RunCase(null);
+        await RunCase([M1Fixtures.LeftHalves, M1Fixtures.RightHalves]);
+
+        async Task RunCase(ImmutableArray<MonitorSettings>? saved)
         {
-            foreach (var mode in new[] { ArrangeMode.All, ArrangeMode.New })
+            var clock = new ManualPlacementTime();
+            var displays = new ScriptedDisplays(S01, []);
+            var windows = new FakeWindows(clock);
+            windows.Add(1);
+            var resolutions = 0;
+            using var engine = new ArrangementEngine(displays, windows, (bindings, snapshot) =>
             {
-                var displays = new ScriptedDisplays(S01, []);
-                using var engine = new ArrangementEngine(displays, windows,
-                    new AdaptiveLayoutResolver(), moveOnly: moveOnly);
-                var result = await engine.StartAsync(new(mode, new MonitorIntent(null)), TestContext.Current.CancellationToken);
-                Assert.Equal(BatchStatus.Failed, result.Status);
-                Assert.NotNull(result.Reason);
-                Assert.Empty(result.Windows);
-                Assert.Equal(1, displays.Reads);
-            }
+                resolutions++;
+                return M1Fixtures.ResolveExactBounds(bindings, snapshot);
+            }, clock);
+            var outcome = await clock.Complete(engine.StartAsync(
+                new(ArrangeMode.New, new MonitorIntent(saved)), TestContext.Current.CancellationToken));
+
+            Assert.Equal(BatchStatus.Completed, outcome.Status);
+            Assert.Equal(1, displays.Reads);
+            Assert.Equal(new DesktopRect(0, 0, 1040, 1040, Pixels), Assert.Single(outcome.Windows).Observed);
+            // No saved configuration derives defaults without saved-match evidence;
+            // a saved intent resolves its bindings exactly once for the snapshot.
+            Assert.Equal(saved is null ? 0 : 1, resolutions);
         }
+    }
+
+    [Fact]
+    public async Task SavedMonitorMissingFromTheSnapshotIsExcludedWithoutBlockingConnectedMonitor()
+    {
+        var clock = new ManualPlacementTime();
+        var displays = new ScriptedDisplays(S06, []);
+        var windows = new FakeWindows(clock);
+        windows.Add(1);
+        using var engine = M1Fixtures.CreateEngine(displays, windows, clock);
+        var outcome = await clock.Complete(engine.StartAsync(
+            new(ArrangeMode.New, new MonitorIntent([M1Fixtures.LeftHalves, M1Fixtures.RightHalves])),
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(BatchStatus.Completed, outcome.Status);
+        var window = Assert.Single(outcome.Windows);
+        Assert.Equal(new DesktopRect(0, 0, 1040, 1040, Pixels), window.Intended);
+        Assert.Equal(new DesktopRect(0, 0, 1040, 1040, Pixels), window.Observed);
+    }
+
+    [Theory]
+    [InlineData(ArrangeMode.All)]
+    [InlineData(ArrangeMode.New)]
+    public async Task BlockedSelectionsDoNotDiscoverWindowsOrReserveSlots(ArrangeMode mode)
+    {
+        var displays = new ScriptedDisplays(S01, []);
+        var windows = new ScriptedWindows(S01, S08Window, S07Unknown);
+        using var engine = M1Fixtures.CreateEngine(displays, windows);
+        foreach (var invalid in new[] { M1Fixtures.LeftHalves with { WidthPx = 0 },
+            M1Fixtures.LeftHalves with { Enabled = false } })
+        {
+            var result = await engine.StartAsync(new(mode, new MonitorIntent([invalid])), TestContext.Current.CancellationToken);
+            Assert.Equal(BatchStatus.Failed, result.Status);
+            Assert.NotNull(result.Reason);
+            Assert.Empty(engine.ReadState().Assignments);
+        }
+        Assert.Equal(2, displays.Reads);
         Assert.Equal(0, windows.Reads);
         Assert.Empty(windows.Effects);
+    }
+
+    [Fact]
+    public void EngineRequiresTheBatchWindowBackend()
+    {
+        var displays = new ScriptedDisplays(S01, []);
+        Assert.Throws<ArgumentException>(() =>
+            new ArrangementEngine(displays, new PlainWindows(), M1Fixtures.ResolveExactBounds));
+    }
+
+    private sealed class PlainWindows : IWindowBackend
+    {
+        public Task<OperationResult<ImmutableArray<WindowDescriptor>>> DiscoverAsync(CancellationToken token) =>
+            Unavailable<ImmutableArray<WindowDescriptor>>();
+
+        public Task<OperationResult<WindowObservation>> ObserveAsync(WindowIdentity identity,
+            WindowOperationContext context, CancellationToken token) => Unavailable<WindowObservation>();
+
+        public Task<OperationResult<WindowConstraints>> GetConstraintsAsync(WindowIdentity identity,
+            WindowOperationContext context, CancellationToken token) => Unavailable<WindowConstraints>();
+
+        public Task<OperationResult<WindowObservation>> RestoreAsync(WindowIdentity identity,
+            WindowOperationContext context, CancellationToken token) => Unavailable<WindowObservation>();
+
+        public Task<OperationResult<WindowObservation>> MoveAsync(WindowIdentity identity,
+            WindowOperationContext context, ResolvedTarget target, CancellationToken token) =>
+            Unavailable<WindowObservation>();
+
+        public Task<OperationResult<WindowObservation>> ActivateAsync(WindowIdentity identity,
+            WindowOperationContext context, CancellationToken token) => Unavailable<WindowObservation>();
+
+        public IDisposable Subscribe(Action<WindowEvent> onEvent) => new StubSubscription();
+
+        private static Task<OperationResult<T>> Unavailable<T>() => Task.FromResult(
+            new OperationResult<T>(OperationStatus.Unavailable, EvidenceKind.Simulated, default(T), "Unavailable."));
+
+        private sealed class StubSubscription : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
     }
 
     [Fact]

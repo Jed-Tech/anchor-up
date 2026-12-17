@@ -265,9 +265,9 @@ public sealed class WorkflowTests
         Assert.Contains("Ambiguous (synthetic-left, synthetic-right)", fixture.Model.PreviewSummary);
 
         Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
-        var target = Assert.Single(fixture.Model.Preview!.Targets);
+        Assert.Equal(2, fixture.Model.Preview!.Targets.Length);
+        var target = fixture.Model.Preview.Targets[0];
         Assert.Equal(new DesktopRect(0, 0, 1040, 1040, Pixels), target.Bounds);
-        Assert.Contains("m1-left · Overlap", fixture.Model.PreviewSummary);
         Assert.True(arrange.IsEffectivelyEnabled);
         Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
@@ -310,8 +310,8 @@ public sealed class WorkflowTests
         Assert.Equal(0, fixture.Windows.Reads);
         Assert.Equal(0, fixture.Windows.Operations);
         Click(fixture.Window, Find<Button>(fixture.Window, "AssignDisplay"));
-        Assert.False(arrange.IsEffectivelyEnabled);
-        Assert.Contains("UnknownConstraint", fixture.Model.PreviewSummary);
+        Assert.True(arrange.IsEffectivelyEnabled);
+        Assert.All(fixture.Model.Preview!.Targets, t => Assert.Equal(ConstraintState.Unknown, t.Constraints.State));
         Assert.Same(draft, fixture.Model.Draft);
         Assert.False(Directory.Exists(fixture.Root));
         Assert.Equal(0, fixture.Windows.Reads);
@@ -706,11 +706,10 @@ public sealed class WorkflowTests
         public IntegratedFixture()
         {
             var bindings = new WindowsMonitorBindingResolver();
-            var layouts = new AdaptiveLayoutResolver();
-            Engine = new ArrangementEngine(Displays, Windows, layouts);
+            Engine = new ArrangementEngine(Displays, Windows, bindings.ResolveSaved);
             Model = new(S09, new(S02.Definition, [new("m1", S01.Displays[0].Identity)]), S01,
                 [new("Single position", S02.Definition)],
-                Displays, bindings, layouts, _ => [InstallationMinimum], Engine,
+                Displays, bindings, null, _ => [InstallationMinimum], Engine,
                 new JsonSettingsStore(), Root,
                 new WorkflowShellAdapter(new ShellHost()));
             Window = new(Model);

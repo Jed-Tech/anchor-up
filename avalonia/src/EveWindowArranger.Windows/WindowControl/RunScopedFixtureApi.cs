@@ -18,6 +18,8 @@ public interface IFixtureDesktop : IDisposable
     ImmutableArray<nint> ReadZOrder();
     bool Restore(FixtureWindowRegistration window);
     bool Move(FixtureWindowRegistration window, DesktopRect outerBounds);
+    bool Correct(FixtureWindowRegistration window, DesktopRect outerBounds) => false;
+    bool PlaceBehind(FixtureWindowRegistration window, FixtureWindowRegistration higher, bool topmost, CancellationToken token) => false;
     bool Activate(FixtureWindowRegistration window, bool preserveTopmost);
     IDisposable Subscribe(Action<FixtureDesktopEvent> onEvent);
 }
@@ -102,6 +104,19 @@ public sealed class RunScopedFixtureApi : IFixtureWindowApi, IDisposable
     {
         lock (_gate)
             return IsNativeRectangle(outerBounds) && FindCurrent(key) is { } window && _desktop.Move(window, outerBounds);
+    }
+
+    public bool Correct(FixtureWindowKey key, DesktopRect outerBounds)
+    {
+        lock (_gate)
+            return IsNativeRectangle(outerBounds) && FindCurrent(key) is { } window && _desktop.Correct(window, outerBounds);
+    }
+
+    public bool PlaceBehind(FixtureWindowKey key, FixtureWindowKey higher, bool topmost, CancellationToken token)
+    {
+        lock (_gate)
+            return key != higher && FindCurrent(key) is { } window && FindCurrent(higher) is { } reference &&
+                _desktop.PlaceBehind(window, reference, topmost, token);
     }
 
     public bool ActivateAndRaise(FixtureWindowKey key, bool preserveTopmost)

@@ -1,7 +1,5 @@
 ﻿using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,29 +13,7 @@ public interface IClientCounter { int Read(); }
 
 internal sealed class WindowsClientCounter : IClientCounter
 {
-    public int Read()
-    {
-        var count = 0;
-        if (!EnumWindows((window, _) =>
-        {
-            if (!IsWindowVisible(window) || GetWindow(window, 4) != IntPtr.Zero || (GetWindowLongPtr(window, -20).ToInt64() & 0x80) != 0)
-                return true;
-            var name = new StringBuilder(256);
-            if (GetClassName(window, name, name.Capacity) == 0 || name.ToString() != "trinityWindow") return true;
-            GetWindowThreadProcessId(window, out var pid);
-            try { using var process = Process.GetProcessById((int)pid); if (string.Equals(process.ProcessName, "exefile", StringComparison.OrdinalIgnoreCase)) count++; }
-            catch (ArgumentException) { }
-            return true;
-        }, IntPtr.Zero)) throw new Win32Exception(Marshal.GetLastWin32Error());
-        return count;
-    }
-    private delegate bool EnumProc(IntPtr window, IntPtr arg);
-    [DllImport("user32.dll", SetLastError = true)] private static extern bool EnumWindows(EnumProc callback, IntPtr arg);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
-    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int max);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+    public int Read() => EveWindowArranger.Windows.WindowControl.WindowsWindowBackend.CountEligible();
 }
 
 public sealed partial class PrivateWindow : Window

@@ -11,27 +11,25 @@ using EveWindowArranger.Windows.WindowControl;
 
 namespace EveWindowArranger.Desktop.Composition;
 
-internal static class WindowsPrivateComposition
+internal static class ClientsComposition
 {
     internal static PrivateWindow Create()
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("This private build requires Windows.");
         var displays = WindowsDisplaySource.CreateNative();
         var snapshot = displays.GetSnapshotAsync(CancellationToken.None).GetAwaiter().GetResult();
-        var layout = new LayoutDefinition("move-only", ImmutableDictionary<string, double>.Empty,
-            [new("first", "first display", new(0, 0, 1, 1)),
-             new("second", "second display", new(0, 0, 1, 1))],
-            OverflowPolicy.ReportCapacity, OverlapPolicy.Disallow);
-        var recipe = new WorkflowRecipe(layout, [new("first display", new()), new("second display", new())]);
-        var backend = new EveMoveOnlyBackend();
-        var resolver = new MoveOnlyLayoutResolver();
-        var engine = new ArrangementEngine(displays, backend, resolver, moveOnly: true);
+        var layout = new LayoutDefinition("defaults", ImmutableDictionary<string, double>.Empty,
+            [new("Default monitors", "default", new(0, 0, 1, 1))],
+            OverflowPolicy.RepeatAndStack, OverlapPolicy.Allow);
+        var recipe = new WorkflowRecipe(layout, []);
+        var backend = new WindowsWindowBackend();
         var bindings = new WindowsMonitorBindingResolver();
+        var engine = new ArrangementEngine(displays, backend, bindings.ResolveSaved);
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AnchorUp", "PrivateWindows");
-        var model = new WorkflowViewModel(AppSettingsV2.Default, recipe, snapshot, [new("Move only", layout)], displays, bindings,
-            resolver, _ => [], engine, new JsonSettingsStore(), root,
-            new WorkflowShellAdapter(new DisabledShell()), requireExplicitAssignment: true);
+        var model = new WorkflowViewModel(AppSettingsV2.Default, recipe, snapshot, [new("Left and right", layout)], displays, bindings,
+            null, _ => [], engine, new JsonSettingsStore(), root,
+            new WorkflowShellAdapter(new DisabledShell()));
         var view = new PrivateWindow(model, new WindowsClientCounter());
         view.Closed += (_, _) => { engine.Dispose(); backend.Dispose(); };
         return view;
