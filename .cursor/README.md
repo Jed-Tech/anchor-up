@@ -37,9 +37,14 @@ file you attach in the dashboard:
   licenses found”)
 - AutoHotkey **2.0.19** from the GitHub release zip into `.tools/AutoHotkey` —
   not `autohotkey.com/download/ahk-v2.zip` (HTTP 403)
+- a locked NuGet restore of `avalonia/EveWindowArranger.sln` via
+  `avalonia/tools/Dotnet.ps1 restore … --locked-mode`, so the snapshot has a
+  warm package cache
 
 Nothing is added to User or Machine PATH. Use
 `./avalonia/tools/Dotnet.ps1` and `.tools/pwsh/pwsh.exe` / `.tools/AutoHotkey/AutoHotkey64.exe`.
+`pwsh` is not on `PATH`; call `.tools/pwsh/pwsh.exe`. Process-scoped
+`DOTNET_ROOT` is only needed when invoking `DisplayTools.exe` directly.
 
 Allowlist note: if the environment restricts egress, allow
 `builds.dotnet.microsoft.com` and `github.com`.
