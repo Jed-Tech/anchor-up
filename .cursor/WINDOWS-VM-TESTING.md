@@ -4,9 +4,11 @@ Plain steps for a Grok Build Windows VM. Do not change product code, tests, or f
 
 ## 1. Setup
 
-1. From the repo root, if `.tools\dotnet` is missing, run `.cursor\windows-setup.ps1`.
-2. Set **process-scoped** `DOTNET_ROOT` to `.tools\dotnet` (`DisplayTools.exe` needs it). Do not use `setx` or other persistent PATH/SDK changes.
-3. Build with `avalonia\tools\Dotnet.ps1` (version, locked restore, then build). See `.cursor\README.md`.
+1. Confirm the checkout. Incremental-build snapshots can lag `origin/main`. When a run targets a named commit SHA, run `git fetch origin main` first and verify `HEAD` (or the checkout you use) matches that SHA.
+2. From the repo root, if `.tools\dotnet` is missing, run `.cursor\windows-setup.ps1`. Setup also runs a locked NuGet restore of `avalonia\EveWindowArranger.sln` via `avalonia\tools\Dotnet.ps1` so the snapshot has a warm package cache. The script is idempotent; it does not persist PATH (`setx`), touch registry keys, or enable dual displays.
+3. `pwsh` is **not** on `PATH`. Use `.\.tools\pwsh\pwsh.exe` for PowerShell 7. Windows PowerShell 5.1 is enough for `.\.cursor\windows-vdd-displays.ps1`.
+4. Set **process-scoped** `DOTNET_ROOT` to `.tools\dotnet` only when you invoke `DisplayTools.exe` **directly**. Do not use `setx` or other persistent PATH/SDK changes. `avalonia\tools\Dotnet.ps1` already selects `.tools\dotnet`; you do not need `DOTNET_ROOT` for wrapper builds and tests.
+5. Build with `avalonia\tools\Dotnet.ps1` (version, locked restore, then build). See `.cursor\README.md`.
 
 ## 2. Windows suite
 
@@ -49,11 +51,17 @@ Start in **Extend**. Switch only with `DisplaySwitch.exe /clone` and `DisplaySwi
 
 Passing reference on **main** `9f57e94`, run `windows-e1fec491922545919e00fa17cdef4772`: extend rev1; duplicate rev2 `OneSurfaceWithTwoRoutes` `CrossViewClone` true; extend-restored rev3. No revert dialog appeared.
 
-## 6. Still needs Jeff’s real PC
+## 6. Identify overlays and Jeff’s real PC
+
+Settings **Identify** overlays work on virtual displays for timing, non-activation, and click-through verification. Physical panels are still required for real-panel appearance and hardware checks.
 
 A Windows VM does **not** cover:
 
 - Packet step (b)
-- Settings **Identify** on physical panels
+- Settings **Identify** appearance/hardware on physical panels
 - Live EVE runs
 - Any claim about mixed real drivers
+
+## 7. Artifacts
+
+Copy computer-use screenshots into `/opt/cursor/artifacts` (`C:\opt\cursor\artifacts` on this image) so they export with the run.

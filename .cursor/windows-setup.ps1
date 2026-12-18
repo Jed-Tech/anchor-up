@@ -130,6 +130,22 @@ try {
     Write-Host ("dotnet " + (& $dotnet --version))
     Write-Host ("pwsh " + (& $pwsh -NoLogo -NoProfile -Command '[string]$PSVersionTable.PSVersion'))
     Write-Host ("autohotkey " + [Diagnostics.FileVersionInfo]::GetVersionInfo($ahk).FileVersion)
+
+    $dotnetWrapper = Join-Path $RepoRoot 'avalonia\tools\Dotnet.ps1'
+    $solution = Join-Path $RepoRoot 'avalonia\EveWindowArranger.sln'
+    if (-not (Test-Path -LiteralPath $dotnetWrapper -PathType Leaf)) {
+        throw "Dotnet wrapper not found: $dotnetWrapper"
+    }
+    if (-not (Test-Path -LiteralPath $solution -PathType Leaf)) {
+        throw "Solution not found: $solution"
+    }
+    Write-Host "Restoring NuGet packages (locked-mode) for $solution"
+    & $pwsh -NoLogo -NoProfile -File $dotnetWrapper restore $solution --locked-mode
+    if ($LASTEXITCODE -ne 0) {
+        throw "Locked NuGet restore failed ($LASTEXITCODE): $solution"
+    }
+    Write-Host 'Locked NuGet restore complete.'
+
     Write-Host 'Windows toolchain ready (workspace .tools; PATH unchanged).'
 } finally {
     if ($owned) { $mutex.ReleaseMutex() | Out-Null }
