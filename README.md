@@ -6,62 +6,70 @@
 
 **EVE Window Arranger — every client in position.**
 
-Anchor Up is a small helper for pilots who fly several EVE Online clients at
-once. Launch your fleet and it anchors your windows across your two
-monitors — same spots every session, no dragging.
+If you fly more than one EVE Online client, you already know the fiddly bit:
+log in, then drag every window into place — and do it all over again next
+session. Anchor Up is a small Windows helper that does that for you.
 
-> **Nothing gets anchored until you click Arrange.**
+Launch your clients, then ask it to **anchor your windows**. It parks them on
+the screens you actually play on, whether that's one monitor, two, three, an
+ultrawide, or a mix. No dragging.
+
+It never moves a window on its own. Opening the app, logging in, or looking
+around the panel doesn't rearrange anything. That only happens when you click
+**Arrange**.
 
 ## What it does
 
-- Finds your EVE game windows and fills the spots in order: Monitor 1 left,
-  Monitor 1 right, Monitor 2 left, Monitor 2 right, then back to the start.
-  The client you launched first gets the first spot, so your fleet always
-  lines up the same way.
-- Places one window at a time. Each one comes forward as it lands, and the
-  last one stays in front, ready to fly.
-- Extra clients stack in the same order, later alts sitting on top of
-  earlier ones in each shared spot.
+Anchor Up finds your EVE clients and lays them out on the screens you
+picked, starting with the client you launched first, so the fleet comes
+back looking familiar.
 
-Anchor Up only moves windows. It doesn't launch EVE, log you in, or touch
-your accounts, and it never sends anything off this PC.
+More clients than places? The extras sit in those same places, later alts on
+top of earlier ones — like a pile of papers on a desk. The last window it
+anchored stays in front, ready to fly.
+
+It only moves windows. It doesn't launch EVE, log you in, touch your
+accounts, or send anything off this PC.
 
 ## Get started
 
-1. Double-click `EveWindowArranger.exe`. You need Windows 10 (version 1703
-   or later), two monitors, and EVE in windowed mode.
-2. Open the **Windows** page, click **Monitors…**, then **Identify displays**
-   so a label appears on each screen. Pick Monitor 1 and Monitor 2, then
-   click **Save**. You only do this once.
+Use **windowed** EVE clients. Fullscreen ones aren't windows the app can
+move.
+
+1. Double-click the app (`EveWindowArranger.exe`).
+2. Open the **Windows** page, click **Monitors…**, then **Identify
+   displays**. A label appears on each real screen. Pick which screens to
+   use and in what order, then click **Save**. You only do this once.
 3. Log into your EVE clients as usual.
 4. On the **Clients** page, click **Arrange all clients** (`Ctrl+Alt+F12`)
-   or **Arrange new clients** (`Ctrl+Alt+F11`). A full fleet takes a few
-   seconds to settle.
+   or **Arrange new clients** (`Ctrl+Alt+F11`).
+
+A bunch of clients takes a few seconds. Watch them land, then jump in.
 
 ## Day to day
 
-- Another alt logging in mid-session? **Arrange new clients** anchors only
-  the new window. Anything already in place — including windows you moved,
-  resized, or minimized yourself — stays put.
-- Want a clean slate? **Arrange all clients** anchors every window back into
-  the standard layout.
-- Closing a client doesn't shuffle the others. Log a replacement in, then
-  **Arrange new clients** to anchor it in the next spot.
-- Close the panel to hide Anchor Up in the tray. Left-click the icon to run
-  your default action (set it under **Settings**); right-click for
-  **Arrange Clients**, **Control Panel**, or **Exit**.
+- Logging in another alt? **Arrange new clients** anchors just that window.
+  Anything already in place — including windows you moved, resized, or
+  minimized yourself — stays put.
+- Want the whole fleet back where it belongs? **Arrange all clients**
+  puts every window back in its place.
+- If a client crashes or you close one, the others keep their places. Log
+  the replacement in and hit **Arrange new clients**.
+- Close the panel and Anchor Up waits in the tray. A left-click runs
+  whatever you chose under **Settings**; right-click for **Arrange Clients**,
+  **Control Panel**, or **Exit**.
 
 ## If something looks off
 
-**Windows land on the wrong screens.** Open **Windows → Monitors…**, click
-**Identify displays**, pick Monitor 1 and Monitor 2 again, and **Save**.
-Redo this if you change monitors or cables.
+**Windows landed on the wrong screens.** Open **Windows → Monitors…**, click
+**Identify displays**, pick your screens again, and **Save**. Worth doing
+after you swap a monitor or a cable.
 
-**A client didn't get anchored.** Wait until it's fully in space, then click
-**Arrange new clients** again. Clients still loading are the usual reason.
+**A client didn't move.** Wait until it's fully in space, then click
+**Arrange new clients** again. Still-loading clients are usually why.
 
-**Windows overlap a little at the edges.** That's expected — the same as
-snapping EVE by hand.
+**A little overlap at the edges** is normal. EVE windows often sit that way
+when you snap them by hand, too.
 
 Anchor Up is a community project and is not affiliated with CCP Games.
 
