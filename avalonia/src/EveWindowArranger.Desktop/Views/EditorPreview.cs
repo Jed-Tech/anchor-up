@@ -16,19 +16,27 @@ public sealed class EditorPreview : Control
         var monitor = draft.Display.Bounds;
         var sx = Bounds.Width / monitor.Width;
         var sy = Bounds.Height / monitor.Height;
-        var line = new Pen(draft.Connected ? Brush.Parse("#D9E6C6A0") : Brushes.LightGray, 1.5);
-        var title = draft.Connected ? Brush.Parse("#3D352E") : Brushes.DarkGray;
-        var a = draft.Connected ? Brush.Parse("#9E6B5546") : Brushes.DimGray;
-        var b = draft.Connected ? Brush.Parse("#9E5D4940") : Brushes.Gray;
+        var contrast = TopLevel.GetTopLevel(this)?.Classes.Contains("high-contrast") == true;
+        var line = new Pen(contrast ? Brushes.White : draft.Connected ? Brush.Parse("#D9E6C6A0") : Brushes.LightGray, 1.5);
+        var title = contrast ? Brushes.Gray : draft.Connected ? Brush.Parse("#3D352E") : Brushes.DarkGray;
+        var a = contrast ? Brushes.Black : draft.Connected ? Brush.Parse("#9E6B5546") : Brushes.DimGray;
+        var b = contrast ? Brushes.Black : draft.Connected ? Brush.Parse("#9E5D4940") : Brushes.Gray;
         using var clip = context.PushClip(new Rect(Bounds.Size));
         var i = 0;
+        Rect Frame(DesktopRect outline) => new((outline.X - monitor.X) * sx, (outline.Y - monitor.Y) * sy,
+            outline.Width * sx, outline.Height * sy);
         foreach (var outline in draft.Outlines)
         {
-            var rect = new Rect((outline.X - monitor.X) * sx, (outline.Y - monitor.Y) * sy,
-                outline.Width * sx, outline.Height * sy);
+            var rect = Frame(outline);
             context.DrawRectangle(i++ % 2 == 0 ? a : b, null, rect);
             context.DrawRectangle(title, null, new Rect(rect.X, rect.Y, rect.Width, Math.Min(11, rect.Height)));
-            context.DrawRectangle(null, line, rect);
+            if (!contrast) context.DrawRectangle(null, line, rect);
+        }
+        // Paint overlapping edges last so later fills cannot obscure an earlier frame.
+        if (contrast)
+        {
+            foreach (var outline in draft.Outlines)
+                context.DrawRectangle(null, line, Frame(outline));
         }
     }
 }

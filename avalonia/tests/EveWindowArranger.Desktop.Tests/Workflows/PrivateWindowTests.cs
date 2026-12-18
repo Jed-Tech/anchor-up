@@ -6,6 +6,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Automation.Peers;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EveWindowArranger.Core.Configuration;
@@ -22,6 +24,57 @@ namespace EveWindowArranger.Desktop.Tests.Workflows;
 
 public class PrivateWindowTests
 {
+    [AvaloniaFact]
+    public void CompiledShellRemainsAccessibleAcrossDpiAndContrastChanges()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        void Check(params string[] ids)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            foreach (var id in ids)
+            {
+                var control = Find<Control>(window, id);
+                Assert.True(control.IsEffectivelyVisible, id);
+                var peer = ControlAutomationPeer.CreatePeerForElement(control);
+                Assert.NotNull(peer);
+                Assert.Equal(id, peer.GetAutomationId());
+                Assert.False(string.IsNullOrWhiteSpace(peer.GetName()), id);
+                Assert.True(control.Bounds.Width > 0 && control.Bounds.Height > 0, id);
+            }
+        }
+        Check("ClientsTab", "WindowsTab", "SettingsTab", "AboutTab", "ArrangeAll", "ArrangeNew");
+        window.ApplyContrast(true, Brushes.White, Brushes.Black, Brushes.Blue, Brushes.DimGray);
+        Click(window, window.SettingsTab);
+        Check("RecordAll", "RecordNew", "ClearAll", "ClearNew", "TrayChoice", "StartWithWindows",
+            "Diagnostics", "OpenSettingsFolder", "ResetApp", "ResetLayouts");
+        Assert.Equal(Avalonia.Styling.ThemeVariant.Light, window.ActualThemeVariant);
+        Assert.Equal(Brushes.Black.Color, Assert.IsAssignableFrom<ISolidColorBrush>(window.TrayChoice.Foreground).Color);
+        Click(window, window.AboutTab);
+        Check("ProjectLink");
+        Click(window, window.WindowsTab);
+        Find<Button>(window, "EditMonitor1").Focus();
+        Check("EditMonitor1", "MonitorOrder1", "IdentifyMonitors");
+        Click(window, Find<Button>(window, "EditMonitor1"));
+        Find<ComboBox>(window, "EditorPreset").SelectedIndex = 7;
+        var draft = f.Model.Editor!;
+        var frames = draft.Outlines;
+        foreach (var (scale, dark) in new[] { (1.0, false), (1.5, false), (2.0, true), (1.0, true) })
+        {
+            if (scale == 2) window.ApplyContrast(true, Brushes.Black, Brushes.White, Brushes.Yellow, Brushes.LightGray);
+            window.SetRenderScaling(scale);
+            Check("WidthSlider", "WidthPixels", "HeightSlider", "HeightPixels",
+                "EditorPreset", "CountMinus", "CountPlus", "ResetSize", "SaveMonitor", "CancelMonitor");
+            Assert.Equal(scale, window.RenderScaling);
+            Assert.Equal(dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+                window.ActualThemeVariant);
+            Assert.Same(draft, f.Model.Editor);
+            Assert.Equal(frames, draft.Outlines);
+        }
+        Assert.Equal(0, f.Engine.Starts);
+    }
+
     [AvaloniaFact]
     public void NavigationAndCountNeverArrange()
     {

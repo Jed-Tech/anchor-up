@@ -32,7 +32,7 @@ public sealed partial class PrivateWindow : Window
         _model = model;
         _counter = counter;
         DataContext = model;
-        foreach (var key in new[] { "Surface", "Sidebar", "Nav", "NavActive", "Primary", "PrimaryHover", "Secondary", "ShellText", "ShellSecondaryText", "ShellDisabledText", "ShellAccent", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" })
+        foreach (var key in new[] { "ChipBackground", "InputBackground", "BannerBackground", "EditorError", "Surface", "Sidebar", "Nav", "NavActive", "Primary", "PrimaryHover", "Secondary", "ShellText", "ShellSecondaryText", "ShellDisabledText", "ShellAccent", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" })
             _palette[key] = Resources[key];
         UpdateContrast();
         InitializeSettings();
@@ -60,16 +60,27 @@ public sealed partial class PrivateWindow : Window
         if (!OperatingSystem.IsWindows()) return;
         var contrast = new HighContrast { Size = Marshal.SizeOf<HighContrast>() };
         var active = SystemParametersInfo(0x42, contrast.Size, ref contrast, 0) && (contrast.Flags & 1) != 0;
+        // COLOR_WINDOW, COLOR_WINDOWTEXT, COLOR_HIGHLIGHT, COLOR_GRAYTEXT
+        ApplyContrast(active, SystemBrush(5), SystemBrush(8), SystemBrush(13), SystemBrush(17));
+    }
+
+    internal void ApplyContrast(bool active, ISolidColorBrush background, IBrush text, IBrush highlight, IBrush gray)
+    {
+        var changed = Classes.Contains("high-contrast") != active;
         Classes.Set("high-contrast", active);
+        var color = background.Color;
+        RequestedThemeVariant = active && 299 * color.R + 587 * color.G + 114 * color.B >= 128000
+            ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
         foreach (var (key, value) in _palette) Resources[key] = value;
+        if (changed)
+        {
+            RenderOverview();
+            _editor?.Preview.InvalidateVisual();
+        }
         if (!active) return;
-        var background = SystemBrush(5); // COLOR_WINDOW
-        var text = SystemBrush(8); // COLOR_WINDOWTEXT
-        var highlight = SystemBrush(13); // COLOR_HIGHLIGHT
-        var gray = SystemBrush(17); // COLOR_GRAYTEXT
-        foreach (var key in new[] { "Surface", "Sidebar", "Nav", "Primary", "PrimaryHover", "Secondary" }) Resources[key] = background;
+        foreach (var key in new[] { "ChipBackground", "InputBackground", "BannerBackground", "Surface", "Sidebar", "Nav", "Primary", "PrimaryHover", "Secondary" }) Resources[key] = background;
         Resources["NavActive"] = background;
-        foreach (var key in new[] { "ShellText", "ShellSecondaryText", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" }) Resources[key] = text;
+        foreach (var key in new[] { "EditorError", "ShellText", "ShellSecondaryText", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" }) Resources[key] = text;
         Resources["ShellDisabledText"] = gray;
         Resources["ShellAccent"] = highlight;
     }

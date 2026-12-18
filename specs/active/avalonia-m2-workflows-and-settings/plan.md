@@ -75,8 +75,16 @@ tests can deterministically exercise every fault and rollback path.
   tray, hotkey conflicts, notifications, focus and placement on fixtures.
 
 ### 6. Automated verification & real-time Windows checkpoint with Jeff
-- [ ] Run `Test.ps1 -Suite Contracts`, `Headless`, and `Windows` (serialized). Check
+- [x] Run `Test.ps1 -Suite Contracts`, `Headless`, and `Windows` (serialized). Check
   compiled accessibility, mixed DPI scaling, and high contrast.
+  Verified 2026-12-18 in sequence. Contracts passed 211, Headless passed 89,
+  Windows passed 141. Zero failures. The two opt-in Windows checks for active
+  display capture and native fixture placement were skipped. Checked names
+  and IDs through Avalonia automation peers for 29 controls. Reviewed rendered
+  light and dark high-contrast palettes and fixed unreadable labels and fields.
+  Simulated 100% → 150% → 200% → 100% scaling preserved draft and physical
+  outlines. Confirm native UI Automation, monitor transitions and Windows
+  contrast themes at the live checkpoint.
 - [ ] **Real-time Windows verification with Jeff:** Walk through first-run defaults,
   monitor editing & Identify overlays, disconnect/unavailable handling, settings
   recovery/resets, tray/hotkeys/startup/single-instance, and all 6 invocation paths

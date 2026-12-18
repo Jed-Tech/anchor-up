@@ -76,6 +76,7 @@ public sealed partial class PrivateWindow
             _manualHeight |= Math.Abs(e.ClientSize.Height - _lastAutomatic.Height) > 0.5;
             UnavailableScroll.MaxHeight = Math.Max(0, e.ClientSize.Height - 135);
         };
+        ScalingChanged += (_, _) => Dispatcher.UIThread.Post(SizeForPage);
         PositionChanged += (_, _) => { if (!_sizing && IsVisible) Dispatcher.UIThread.Post(SizeForPage); };
     }
 

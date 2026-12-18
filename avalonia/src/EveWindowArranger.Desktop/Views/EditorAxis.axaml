@@ -18,7 +18,7 @@
  </Grid>
  <StackPanel x:Name="Entry" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
   <TextBox x:Name="Pixels" Width="68" MinHeight="0" Height="30" Padding="5,3" CornerRadius="5" TextAlignment="Right"
-           VerticalContentAlignment="Center" FontSize="13" Background="#241F1B" BorderBrush="{DynamicResource ShellBorder}"/>
+           VerticalContentAlignment="Center" FontSize="13" Background="{DynamicResource InputBackground}" Foreground="{DynamicResource ShellText}" BorderBrush="{DynamicResource ShellBorder}"/>
   <TextBlock Text="px" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ShellDisabledText}"/>
  </StackPanel>
 </Grid>

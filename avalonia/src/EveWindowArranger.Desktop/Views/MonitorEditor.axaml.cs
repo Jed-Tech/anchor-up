@@ -76,7 +76,7 @@ public sealed partial class MonitorEditor : UserControl
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = item.Name, FontWeight = FontWeight.SemiBold, FontSize = 13.5 });
         if (expanded)
-            text.Children.Add(new TextBlock { Text = item.Fill, FontSize = 11, Foreground = Brush.Parse("#CBBFAB") });
+            text.Children.Add(new TextBlock { Text = item.Fill, FontSize = 11 });
         var row = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 10,
