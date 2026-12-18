@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Editor — full-window takeover variant</title>
+<!--
+  Editor pass, step 2 (takeover variant): the single-monitor draft editor
+  (spec 5.1c/5.1f–n/5.1p) as a FULL-WINDOW TAKEOVER instead of a rail mode.
+  No sidebar, no breadcrumb: identity header only, preset dropdown
+  (step-1 miniature glyphs; each row carries its fill-order description)
+  above the enlarged live preview, per-axis Window Size slider+numeric
+  (physical px), Reset size, tiled count stepper, Save/Cancel.
+  Draft rules demonstrated: edits never commit until Save; Cancel restores
+  entry state; preset switch applies natural sizes on adjustable axes while
+  preserving hidden axes/count; disconnect freezes the last preview, blocks
+  Save (only exact return re-enables, never auto-saves); failed Save keeps
+  the draft. Demo-only controls (orientation / disconnect / save-fails) sit
+  OUTSIDE the app window, clearly marked. Simulated monitor only.
+-->
+<style>
+  :root {
+    --window-width: 584px;
+    --sidebar-width: 100px;
+    --brass: #d4a15e;
+    --card-border: #af8963;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 26px 16px 48px;
+    background: #211d19; color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: #b3a491; font-size: 13px; line-height: 1.55; margin: 0 0 16px; max-width: 600px; }
+  h2 { font-size: 15px; margin: 26px 0 6px; }
+  h2 .tag { color: var(--brass); font-weight: 700; }
+  p.note { font-size: 12.5px; color: #cbbfab; line-height: 1.6; margin: 8px 0 0; max-width: 620px; }
+  p.note b { color: #e4c496; }
+
+  /* Demo controls — NOT part of the app. */
+  .demo-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+    background: #2b2723; border: 1px dashed #6d5942; border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 12.5px; color: #cbbfab;
+  }
+  .demo-bar .demo-lab { font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 10.5px; color: var(--brass); }
+  .demo-bar .seg { display: flex; background: #241f1b; border: 1px solid #574338; border-radius: 999px; padding: 3px; gap: 3px; }
+  .demo-bar .seg button {
+    border: 0; border-radius: 999px; background: none; cursor: pointer;
+    font: 12px "Segoe UI", sans-serif; font-weight: 600; color: #cbbfab; padding: 5px 11px;
+  }
+  .demo-bar .seg button.on { background: #433b37; color: #f2efeb; box-shadow: inset 0 0 0 1px rgba(212,161,94,.5); }
+  .demo-bar label.check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .demo-bar input[type="checkbox"] { accent-color: var(--brass); width: 15px; height: 15px; }
+
+  /* ── App window shell ──────────────────────────────────────────────── */
+  .shell {
+    width: var(--window-width); margin: 0 auto;
+    /* takeover: no sidebar column — content spans the full window width */
+    background: linear-gradient(#2d2825, #2b2723);
+    border: 1px solid #4a3328; border-radius: 10px; overflow: hidden;
+    color: #f2efeb;
+  }
+  nav { padding-top: 6px; background: #342e2a; border-right: 1px solid #4a3328; }
+  /* Editor-mode rail (option B): same 100px column, contents swapped for a
+     back affordance + monitor context; Clients/Settings absent, no dead tabs. */
+  .back-item {
+    display: flex; align-items: center; gap: 7px; width: 100%; height: 39px;
+    padding: 0 0 0 12px; border: 0; border-radius: 0;
+    background: #433b37; box-shadow: inset 3px 0 #a1913d;
+    font-size: 14.667px; color: #f2efeb; text-align: left; cursor: pointer;
+  }
+  .back-item:hover { background: #4a423c; }
+  .back-item .chev { color: var(--brass); font-size: 15px; }
+  /* Rail below the back item is intentionally empty in editor mode. */
+  /* Bottom padding equals the header's top padding (14px) so the gap below
+     Save/Cancel mirrors the gap above the monitor name. */
+  .main { padding: 0 16px 14px; }
+  button, select, input { font: 13px "Segoe UI", sans-serif; color: inherit; }
+  button { background: linear-gradient(#39332e, #2e2925); border: 1px solid #8d6746; border-radius: 4px; cursor: pointer; padding: 0 12px; height: 30px; }
+  button:hover { border-color: var(--brass); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:disabled:hover { border-color: #8d6746; }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+  option { background: #342e2a; }
+
+  /* Editor header: Desk chip + identity + dirty pill */
+  .ed-head { display: flex; align-items: center; gap: 10px; padding: 14px 0 12px; }
+  .num-chip {
+    flex: none; width: 27px; height: 27px; display: grid; place-items: center;
+    border-radius: 50%; background: #392f28; border: 1.5px solid var(--brass);
+    color: #f2efeb; font-size: 13px; font-weight: 700;
+  }
+  .ed-title { flex: 1; min-width: 0; line-height: 1.3; }
+  .ed-title .name { font-size: 16px; font-weight: 600; }
+  .ed-title .meta { font-size: 12px; color: #a99a89; }
+  .dirty-pill {
+    display: none; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+    color: #2b2118; background: var(--brass); border-radius: 999px; padding: 4px 10px;
+  }
+  .dirty-pill.on { display: block; }
+
+  /* Disconnect banner */
+  .banner {
+    display: none; align-items: center; gap: 9px;
+    background: #4a3328; border: 1px solid #8d6746; border-left: 3px solid var(--brass);
+    border-radius: 6px; padding: 9px 12px; margin-bottom: 12px;
+    font-size: 13px; color: #f0e2cc;
+  }
+  .banner.on { display: flex; }
+  .banner .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--brass); }
+
+  /* Enlarged preview */
+  .stage {
+    position: relative; margin: 14px auto 0;
+    border: 2px solid var(--card-border); border-radius: 10px;
+    background: #1c1916; overflow: hidden;
+    transition: filter .25s ease, opacity .25s ease;
+  }
+  .stage.frozen { filter: grayscale(.7); opacity: .55; }
+  .win {
+    position: absolute;
+    border: 1.5px solid rgba(230, 198, 160, .85);
+    box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    display: flex; flex-direction: column;
+  }
+  .win.a { background: rgba(107, 85, 70, .62); }
+  .win.b { background: rgba(93, 73, 64, .62); }
+  .win::before { content: ""; flex: none; height: 11px; background: #3d352e; border-bottom: 1px solid rgba(212, 161, 94, .22); }
+  .stage.portrait .win::before { height: 9px; }
+  /* Fill-order text now lives on the preset dropdown rows (see .pfill). */
+
+  /* Controls */
+  .controls { margin-top: 12px; padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .ctl-lab { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #a99a89; margin-bottom: 6px; }
+  .preset-wrap { position: relative; }
+  .preset-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 6px 10px; height: auto; border-radius: 8px; text-align: left;
+  }
+  .preset-btn .pname { flex: 1; font-weight: 600; font-size: 13.5px; }
+  .preset-btn .chev { color: var(--brass); font-size: 12px; }
+  .preset-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40;
+    background: #342e2a; border: 1px solid #8d6746; border-radius: 8px; padding: 5px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.55);
+    display: none; max-height: 392px; overflow-y: auto;
+  }
+  .preset-list.open { display: block; }
+  .preset-row {
+    display: flex; align-items: center; gap: 11px; width: 100%;
+    padding: 7px 9px; border: 0; border-radius: 6px; background: none;
+    font: 13px "Segoe UI", sans-serif; color: #e9e2d9; text-align: left; cursor: pointer; height: auto;
+  }
+  .preset-row:hover { background: #3d352e; }
+  .preset-row.sel { background: #433b37; box-shadow: inset 3px 0 var(--brass); }
+  .preset-row .ptext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .preset-row .pname { font-weight: 600; }
+  .preset-row .pfill { font-size: 11px; font-weight: 400; line-height: 1.35; color: #a99a89; }
+  .glyph {
+    position: relative; flex: none; width: 56px; height: 34px;
+    border: 1.5px solid var(--card-border); border-radius: 4px; background: #1c1916; overflow: hidden;
+  }
+  .glyph .slot { position: absolute; background: linear-gradient(150deg, #6b5546, #46362c); border: 1px solid rgba(212, 161, 94, .38); box-sizing: border-box; }
+  .glyph .slot.b { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  .glyph .slot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 24%; min-height: 2px; max-height: 5px; background: #3d352e; border-bottom: 1px solid rgba(212, 161, 94, .2); }
+
+  .size-row { display: grid; grid-template-columns: 86px 1fr 92px; align-items: center; gap: 10px; }
+  .size-row .lab { font-size: 12.5px; color: #cbbfab; }
+  .size-row .lab small { display: block; font-size: 10.5px; color: #8d8073; }
+  .size-row input[type="range"] { width: 100%; accent-color: var(--brass); height: 28px; }
+  .size-row .numwrap { display: flex; align-items: center; gap: 4px; }
+  .size-row input[type="number"] {
+    width: 68px; height: 28px; padding: 0 6px; text-align: right;
+    background: #241f1b; border: 1px solid #6d5942; border-radius: 4px; font-size: 12.5px;
+  }
+  .size-row .unit { font-size: 11px; color: #8d8073; }
+  .size-row.fixed-axis { display: flex; align-items: baseline; gap: 10px; }
+  .size-row.fixed-axis .lab { width: 86px; flex: none; }
+  .size-row.fixed-axis .val { font-size: 12.5px; color: #a99a89; }
+  .size-row.fixed-axis .val b { color: #d8cbb8; }
+  .range-note { font-size: 10.5px; color: #8d8073; margin-top: 2px; }
+
+  /* Same column template as the size rows: the stepper spans the label+slider
+     columns at left; Reset sits in the numeric column, centered on its 68px
+     input box (the wrapper is exactly the input's width). */
+  .ctl-row-end { display: grid; grid-template-columns: 86px 1fr 92px; align-items: flex-end; gap: 10px; }
+  .ctl-row-end #stepper-host { grid-column: 1 / 3; }
+  .reset-wrap { grid-column: 3; width: 68px; display: flex; justify-content: center; }
+  .reset-wrap button { flex: none; }
+  .btn-ghost { height: 28px; font-size: 12px; padding: 0 10px; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper .lab { font-size: 12.5px; color: #cbbfab; }
+  .stepper button { width: 28px; height: 28px; border-radius: 50%; padding: 0; font-size: 15px; line-height: 1; }
+  .stepper .val { min-width: 30px; text-align: center; font-size: 14px; font-weight: 700; background: #241f1b; border: 1px solid #574338; border-radius: 6px; padding: 5px 0; }
+  /* Divider spacing is even: Reset bottom → line (margin-top) equals
+     line → buttons (padding-top). */
+  .ed-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #574338; margin-top: 8px; padding-top: 8px; }
+  .btn-save { background: linear-gradient(#8a643f, #75522f); border-color: var(--brass); font-weight: 700; padding: 0 18px; height: 32px; }
+  .btn-save:hover { border-color: #e8c184; }
+  .btn-save:disabled:hover { border-color: var(--brass); }
+  /* Status flexes across the footer's left, right-aligned against the
+     Save/Cancel group pinned right (Windows order: Save left of Cancel),
+     and collapses when empty so the idle bottom inset stays equal to the top. */
+  .ed-foot > button { flex: none; }
+  output { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 13px; color: #e4c496; }
+  output:empty { display: none; }
+  output.err { color: #e8a48a; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Editor pass · single-monitor draft editor</h1>
+  <p class="sub">
+    The editor as a <b>full-window takeover</b>: no sidebar, no breadcrumb — identity header, preset dropdown
+    (glyph + fill description per row) above the preview, per-axis size sliders/numerics, count stepper,
+    Reset size, and Save/Cancel in the bottom footer. Everything here is a draft until Save — try the demo
+    switches (outside the window, dashed) for the disconnect and failed-save states.
+  </p>
+
+  <div class="demo-bar" aria-label="Demo controls (not part of the app)">
+    <span class="demo-lab">Demo controls · not part of the app</span>
+    <span class="seg" role="group" aria-label="Demo monitor orientation">
+      <button id="demo-land" class="on">Landscape 2560×1440</button>
+      <button id="demo-port">Portrait 1440×2560</button>
+    </span>
+    <span class="seg" role="group" aria-label="Demo connection state">
+      <button id="demo-conn" class="on">Connected</button>
+      <button id="demo-disc">Disconnected</button>
+    </span>
+    <label class="check"><input type="checkbox" id="demo-fail"> Next Save fails</label>
+  </div>
+
+  <div class="shell">
+    <div class="main">
+      <div class="ed-head">
+        <span class="num-chip" aria-hidden="true">1</span>
+        <div class="ed-title">
+          <div class="name" id="ed-name">Dell U2723QE</div>
+          <div class="meta" id="ed-meta">Monitor 1 · 2560 × 1440</div>
+        </div>
+        <span class="dirty-pill" id="dirty">Unsaved changes</span>
+      </div>
+
+      <div class="banner" id="banner" role="alert">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Monitor disconnected. Reconnect to save your changes.</span>
+      </div>
+
+      <div>
+        <span class="ctl-lab" id="preset-lab">Preset</span>
+        <div class="preset-wrap">
+          <button class="preset-btn" id="preset-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="preset-lab cur-preset">
+            <span class="glyph" id="cur-glyph"></span>
+            <span class="pname" id="cur-preset"></span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </button>
+          <div class="preset-list" id="preset-list" role="listbox" aria-label="Preset"></div>
+        </div>
+      </div>
+
+      <div class="stage" id="stage"></div>
+
+      <div class="controls">
+        <div id="size-rows"></div>
+
+        <div class="ctl-row-end">
+          <span id="stepper-host"></span>
+          <span class="reset-wrap"><button class="btn-ghost" id="btn-reset">Reset size</button></span>
+        </div>
+      </div>
+
+      <div class="ed-foot">
+        <output id="msg" role="status"></output>
+        <button id="btn-save" class="btn-save">Save</button>
+        <button id="btn-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <h2><span class="tag">Behaviour notes</span></h2>
+  <p class="note">
+    <b>Draft isolation:</b> slider/preset/count edits only re-render the preview until Save; dirty pill tracks
+    divergence from the entry snapshot; Cancel restores it exactly. <b>Preset switch</b> applies natural sizes on the
+    new preset's adjustable axes; axes a preset doesn't adjust keep their draft values untouched, and count is
+    preserved across presets. <b>Fill order</b> is described on each dropdown row instead of under the
+    preview, and no preset advertises a client count — extra clients repeat and stack in fill order.
+    <b>Count</b> changes spacing only, never window size.
+    <b>Disconnect:</b> banner + frozen last preview (greyscale), Save disabled, controls locked in this mock — spec
+    §5.1p mandates Save-disabled + Cancel-active; locking the other controls is a design choice flagged for Jeff.
+    Reconnect re-enables Save but never auto-saves: your edits sit dirty until you click Save.
+    <b>Failed save:</b> tick “Next Save fails” above — error inline, draft kept, editor stays open.
+  </p>
+</main>
+
+<script>
+  // Engine geometry shared with presets.html: axis kinds, natural sizes, slots.
+  const PRESETS = [
+    { id: "Full",                name: "Full",                         w: "fixed", h: "fixed", fill: "Fills the whole monitor." },
+    { id: "HalvesUpDown",        name: "Halves (up/down)",             w: "fixed", h: "split", fill: "Fills top, then bottom." },
+    { id: "HalvesLeftRight",     name: "Halves (Left/Right)",          w: "split", h: "fixed", fill: "Fills left, then right." },
+    { id: "Corners",             name: "Corners",                      w: "split", h: "split", fill: "Fills top-left, top-right, bottom-left, then bottom-right." },
+    { id: "HorizontalTiles",     name: "Tiled horizontally",           w: "tile",  h: "fixed", fill: "Fills left to right.", tiled: true },
+    { id: "VerticalTiles",       name: "Tiled vertically",             w: "fixed", h: "tile",  fill: "Fills top to bottom.", tiled: true },
+    { id: "DiagonalTiles",       name: "Tiled diagonally",             w: "tile",  h: "tile",  fill: "Fills top-left to bottom-right.", tiled: true },
+    { id: "HalvesTiledLeftRight", name: "Halves (tiled left then right)", w: "split", h: "tile", fill: "Fills the left column top to bottom, then the right column.", tiled: true, perColumn: true },
+  ];
+  const PREF = { w: 1040, h: 739 }, FLOOR = { w: 640, h: 480 };
+  const AREAS = { land: [2560, 1440], port: [1440, 2560] };
+
+  function axisSize(kind, extent, pref) {
+    if (kind === "fixed") return extent;
+    return Math.round(Math.max(pref, extent * (kind === "split" ? 21 / 40 : 4 / 5)));
+  }
+  function clampAxis(v, axis, extent) {
+    const lo = FLOOR[axis], hi = Math.max(lo, extent - 10);
+    return Math.min(hi, Math.max(lo, Math.round(v)));
+  }
+  function distributed(extent, size, n) {
+    if (n === 1) return [0];
+    const step = Math.max(extent - size, 10 * (n - 1)) / (n - 1);
+    return Array.from({ length: n }, (_, i) => Math.round(i * step));
+  }
+  function slotsFor(p, W, H, n, sizeW, sizeH) {
+    const w = p.w === "fixed" ? W : sizeW, h = p.h === "fixed" ? H : sizeH;
+    switch (p.id) {
+      case "Full": return [[0, 0]];
+      case "HalvesUpDown": return [[0, 0], [0, H - h]];
+      case "HalvesLeftRight": return [[0, 0], [W - w, 0]];
+      case "Corners": return [[0, 0], [W - w, 0], [0, H - h], [W - w, H - h]];
+      case "HorizontalTiles": return distributed(W, w, n).map(x => [x, 0]);
+      case "VerticalTiles": return distributed(H, h, n).map(y => [0, y]);
+      case "DiagonalTiles": { const xs = distributed(W, w, n), ys = distributed(H, h, n); return xs.map((x, i) => [x, ys[i]]); }
+      case "HalvesTiledLeftRight": { const ys = distributed(H, h, n); return [...ys.map(y => [0, y]), ...ys.map(y => [W - w, y])]; }
+    }
+  }
+  function miniRects(p) {
+    const R = (x, y, w, h, b = false) => ({ x, y, w, h, b });
+    switch (p.id) {
+      case "Full": return [R(0, 0, 100, 100)];
+      case "HalvesUpDown": return [R(0, 0, 100, 50), R(0, 50, 100, 50, true)];
+      case "HalvesLeftRight": return [R(0, 0, 50, 100), R(50, 0, 50, 100, true)];
+      case "Corners": return [R(0, 0, 50, 50), R(50, 0, 50, 50, true), R(0, 50, 50, 50, true), R(50, 50, 50, 50)];
+      case "HorizontalTiles": return [0, 1, 2, 3].map(i => R(i * 25, 0, 25, 100, i % 2 === 1));
+      case "VerticalTiles": return [0, 1, 2, 3].map(i => R(0, i * 25, 100, 25, i % 2 === 1));
+      case "DiagonalTiles": return [0, 1, 2, 3].map(i => R(i * 12.5, i * 12.5, 62.5, 62.5, i % 2 === 1));
+      case "HalvesTiledLeftRight": { const o = []; for (let c = 0; c < 2; c++) for (let r = 0; r < 4; r++) o.push(R(c * 50, r * 25, 50, 25, (c + r) % 2 === 1)); return o; }
+    }
+  }
+  const glyphHTML = p => miniRects(p).map(s =>
+    `<span class="slot${s.b ? " b" : ""}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"></span>`).join("");
+
+  // Draft state; entry = last saved snapshot (Cancel target / dirty baseline).
+  let orient = "land", disconnected = false, failNext = false;
+  let draft, entry;
+  function naturalFor(p, W, H) {
+    return { w: axisSize(p.w, W, PREF.w), h: axisSize(p.h, H, PREF.h) };
+  }
+  function freshDraft(W, H) {
+    const p = PRESETS[2]; // Halves (Left/Right) default
+    const nat = naturalFor(p, W, H);
+    return { preset: p.id, w: nat.w, h: nat.h, count: 4 };
+  }
+  function resetEntry() {
+    const [W, H] = AREAS[orient];
+    entry = freshDraft(W, H);
+    draft = { ...entry };
+  }
+  resetEntry();
+  const preset = () => PRESETS.find(p => p.id === draft.preset);
+  const isDirty = () => JSON.stringify(draft) !== JSON.stringify(entry);
+
+  const $ = id => document.querySelector("#" + id);
+  const stage = $("stage"), msg = $("msg");
+
+  function renderPreview() {
+    const p = preset(), [W, H] = AREAS[orient];
+    const slots = slotsFor(p, W, H, draft.count, draft.w, draft.h);
+    const isPort = orient === "port";
+    stage.className = "stage" + (isPort ? " portrait" : "") + (disconnected ? " frozen" : "");
+    stage.style.width = isPort ? "254px" : "100%";
+    stage.style.aspectRatio = isPort ? "9 / 16" : "16 / 9";
+    stage.innerHTML = slots.map(([x, y], i) =>
+      `<span class="win ${i % 2 ? "b" : "a"}" style="left:${x / W * 100}%;top:${y / H * 100}%;width:${(p.w === "fixed" ? W : draft.w) / W * 100}%;height:${(p.h === "fixed" ? H : draft.h) / H * 100}%;z-index:${i + 1}"></span>`
+    ).join("");
+    $("ed-meta").textContent = `Monitor 1 · ${W} × ${H}`;
+  }
+
+  function sizeRow(axis, label, kind, extent, pref) {
+    const val = axis === "w" ? draft.w : draft.h;
+    if (kind === "fixed") {
+      return `<div class="size-row fixed-axis"><span class="lab">${label}</span>
+        <span class="val">Full ${axis === "w" ? "width" : "height"} · <b>${extent}px</b> (not adjustable)</span></div>`;
+    }
+    const lo = FLOOR[axis], hi = Math.max(lo, extent - 10);
+    return `<div class="size-row">
+      <span class="lab">${label}<small>${kind === "split" ? "split axis" : "tile axis"}</small></span>
+      <span><input type="range" id="rng-${axis}" min="${lo}" max="${hi}" step="10" value="${val}"
+             aria-label="Window ${axis === "w" ? "width" : "height"} slider" ${disconnected ? "disabled" : ""}>
+             <span class="range-note">${lo} – ${hi}px</span></span>
+      <span class="numwrap"><input type="number" id="num-${axis}" min="${lo}" max="${hi}" step="1" value="${val}"
+             aria-label="Window ${axis === "w" ? "width" : "height"} in pixels" ${disconnected ? "disabled" : ""}><span class="unit">px</span></span>
+    </div>`;
+  }
+
+  function renderControls() {
+    const p = preset(), [W, H] = AREAS[orient];
+    $("cur-glyph").innerHTML = glyphHTML(p);
+    $("cur-preset").textContent = p.name;
+    document.querySelectorAll(".preset-row").forEach((r, i) => {
+      r.classList.toggle("sel", i === PRESETS.indexOf(p));
+      r.setAttribute("aria-selected", i === PRESETS.indexOf(p) ? "true" : "false");
+    });
+    $("size-rows").innerHTML =
+      sizeRow("w", "Window width", p.w, W, PREF.w) +
+      sizeRow("h", "Window height", p.h, H, PREF.h);
+    ["w", "h"].forEach(axis => {
+      const rng = $("rng-" + axis), num = $("num-" + axis);
+      if (!rng) return;
+      const extent = axis === "w" ? W : H;
+      rng.oninput = () => { draft[axis] = Number(rng.value); num.value = rng.value; afterEdit(); };
+      num.onchange = () => {
+        draft[axis] = clampAxis(Number(num.value) || 0, axis, extent);
+        num.value = draft[axis]; rng.value = draft[axis]; afterEdit();
+      };
+    });
+    const host = $("stepper-host");
+    if (p.tiled) {
+      host.innerHTML = `<span class="stepper">
+        <span class="lab">${p.perColumn ? "# of clients per column" : "# of clients"}</span>
+        <button id="step-down" aria-label="One fewer" ${disconnected ? "disabled" : ""}>−</button>
+        <span class="val" aria-live="polite">${draft.count}</span>
+        <button id="step-up" aria-label="One more" ${disconnected ? "disabled" : ""}>+</button></span>`;
+      host.querySelector("#step-down").onclick = () => { draft.count = Math.max(1, draft.count - 1); afterEdit(); };
+      host.querySelector("#step-up").onclick = () => { draft.count = Math.min(16, draft.count + 1); afterEdit(); };
+    } else {
+      host.innerHTML = "";
+    }
+    $("btn-reset").disabled = disconnected;
+    $("preset-btn").disabled = disconnected;
+    $("btn-save").disabled = disconnected;
+    $("dirty").classList.toggle("on", isDirty());
+  }
+
+  function afterEdit() {
+    if (!disconnected) renderPreview(); // while disconnected the last preview stays frozen
+    renderControls();
+  }
+
+  // Preset dropdown list
+  const list = $("preset-list");
+  PRESETS.forEach((p) => {
+    const row = document.createElement("button");
+    row.className = "preset-row";
+    row.setAttribute("role", "option");
+    row.innerHTML = `<span class="glyph">${glyphHTML(p)}</span><span class="ptext"><span class="pname">${p.name}</span><span class="pfill">${p.fill}</span></span>`;
+    row.onclick = () => {
+      const [W, H] = AREAS[orient];
+      const nat = naturalFor(p, W, H);
+      draft.preset = p.id;
+      if (p.w !== "fixed") draft.w = clampAxis(nat.w, "w", W); // adjustable axes reset to natural;
+      if (p.h !== "fixed") draft.h = clampAxis(nat.h, "h", H); // hidden axes keep their values
+      list.classList.remove("open");
+      $("preset-btn").setAttribute("aria-expanded", "false");
+      afterEdit();
+    };
+    list.appendChild(row);
+  });
+  $("preset-btn").onclick = () => {
+    const open = list.classList.toggle("open");
+    $("preset-btn").setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".preset-wrap")) {
+      list.classList.remove("open");
+      $("preset-btn").setAttribute("aria-expanded", "false");
+    }
+  });
+
+  $("btn-reset").onclick = () => {
+    const p = preset(), [W, H] = AREAS[orient];
+    const nat = naturalFor(p, W, H);
+    if (p.w !== "fixed") draft.w = clampAxis(nat.w, "w", W);
+    if (p.h !== "fixed") draft.h = clampAxis(nat.h, "h", H);
+    afterEdit();
+  };
+  function doCancel() {
+    draft = { ...entry };
+    renderPreview(); renderControls();
+    setMsg("Cancelled — draft discarded, entry settings restored.");
+  }
+  $("btn-cancel").onclick = doCancel;
+  $("btn-save").onclick = () => {
+    if (disconnected) return;
+    if (failNext) {
+      failNext = false;
+      $("demo-fail").checked = false;
+      setMsg("Save failed — your edits are kept. Try again.", true);
+      return;
+    }
+    entry = { ...draft };
+    renderControls();
+    setMsg("Saved. Monitor 1 layout committed — returning to the overview.");
+  };
+  function setMsg(text, err = false) {
+    msg.textContent = text;
+    msg.classList.toggle("err", err);
+  }
+
+  // Demo switches (outside the app)
+  $("demo-land").onclick = () => setOrient("land");
+  $("demo-port").onclick = () => setOrient("port");
+  function setOrient(o) {
+    orient = o;
+    $("demo-land").classList.toggle("on", o === "land");
+    $("demo-port").classList.toggle("on", o === "port");
+    resetEntry();
+    renderPreview(); renderControls();
+    setMsg(`Demo monitor switched to ${o === "land" ? "2560 × 1440 landscape" : "1440 × 2560 portrait"} — fresh draft.`);
+  }
+  $("demo-conn").onclick = () => setConnected(true);
+  $("demo-disc").onclick = () => setConnected(false);
+  function setConnected(on) {
+    disconnected = !on;
+    $("demo-conn").classList.toggle("on", on);
+    $("demo-disc").classList.toggle("on", !on);
+    $("banner").classList.toggle("on", disconnected);
+    stage.classList.toggle("frozen", disconnected);
+    renderControls(); // Save (and this mock's other controls) lock while disconnected
+    if (disconnected) setMsg("Monitor disconnected — last preview frozen. Cancel stays available.");
+    else setMsg("Reconnected — your edits are preserved. Review and save when ready (nothing auto-saved).");
+  }
+  $("demo-fail").onchange = e => { failNext = e.target.checked; };
+
+  renderPreview();
+  renderControls();
+</script>
+</body>
+</html>

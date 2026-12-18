@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows overview — Ember Designer variations</title>
+<style>
+  :root { --brass: #d4a15e; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px 48px;
+    background: #211d19; color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+  }
+  main { max-width: 660px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: #b3a491; margin: 0 0 26px; font-size: 13px; line-height: 1.5; }
+  section { margin-bottom: 30px; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  h2 .tag { color: var(--brass); font-weight: 700; }
+  p.pitch { color: #cbbfab; font-size: 13px; line-height: 1.5; margin: 0 0 8px; max-width: 600px; }
+  .meta { font-size: 12px; color: #a99a89; margin: 0 0 8px; }
+  .meta b { color: #e4c496; font-weight: 600; }
+  iframe {
+    width: 100%; height: 330px;
+    border: 1px solid #574338; border-radius: 10px;
+    background: #2b2723;
+  }
+  iframe.tall { height: 432px; }
+  .round { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin: 34px 0 6px; }
+  a.open { color: var(--brass); font-size: 12.5px; text-decoration: none; }
+  a.open:hover { text-decoration: underline; }
+  footer { color: #8d8073; font-size: 12px; line-height: 1.6; border-top: 1px solid #3a332c; padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Windows overview — three ways to give the preview room</h1>
+  <p class="sub">
+    The current card ([windows-overview.html](../windows-overview.html)) buries the split preview
+    under a number badge, a full-width name bar, and a 32px “Arrangement order” footer — the visible
+    gradient is effectively a ~14px strip. All three variations below keep the same shell, data, and
+    behaviour (order dropdowns, Identify, Unavailable/Forget) but give the preview the whole card.
+    Try hovering the cards and tabbing into the order controls. Details and trade-offs:
+    [README.md](README.md).
+  </p>
+
+  <p class="round">Round 2 — fixed-size tiles, kept DNA (variations 4–7)</p>
+  <p class="sub" style="margin-bottom:18px">
+    Jeff’s picks folded in: Poster's floating order pill, Desk's circled number top-left, Lens hover/focus
+    wake for non-critical chrome. Tiles are now a fixed 219px (16:9 glass) — the window will grow and wrap
+    around them up to defined maximums as monitor counts grow; two-up shown here. The placeholder client
+    squares are gone: clean split panes only. Order values are compact: <b>Off / 1st / 2nd</b>.
+  </p>
+
+  <section>
+    <h2><span class="tag">4 · Chin</span> — the bottom bezel carries the chrome</h2>
+    <p class="pitch">Glass is 100% clean (just the circled number). Name and the order pill live in a slim
+      hardware chin below the glass, quiet at rest, waking on hover/focus. Chrome never touches the
+      preview at any tile count — the most scalable arrangement here.</p>
+    <p class="meta">Glass: <b>≈215 × 121 px, untouched</b> · Idle: name at 70%, pill ghosted in chin · Tile total: 219 × 162px</p>
+    <iframe style="height:320px" src="variation-4-chin.html" title="Variation 4 Chin"></iframe>
+    <p><a class="open" href="variation-4-chin.html">Open variation-4-chin.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">5 · Top strip</span> — corners at rest, caption at the bottom ★ chosen</h2>
+    <p class="pitch">Bare glass with two corner anchors: Desk's circled number straddling the top-left
+      corner, Poster's pill top-right. The name + resolution don't exist at rest — a bottom scrim fades
+      them in on hover/focus, so the top edge is the only always-on chrome.</p>
+    <p class="meta">Glass: <b>219 × 123 fixed tile</b> · Idle facts: number + pill only · Name/resolution live in the bottom scrim</p>
+    <iframe style="height:280px" src="variation-5-top-strip.html" title="Variation 5 Top strip"></iframe>
+    <p><a class="open" href="variation-5-top-strip.html">Open variation-5-top-strip.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">8 · Top strip + Edit hint</span> — variation 5 learns from Grok's 05-edit-caption</h2>
+    <p class="pitch">Same chosen skeleton (Desk chip straddling the corner, pill top-right, name/resolution
+      in the bottom scrim on hover), plus Grok 05's signature moves: a centred pencil <b>“Edit”</b> hint
+      fades in on hover/focus to teach the click target, an <b>“Order”</b> micro-label appears beside the
+      pill, and each pane gains a quiet title-bar band so it reads as a little app window. His faint
+      text-line scribbles are deliberately not copied.</p>
+    <p class="meta">Glass: <b>219 × 123 fixed tile</b> · Hover reveals: Edit hint (centre) + Order label + bottom caption · Header: “Click a screen to edit its layout.”</p>
+    <iframe style="height:316px" src="variation-8-topstrip-edit.html" title="Variation 8 Top strip plus Edit hint"></iframe>
+    <p><a class="open" href="variation-8-topstrip-edit.html">Open variation-8-topstrip-edit.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">6 · Stage</span> — bare tiles on a quiet desk mat</h2>
+    <p class="pitch">A recessed stage panel frames the whole diagram; tiles sit on it with tiny stands.
+      On the glass: circled number + ghost pill bottom-right. Name and resolution live under the stand,
+      fading in on hover/focus — the stage gives captions somewhere to be without covering glass.</p>
+    <p class="meta">Glass: <b>219 × 123 fixed tile</b> · Idle: screens, chips, stands, mat · Costs the most window height</p>
+    <iframe style="height:364px" src="variation-6-stage.html" title="Variation 6 Stage"></iframe>
+    <p><a class="open" href="variation-6-stage.html">Open variation-6-stage.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">7 · Lozenge</span> — one floating cluster, bottom-left</h2>
+    <p class="pitch">Circled number top-left; name and order pill travel together in a single frosted
+      lozenge floating on the glass bottom-left — translucent at rest, solid brass-edged on hover/focus.
+      Centre and top-right of the glass stay completely empty.</p>
+    <p class="meta">Glass: <b>219 × 123 fixed tile</b> · Idle: chip + quiet lozenge · Resolution dropped (lives in the editor)</p>
+    <iframe style="height:280px" src="variation-7-lozenge.html" title="Variation 7 Lozenge"></iframe>
+    <p><a class="open" href="variation-7-lozenge.html">Open variation-7-lozenge.html standalone →</a></p>
+  </section>
+
+  <p class="round">Round 1 — first explorations (variations 1–3, archived)</p>
+
+  <section>
+    <h2><span class="tag">1 · Poster</span> — the card is the monitor</h2>
+    <p class="pitch">Preview fills the entire card. The number becomes a ghost numeral in the sky of
+      the picture, the name rides a translucent scrim along the bottom edge, and the order pill floats
+      over empty preview space top-right. Disabled monitors get a rubber-stamp.</p>
+    <p class="meta">Preview: <b>≈ 215 × 128 px full-bleed</b> · Chrome: always visible, never in a footer · Window height: +23px vs today</p>
+    <iframe src="variation-1-poster.html" title="Variation 1 Poster"></iframe>
+    <p><a class="open" href="variation-1-poster.html">Open variation-1-poster.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">2 · Desk</span> — controls leave the card entirely</h2>
+    <p class="pitch">Monitors sit on little stands like objects on a desk; nothing overlays the screen.
+      Ordering moves out of the cards into one shared “Fill order” lane below — which also makes the
+      spec rule “physical position ≠ fill priority” visible instead of implied.</p>
+    <p class="meta">Preview: <b>≈ 215 × 119 px, 100% unobscured</b> · Chrome: zero on cards, one lane total · Window height: +160px vs today</p>
+    <iframe class="tall" src="variation-2-desk.html" title="Variation 2 Desk"></iframe>
+    <p><a class="open" href="variation-2-desk.html">Open variation-2-desk.html standalone →</a></p>
+  </section>
+
+  <section>
+    <h2><span class="tag">3 · Lens</span> — chrome wakes when you reach for it</h2>
+    <p class="pitch">At rest: pure preview, one small brass number chip.
+      Hover or keyboard-focus and the card “wakes” — panes brighten, the split line glows, the Order
+      label slides in. The most preview, the least hand-holding.</p>
+    <p class="meta">Preview: <b>≈ 215 × 119 px at rest, no bars at all</b> · Chrome: ≈55% opacity until hover/focus · Card: true 16:9, 219 × 123px</p>
+    <iframe src="variation-3-lens.html" title="Variation 3 Lens"></iframe>
+    <p><a class="open" href="variation-3-lens.html">Open variation-3-lens.html standalone →</a></p>
+  </section>
+
+  <footer>
+    Simulated displays only — no live EVE clients are touched. My recommendation is in README.md
+    (Poster as the default, with Lens’s focus/hover wake-up borrowed for the order pill).
+    Questions for Jeff are listed there too.
+  </footer>
+</main>
+</body>
+</html>

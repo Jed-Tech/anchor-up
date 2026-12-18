@@ -188,6 +188,8 @@ public sealed class ScriptedEngine(BatchOutcome completion, bool waitForCancel =
     private BatchProgress? _active;
     public int Starts { get; private set; }
     public int Cancels { get; private set; }
+    public List<SessionReset> Resets { get; } = [];
+    public void ApplyReset(SessionReset reset) => Resets.Add(reset);
     public ArrangeRequest? LastRequest { get; private set; }
 
     public ArrangementState ReadState() => new([], _active);

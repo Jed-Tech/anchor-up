@@ -1,0 +1,61 @@
+<Grid xmlns:views="using:EveWindowArranger.Desktop.Views" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EveWindowArranger.Desktop.Views.MonitorCard" Focusable="False" ClipToBounds="False">
+ <Grid.Styles>
+  <Style Selector="Button.glass">
+   <Setter Property="Template">
+    <ControlTemplate>
+     <Border Background="#1C1916" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="8" ClipToBounds="True">
+      <ContentPresenter Content="{TemplateBinding Content}" />
+     </Border>
+    </ControlTemplate>
+   </Setter>
+   <Setter Property="BorderBrush" Value="#AF8963"/>
+  </Style>
+  <Style Selector="views|MonitorCard:pointerover Button.glass, views|MonitorCard:focus-within Button.glass, :is(Window).high-contrast Button.glass">
+   <Setter Property="BorderBrush" Value="{DynamicResource ShellBrightBorder}"/>
+  </Style>
+  <Style Selector="TextBlock.reveal, Border.reveal"><Setter Property="Opacity" Value="0"/></Style>
+  <Style Selector="ComboBox.order"><Setter Property="Opacity" Value="0.6"/></Style>
+  <Style Selector="views|MonitorCard:pointerover TextBlock.reveal, views|MonitorCard:focus-within TextBlock.reveal, views|MonitorCard:pointerover Border.reveal, views|MonitorCard:focus-within Border.reveal, views|MonitorCard:pointerover ComboBox.order, views|MonitorCard:focus-within ComboBox.order, :is(Window).high-contrast ComboBox.order">
+   <Setter Property="Opacity" Value="1"/>
+  </Style>
+  <Style Selector=":is(Window).high-contrast ComboBox.order">
+   <Setter Property="Background" Value="{DynamicResource Surface}"/>
+  </Style>
+  <Style Selector=":is(Window).high-contrast Border.reveal">
+   <Setter Property="Background" Value="{DynamicResource Surface}"/>
+  </Style>
+  <Style Selector="views|MonitorCard:pointerover Button.glass /template/ Border, views|MonitorCard:focus-within Button.glass /template/ Border">
+   <Setter Property="BoxShadow" Value="0 10 24 0 #73000000"/>
+  </Style>
+  <Style Selector="ComboBox.order /template/ PathIcon">
+   <Setter Property="Foreground" Value="{DynamicResource ShellText}"/>
+  </Style>
+ </Grid.Styles>
+ <Grid>
+  <Button x:Name="Glass" Classes="glass" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+          HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0">
+   <Canvas x:Name="Panes" ClipToBounds="True" IsHitTestVisible="False"/>
+  </Button>
+  <Border x:Name="Chip" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-9,-9,0,0"
+          Width="27" Height="27" CornerRadius="14" Background="#392F28" BorderBrush="{DynamicResource ShellBrightBorder}" BorderThickness="1.5" IsHitTestVisible="False">
+   <TextBlock x:Name="Ordinal" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+  </Border>
+  <TextBlock x:Name="Hint" Classes="reveal" Text="✎ Edit" FontSize="12" FontWeight="SemiBold"
+             HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource ShellBrightBorder}"/>
+  <Border x:Name="CaptionBackground" Classes="reveal" Margin="2" CornerRadius="0,0,7,7" VerticalAlignment="Bottom" Padding="9,18,9,8" IsHitTestVisible="False">
+   <Border.Background>
+    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#0014100D" Offset="0"/><GradientStop Color="#EE14100D" Offset="1"/></LinearGradientBrush>
+   </Border.Background>
+   <Grid x:Name="Caption" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+    <TextBlock x:Name="TitleText" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+    <TextBlock x:Name="ResolutionText" Grid.Column="1" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource ShellSecondaryText}"/>
+   </Grid>
+  </Border>
+  <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+   <TextBlock x:Name="OrderLabel" Classes="reveal" Text="Order" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" IsHitTestVisible="False"/>
+   <ComboBox x:Name="Order" Classes="order" Foreground="{DynamicResource ShellText}" Width="58" Height="25" MinHeight="0" MinWidth="0" FontSize="11.5" FontWeight="SemiBold"
+             CornerRadius="13" Background="#DE181310" BorderBrush="{DynamicResource ShellBrightBorder}" Padding="6,0,0,0" />
+  </StackPanel>
+ </Grid>
+</Grid>

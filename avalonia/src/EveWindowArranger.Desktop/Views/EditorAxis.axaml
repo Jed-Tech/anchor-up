@@ -1,0 +1,24 @@
+<Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Class="EveWindowArranger.Desktop.Views.EditorAxis" Height="52" ColumnDefinitions="86,*,92" ColumnSpacing="10">
+ <Grid.Resources>
+  <SolidColorBrush x:Key="SliderThumbBackground" Color="#D4A15E"/>
+  <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#E6B879"/>
+  <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#B88B51"/>
+  <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#D4A15E"/>
+ </Grid.Resources>
+ <StackPanel VerticalAlignment="Center">
+  <TextBlock x:Name="Label" FontSize="12.5"/>
+  <TextBlock x:Name="Kind" FontSize="11" Foreground="{DynamicResource ShellDisabledText}"/>
+ </StackPanel>
+ <TextBlock x:Name="Readout" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Foreground="{DynamicResource ShellDisabledText}" FontSize="12.5"/>
+ <Grid x:Name="Range" Grid.Column="1" RowDefinitions="30,16" VerticalAlignment="Center">
+  <Slider x:Name="Scale" MinHeight="0" Height="40" Margin="0,-5,0,-5" SmallChange="10" LargeChange="100" TickFrequency="10"
+          IsSnapToTickEnabled="True" Foreground="{DynamicResource ShellBrightBorder}" VerticalAlignment="Center"/>
+  <TextBlock x:Name="Limits" Grid.Row="1" FontSize="11" Foreground="{DynamicResource ShellDisabledText}"/>
+ </Grid>
+ <StackPanel x:Name="Entry" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+  <TextBox x:Name="Pixels" Width="68" MinHeight="0" Height="30" Padding="5,3" CornerRadius="5" TextAlignment="Right"
+           VerticalContentAlignment="Center" FontSize="13" Background="#241F1B" BorderBrush="{DynamicResource ShellBorder}"/>
+  <TextBlock Text="px" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ShellDisabledText}"/>
+ </StackPanel>
+</Grid>

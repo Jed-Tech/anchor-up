@@ -28,18 +28,18 @@ internal static class ClientsComposition
         var root = JsonSettingsStore.DefaultRoot;
         var model = new WorkflowViewModel(AppSettingsV2.Default, recipe, snapshot, [new("Left and right", layout)], displays, bindings,
             null, _ => [], engine, new JsonSettingsStore(), root,
-            new WorkflowShellAdapter(new DisabledShell()));
+            new WorkflowShellAdapter(new WindowsShell()));
         var view = new PrivateWindow(model, new WindowsClientCounter());
         view.Closed += (_, _) => { engine.Dispose(); backend.Dispose(); };
         return view;
     }
 
-    private sealed class DisabledShell : IWorkflowShellHost
+    private sealed class WindowsShell : IWorkflowShellHost
     {
         public OperationResult<IDisposable> Register(AppPreferences settings, Action onDefaultTrayAction,
             Action<AppShellRequest> onRequest) => Unavailable();
-        public OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot) => Unavailable();
+        public OperationResult<IDisposable> ShowDisplayLabels(DisplaySnapshot snapshot) => DisplayLabels.Show(snapshot);
         private static OperationResult<IDisposable> Unavailable() => new(OperationStatus.Unavailable,
-            EvidenceKind.Native, null, "Tray, shortcuts, and display labels are not available in this private build.");
+            EvidenceKind.Native, null, "Tray and shortcuts are not available in this private build.");
     }
 }

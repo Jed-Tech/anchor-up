@@ -1,5 +1,4 @@
 using EveWindowArranger.Core.Layouts;
-using EveWindowArranger.Core.Arrangement;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.ComponentModel;
@@ -215,6 +214,11 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         }
         var result = await _shell.IdentifyAsync(Snapshot, _lifetime.Token);
         ShellStatus = DescribeShell(result);
+        if (_overviewStarted && result.Status != OperationStatus.Succeeded)
+        {
+            OverviewMessage = ShellStatus;
+            OverviewChanged?.Invoke();
+        }
     }
 
     private bool CanActivateShell() => !ShellActive;
@@ -270,6 +274,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         {
             _saving = false;
             UpdateSettingsActions();
+            if (_overviewStarted && !_disposed) await ReconcileAsync();
         }
     }
 
@@ -294,8 +299,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var unchanged = ReferenceEquals(draft, Draft);
             if (result.Status == SettingsStatus.Valid)
             {
-                if (_engine is ArrangementEngine engine)
-                    engine.ApplyReset(SessionReset.AfterCommit(current.Settings ?? AppSettingsV2.Default, settings));
+                _engine.ApplyReset(SessionReset.AfterCommit(current.Settings ?? AppSettingsV2.Default, settings));
                 _savedPreferences = settings.Preferences;
                 if (unchanged)
                     Draft = settings;
@@ -307,6 +311,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         {
             _saving = false;
             UpdateSettingsActions();
+            if (_overviewStarted && !_disposed) await ReconcileAsync();
         }
     }
 
@@ -356,6 +361,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 _sessionSelections.Clear();
                 _displayReadIssue = outcome.Reason ?? "Display information is unavailable.";
                 ClearPreview(_displayReadIssue);
+                TopologyChanged();
             }
             Report(outcome);
             PrivateFeedback = outcome.Status switch
@@ -416,6 +422,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         _displayReadIssue = "Display information is unavailable.";
         Status = _displayReadIssue;
         ClearPreview(_displayReadIssue);
+        TopologyChanged();
     }
 
     private void AcceptSnapshot(DisplaySnapshot snapshot)
@@ -428,6 +435,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         Snapshot = snapshot;
         UpdateDisplays();
         UpdatePreview();
+        TopologyChanged();
     }
 
     private async Task<bool> RefreshDisplayEvidenceAsync()
@@ -450,6 +458,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             _displayReadIssue = $"Display information is unavailable. {error.Message}";
             Status = _displayReadIssue;
             ClearPreview(_displayReadIssue);
+            TopologyChanged();
             return false;
         }
 
@@ -507,7 +516,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private void UpdatePreview()
     {
-        if (_displayReadIssue is { } issue)
+        if ((_displayReadIssue ?? _storageIssue) is { } issue)
         {
             ClearPreview(issue);
             return;
@@ -635,6 +644,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private void UpdateSettingsActions()
     {
+        OnPropertyChanged(nameof(OverviewBusy));
         SaveSettingsCommand.NotifyCanExecuteChanged();
         LoadSettingsCommand.NotifyCanExecuteChanged();
     }

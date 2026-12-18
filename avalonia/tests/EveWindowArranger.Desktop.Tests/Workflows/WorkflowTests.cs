@@ -559,6 +559,18 @@ public sealed class WorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task IdentifyExpiresWithoutAnotherClickOrClosingTheWindow()
+    {
+        using var fixture = new Fixture(S08Completed);
+        await fixture.Model.IdentifyCommand.ExecuteAsync(null);
+        Assert.Equal(1, fixture.Host.OverlaysShown);
+        Assert.Equal(0, fixture.Host.OverlaysClosed);
+        await Task.Delay(TimeSpan.FromSeconds(3.3), TestContext.Current.CancellationToken);
+        Assert.Equal(1, fixture.Host.OverlaysClosed);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
+    [AvaloniaFact]
     public async Task ShellRequiresActivationShowsConflictAndCleansUpOwnedLeases()
     {
         using var fixture = new Fixture(S08Completed);

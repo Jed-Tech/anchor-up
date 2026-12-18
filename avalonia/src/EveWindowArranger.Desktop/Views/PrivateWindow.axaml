@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:EveWindowArranger.Desktop.ViewModels" xmlns:views="using:EveWindowArranger.Desktop.Views"
  x:Class="EveWindowArranger.Desktop.Views.PrivateWindow" x:DataType="vm:WorkflowViewModel" x:CompileBindings="True"
- Title="Eve Window Arranger" Icon="avares://EveWindowArranger.Desktop/Assets/eve-window-arranger.ico" Width="584" Height="166" MinWidth="584" MinHeight="166" FontFamily="Segoe UI" Foreground="{DynamicResource ShellText}">
+ Title="Eve Window Arranger" Icon="avares://EveWindowArranger.Desktop/Assets/eve-window-arranger.ico" Width="584" Height="166" MinWidth="400" MinHeight="166" FontFamily="Segoe UI" Foreground="{DynamicResource ShellText}">
  <Window.Resources>
   <SolidColorBrush x:Key="ShellText" Color="#F2EFEB"/>
   <SolidColorBrush x:Key="ShellSecondaryText" Color="#D6D0C9"/>
@@ -39,8 +39,17 @@
   <Style Selector="TextBlock.feedback"><Setter Property="Foreground" Value="{DynamicResource ShellSecondaryText}"/></Style>
   <Style Selector="TextBlock.feedback.error"><Setter Property="Foreground" Value="#F0B6A8"/></Style>
   <Style Selector="Window.high-contrast TextBlock.feedback.error"><Setter Property="Foreground" Value="{DynamicResource ShellText}"/></Style>
+  <Style Selector="ToggleButton#UnavailableToggle:disabled /template/ ContentPresenter">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="TextElement.Foreground" Value="{DynamicResource ShellDisabledText}"/>
+  </Style>
+  <Style Selector="ToggleButton#UnavailableToggle:checked /template/ ContentPresenter, ToggleButton#UnavailableToggle:pointerover /template/ ContentPresenter">
+   <Setter Property="Background" Value="{DynamicResource NavActive}"/>
+   <Setter Property="TextElement.Foreground" Value="{DynamicResource ShellText}"/>
+  </Style>
  </Window.Styles>
- <Grid ColumnDefinitions="100,*">
+ <Grid>
+ <Grid x:Name="NavigationShell" ColumnDefinitions="100,*">
   <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource ShellDivider}" BorderThickness="0,0,1,0"><StackPanel Margin="0,6,0,0">
    <ToggleButton x:Name="ClientsTab" IsChecked="True" Classes="nav selected" Content="Clients" Click="SelectClients" AutomationProperties.AutomationId="ClientsTab"/>
    <ToggleButton x:Name="WindowsTab" Classes="nav" Content="Windows" Click="SelectWindows" AutomationProperties.AutomationId="WindowsTab"/>
@@ -58,65 +67,32 @@
      <Button Grid.Column="2" x:Name="Cancel" Classes="footer" HorizontalAlignment="Left" Width="70" Height="28" FontSize="13.3333" Content="Cancel" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="CancelArrangement"/>
     </Grid>
    </Grid>
-   <Border x:Name="WindowsPane" IsVisible="False" Margin="16,0" >
-        <ScrollViewer>
-          <StackPanel Spacing="10" Margin="0,12,8,12">
-            <WrapPanel ItemSpacing="12">
-              <StackPanel Spacing="4" MinWidth="150">
-                <TextBlock Text="Display" />
-                <ComboBox ItemsSource="{Binding DisplayChoices}" SelectedItem="{Binding SelectedDisplay}"
-                          AutomationProperties.AutomationId="DisplaySelection" AutomationProperties.Name="Display">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:DisplayChoice">
-                      <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
-              <StackPanel Spacing="4" MinWidth="120">
-                <TextBlock Text="Assignment" />
-                <ComboBox ItemsSource="{Binding BindingChoices}" SelectedItem="{Binding SelectedBinding}"
-                          AutomationProperties.AutomationId="BindingSelection" AutomationProperties.Name="Monitor assignment" />
-              </StackPanel>
-              <StackPanel Spacing="4" MinWidth="150">
-                <TextBlock Text="Preset" />
-                <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
-                          AutomationProperties.AutomationId="PresetSelection" AutomationProperties.Name="Layout preset">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:WorkflowPreset">
-                      <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
-            </WrapPanel>
-            <WrapPanel ItemSpacing="8">
-              <Button Content="Assign display" Command="{Binding AssignDisplayCommand}"
-                      AutomationProperties.AutomationId="AssignDisplay" />
-              <Button Content="Refresh displays" Command="{Binding RefreshCommand}"
-                      AutomationProperties.AutomationId="RefreshDisplays" />
-            </WrapPanel>
-
-            <TextBlock Text="Fill order" FontWeight="SemiBold" />
-            <WrapPanel ItemSpacing="8">
-              <ComboBox ItemsSource="{Binding PositionChoices}" SelectedIndex="{Binding SelectedPosition}"
-                        MinWidth="150" AutomationProperties.AutomationId="PositionSelection"
-                        AutomationProperties.Name="Fill position" />
-              <Button Content="Move earlier" Command="{Binding EarlierCommand}"
-                      AutomationProperties.AutomationId="MoveEarlier" />
-              <Button Content="Move later" Command="{Binding LaterCommand}"
-                      AutomationProperties.AutomationId="MoveLater" />
-            </WrapPanel>
-            <TextBlock Text="Layout preview" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
-            <views:TopologyPreview Height="144" Snapshot="{Binding Snapshot}" Resolution="{Binding Preview}"
-                                   Outline="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <SelectableTextBlock Text="{Binding PreviewSummary}" TextWrapping="Wrap" Focusable="True" IsTabStop="True"
-                                 AutomationProperties.AutomationId="PreviewSummary"
-                                 AutomationProperties.Name="Display assignments, fit, overlap and fill order" />
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
+   <Grid x:Name="WindowsPane" IsEnabled="{Binding !OverviewBusy}" IsVisible="False" Margin="16,0" RowDefinitions="60,*,32,Auto">
+    <Grid ColumnDefinitions="*,Auto">
+     <TextBlock Text="Click a screen to edit its layout." FontSize="15" VerticalAlignment="Center" TextWrapping="Wrap"/>
+     <Button Grid.Column="1" Classes="footer" Height="30" FontSize="13" VerticalAlignment="Center"
+             Content="Identify monitors" Command="{Binding IdentifyCommand}" AutomationProperties.AutomationId="IdentifyMonitors"/>
+    </Grid>
+    <ScrollViewer Grid.Row="1" Margin="-10,0,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                  AutomationProperties.AutomationId="MonitorViewport">
+     <Grid x:Name="Diagram" Margin="10,10,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"
+           ColumnSpacing="14" RowSpacing="14" AutomationProperties.AutomationId="MonitorDiagram"/>
+    </ScrollViewer>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+     <TextBlock x:Name="OverviewStatus" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                AutomationProperties.AutomationId="OverviewStatus" AutomationProperties.LiveSetting="Polite"/>
+     <Button x:Name="Retry" Grid.Column="1" Content="Retry" Classes="footer" IsVisible="False"
+             AutomationProperties.AutomationId="RetryOverview"/>
+    </Grid>
+    <Grid Grid.Row="3" RowDefinitions="43,Auto">
+     <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource ShellDivider}"/>
+     <ToggleButton x:Name="UnavailableToggle" Foreground="{DynamicResource ShellSecondaryText}" Background="Transparent" BorderThickness="0" FontSize="13" VerticalAlignment="Center"
+                   AutomationProperties.AutomationId="UnavailableMonitors"/>
+     <ScrollViewer x:Name="UnavailableScroll" Grid.Row="1" IsVisible="False" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="UnavailableList" Spacing="6" Margin="0,0,0,8"/>
+     </ScrollViewer>
+    </Grid>
+   </Grid>
    <Border x:Name="SettingsPane" IsVisible="False" Margin="16,0">
         <ScrollViewer>
           <StackPanel Spacing="8" Margin="0,12,8,12">
@@ -134,5 +110,7 @@
         </ScrollViewer>
       </Border>
   </Grid>
+ </Grid>
+ <Grid x:Name="EditorHost" IsVisible="False"/>
  </Grid>
 </Window>

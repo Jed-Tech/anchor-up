@@ -91,19 +91,29 @@ public class PrivateWindowTests
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) is "DisplaySelection" or "Diagnostics" && c.IsEffectivelyVisible);
         Click(window, windows);
         Assert.True(windows.IsChecked);
-        Assert.True(Find<ComboBox>(window, "DisplaySelection").IsEffectivelyVisible);
-        Assert.True(Find<ComboBox>(window, "BindingSelection").IsEffectivelyVisible);
-        Assert.True(Find<ComboBox>(window, "PresetSelection").IsEffectivelyVisible);
-        Assert.True(Find<ComboBox>(window, "PositionSelection").IsEffectivelyVisible);
-        Assert.True(Find<Button>(window, "AssignDisplay").IsEffectivelyVisible);
-        Assert.True(Find<Button>(window, "RefreshDisplays").IsEffectivelyVisible);
-        Assert.True(Find<Button>(window, "MoveEarlier").IsEffectivelyVisible);
-        Assert.True(Find<Button>(window, "MoveLater").IsEffectivelyVisible);
-        Assert.True(window.GetVisualDescendants().OfType<TopologyPreview>().Single().IsEffectivelyVisible);
+        Assert.True(Find<Button>(window, "IdentifyMonitors").IsEffectivelyVisible);
+        Assert.True(Find<Button>(window, "EditMonitor1").IsEffectivelyVisible);
+        Assert.Equal(1, Find<ComboBox>(window, "MonitorOrder1").SelectedIndex);
+        Assert.Equal(2, Find<ComboBox>(window, "MonitorOrder2").SelectedIndex);
+        Assert.False(Find<ToggleButton>(window, "UnavailableMonitors").IsChecked);
+        Assert.Equal(584, window.Width);
+        Assert.Equal(278, window.Height);
+        var cards = window.GetVisualDescendants().OfType<MonitorCard>().ToArray();
+        Assert.Equal(2, cards.Length);
+        Assert.All(cards, card => Assert.Equal(new Size(219, 123), card.Bounds.Size));
+        Assert.True(cards[0].Bounds.Right < cards[1].Bounds.Left);
+        var selected = 0;
+        f.Model.EditMonitorRequested += tile => selected = tile.Surface.Number;
+        Find<Button>(window, "EditMonitor2").Focus();
+        Key(window, PhysicalKey.Enter);
+        Assert.Equal(2, selected);
+        Assert.False(windows.IsEffectivelyVisible);
+        Click(window, Find<Button>(window, "CancelMonitor"));
+        Assert.True(windows.IsEffectivelyVisible);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) == "Diagnostics");
         Click(window, settings);
         Assert.True(settings.IsChecked);
-        Assert.DoesNotContain(window.GetVisualDescendants().OfType<ComboBox>(), c => AutomationProperties.GetAutomationId(c) == "DisplaySelection" && c.IsEffectivelyVisible);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<ComboBox>(), c => AutomationProperties.GetAutomationId(c) == "MonitorOrder1" && c.IsEffectivelyVisible);
         Assert.True(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), box => box.TemplatedParent is null);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "Shortcuts" or "Default tray action");
@@ -209,12 +219,188 @@ public class PrivateWindowTests
         await f.Model.ArrangeAllCommand.ExecuteAsync(null);
         Assert.Equal("No clients to arrange.", f.Model.PrivateFeedback);
     }
+    [AvaloniaFact]
+    public void OverviewCommitsReordersAndReviewsUnavailableWithoutMovingClients()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var engine = new ScriptedEngine(S08Completed);
+        var displays = new ScriptedDisplays(S01, []);
+        var missing = new MonitorSettings(new("missing", new(-1920, 0, 1920, 1080, Pixels)), false,
+            MonitorPreset.Full, 1920, 1080, MissingSinceUtc: new DateOnly(2020, 1, 1));
+        var store = new ScriptedSettings(root, SettingsJson.Write(new([missing], AppPreferences.Default)));
+        using var model = new WorkflowViewModel(AppSettingsV2.Default, new(Compatibility, []), S01, [], displays,
+            new WindowsMonitorBindingResolver(), null, _ => [], engine, store, root, new ScriptedShell());
+        var window = new PrivateWindow(model, new Counter());
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Click(window, Find<Button>(window, "WindowsTab"));
+            Assert.Equal(0, Find<ComboBox>(window, "MonitorOrder2").SelectedIndex);
+            Find<ComboBox>(window, "MonitorOrder2").SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, store.Saves);
+            Assert.Equal(1, Find<ComboBox>(window, "MonitorOrder2").SelectedIndex);
+            Assert.Equal(missing, model.Draft.Monitors!.Value[0]);
+            var toggle = Find<ToggleButton>(window, "UnavailableMonitors");
+            Assert.False(toggle.IsChecked);
+            Click(window, toggle);
+            Assert.True(Find<Button>(window, "ForgetMonitor-missing").IsEffectivelyVisible);
+            Assert.True(Find<Button>(window, "ForgetOldMonitors").IsEffectivelyVisible);
+            Assert.True(window.Height > 278);
+            Click(window, Find<Button>(window, "ForgetOldMonitors"));
+            var dialog = Assert.Single(window.OwnedWindows);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("2020-01-01") == true);
+            dialog.Close(false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, store.Saves);
+            Click(window, toggle);
+            Assert.Equal(278, window.Height);
+            displays.Publish(new(2, [S01.Displays[0]]));
+            Assert.Equal(2, model.Overview!.Missing.Length);
+            Assert.Equal(2, store.Saves);
+            Assert.Equal(0, engine.Starts);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void MixedAspectGridReservesSpaceForNarrowCaptions()
+    {
+        static DisplayDescriptor Screen(string id, int x, int y, int w, int h, int number)
+        {
+            var b = new DesktopRect(x, y, w, h, Pixels);
+            return new(new(id), new(), b, b, new(w, h), 1, number == 1,
+                "Wide monitor name with additional characters", number);
+        }
+        using var f = new Fixture();
+        Click(f.Window, Find<Button>(f.Window, "WindowsTab"));
+        f.Displays.Publish(new(2, [
+            Screen(Left.Value, -1440, -2560, 1440, 2560, 1), Screen(Right.Value, 0, -1440, 3440, 1440, 2),
+            Screen("c", -1920, 0, 1920, 1200, 3), Screen("d", 0, 0, 5120, 1440, 4)]));
+        Dispatcher.UIThread.RunJobs();
+        var cards = f.Window.GetVisualDescendants().OfType<MonitorCard>().ToArray();
+        Assert.Equal([123d, 294, 197, 320], cards.Select(card => card.Width));
+        Assert.Equal(219, cards[0].Height);
+        Assert.True(cards[0].RightReserve > 0);
+        Assert.True(cards[0].Bounds.Right + cards[0].RightReserve <= cards[1].Bounds.Left - 9);
+        Assert.True(cards[0].Bounds.Bottom <= cards[2].Bounds.Top - 9);
+        Assert.True(f.Window.Width > 584);
+        Assert.Equal(511, f.Window.Height);
+        f.Displays.Publish(new(3, [.. Enumerable.Range(0, 4).Select(i =>
+            Screen(i == 0 ? Left.Value : i == 1 ? Right.Value : $"d{i}", i * 5120, 0, 5120, 1440, i + 1))]));
+        Dispatcher.UIThread.RunJobs();
+        var viewport = Find<ScrollViewer>(f.Window, "MonitorViewport");
+        Assert.True(f.Window.Width <= 1120);
+        Assert.True(viewport.Extent.Width > viewport.Viewport.Width);
+        Assert.All(f.Window.GetVisualDescendants().OfType<MonitorCard>(), card => Assert.Equal(320, card.Bounds.Width));
+    }
+
+    [AvaloniaFact]
+    public void EditorSynchronizesControlsWithoutChangingTheWindowOrStartingArrangement()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        Click(window, Find<Button>(window, "WindowsTab"));
+        Click(window, Find<Button>(window, "EditMonitor1"));
+        var editor = Assert.Single(window.GetVisualDescendants().OfType<MonitorEditor>());
+        var height = window.Height;
+        var slider = Find<Slider>(window, "WidthSlider");
+        var pixels = Find<TextBox>(window, "WidthPixels");
+        var preset = Find<ComboBox>(window, "EditorPreset");
+        Assert.Equal(8, preset.ItemCount);
+        Assert.False(editor.Stepper.IsVisible);
+        Assert.True(editor.HeightAxis.Readout.IsVisible);
+        preset.SelectedIndex = 7;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(editor.Stepper.IsVisible);
+        Assert.Equal("# of clients per column", editor.CountLabel.Text);
+        Click(window, editor.Plus);
+        Assert.Equal(5, f.Model.Editor!.Value.Count);
+        slider.Value = 1200;
+        Assert.Equal("1200", pixels.Text);
+        Assert.Same(slider, Find<Slider>(window, "WidthSlider"));
+        Assert.True(pixels.Focus());
+        pixels.Text = "1247";
+        Key(window, PhysicalKey.Enter);
+        Assert.Equal(1247, f.Model.Editor.Value.WidthPx);
+        Assert.Equal(1247, slider.Value);
+        Assert.True(editor.Dirty.IsVisible);
+        Assert.Equal(height, window.Height);
+        f.Model.Editor.SetCount(16);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(32, f.Model.Editor.Outlines.Length);
+        preset.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(preset.IsDropDownOpen);
+        preset.IsDropDownOpen = false;
+        Click(window, editor.Reset);
+        Assert.Equal(1040, f.Model.Editor.Value.WidthPx);
+        Click(window, editor.Cancel);
+        Assert.Null(f.Model.Editor);
+        Assert.Null(f.Model.Draft.Monitors);
+        Assert.Equal(0, f.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public void PortraitEditorLocksOnDisconnectAndScrollsWithFooterPinned()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var portrait = new DesktopRect(1920, 0, 1440, 2560, Pixels);
+        var right = new DisplayDescriptor(Right, new(), portrait, portrait, new(1440, 2560), 1, false, "ASUS ProArt", 2);
+        var source = new ScriptedDisplays(new(1, [S01.Displays[0], right]), []);
+        var engine = new ScriptedEngine(S08Completed);
+        var store = new ScriptedSettings(root);
+        using var model = new WorkflowViewModel(AppSettingsV2.Default, new(Compatibility, []), source.Current, [], source,
+            new WindowsMonitorBindingResolver(), null, _ => [], engine, store, root, new ScriptedShell());
+        var window = new PrivateWindow(model, new Counter());
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Click(window, Find<Button>(window, "WindowsTab"));
+            Click(window, Find<Button>(window, "EditMonitor2"));
+            var editor = Assert.Single(window.GetVisualDescendants().OfType<MonitorEditor>());
+            editor.Preset.SelectedIndex = 6;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.Stage.Height <= 452);
+            Assert.Equal(1440d / 2560, editor.Stage.Width / editor.Stage.Height, 4);
+            var frozen = model.Editor!.Outlines;
+            source.Publish(S06);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.Banner.IsVisible);
+            Assert.Equal(frozen, model.Editor.Outlines);
+            foreach (var control in new Control[] { editor.Save, editor.Preset, editor.WidthAxis.Scale,
+                         editor.HeightAxis.Pixels, editor.Reset, editor.Plus, editor.Minus })
+                Assert.False(control.IsEffectivelyEnabled);
+            Assert.True(editor.Cancel.IsEffectivelyEnabled);
+            window.Height = 400;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(180, editor.Stage.Height);
+            Assert.True(editor.Middle.Extent.Height > editor.Middle.Viewport.Height);
+            Assert.InRange(editor.Cancel.TranslatePoint(default, window)!.Value.Y, 0, 368);
+            source.Publish(new(3, [S01.Displays[0], right]));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(editor.Banner.IsVisible);
+            Assert.True(editor.Save.IsEffectivelyEnabled);
+            Assert.Equal(0, store.Saves);
+            Click(window, editor.Save);
+            Assert.Null(model.Editor);
+            Assert.Equal(1, store.Saves);
+            Assert.Equal(MonitorPreset.DiagonalTiles, model.Draft.Monitors!.Value[1].Preset);
+            Assert.True(Find<Button>(window, "WindowsTab").IsEffectivelyVisible);
+            Assert.Equal(0, engine.Starts);
+        }
+        finally { window.Close(); }
+    }
+
     private static T Find<T>(PrivateWindow window, string id) where T : Control => window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == id);
     private static void Key(PrivateWindow window, PhysicalKey key) { window.KeyPressQwerty(key, RawInputModifiers.None); window.KeyReleaseQwerty(key, RawInputModifiers.None); Dispatcher.UIThread.RunJobs(); }
     private static void Click(PrivateWindow window, Control control) { var p = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value; window.MouseDown(p, MouseButton.Left); window.MouseUp(p, MouseButton.Left); Dispatcher.UIThread.RunJobs(); }
     private sealed class Counter : IClientCounter { public int Value; public bool Fail; public int Read() => Fail ? throw new InvalidOperationException() : Value; }
     private sealed class Fixture : IDisposable
     {
+        public ScriptedDisplays Displays { get; } = new(S01, []);
         public Counter Counter { get; } = new();
         public ScriptedEngine Engine { get; }
         public WorkflowViewModel Model { get; }
@@ -222,7 +408,7 @@ public class PrivateWindowTests
         public Fixture(bool pending = false, BatchOutcome? outcome = null, bool waitForCancel = false)
         {
             Engine = new(outcome ?? S08Completed, waitForCancel);
-            var displays = new ScriptedDisplays(S01, []);
+            var displays = Displays;
             var bindings = new Bindings();
             Model = new(S09, new(Compatibility, [new("m1", new()), new("m2", new())]), S01,
                 [new("Compatibility", Compatibility)], displays, bindings,

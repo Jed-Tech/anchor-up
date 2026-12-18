@@ -5,9 +5,9 @@ namespace EveWindowArranger.Core.Layouts;
 
 public static class LayoutProjection
 {
-    private enum Axis { Fixed, Split, Tile }
+    public enum Axis { Fixed, Split, Tile }
 
-    private static (Axis X, Axis Y) Axes(MonitorPreset preset) => preset switch
+    public static (Axis X, Axis Y) Axes(MonitorPreset preset) => preset switch
     {
         MonitorPreset.Full => (Axis.Fixed, Axis.Fixed),
         MonitorPreset.HalvesLeftRight => (Axis.Split, Axis.Fixed),

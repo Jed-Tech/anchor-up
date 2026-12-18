@@ -23,6 +23,7 @@ public sealed record ArrangementState(ImmutableArray<SessionAssignment> Assignme
 public interface IArrangementEngine
 {
     ArrangementState ReadState();
+    void ApplyReset(SessionReset reset);
     Task<BatchOutcome> StartAsync(ArrangeRequest request, CancellationToken cancellationToken);
     Task<OperationResult<Guid>> CancelAsync(Guid batchId, CancellationToken cancellationToken);
     IDisposable Subscribe(Action<BatchProgress> onProgress, Action<BatchOutcome> onOutcome);

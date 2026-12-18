@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Windows overview</title>
+<style>
+  :root {
+    --window-width: 584px;
+    --sidebar-width: 100px;
+    --monitor-width: 194px;
+    --monitor-height: 109px;
+    --monitor-gap: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .view { overflow: auto; }
+  .shell {
+    width: var(--window-width);
+    margin: auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    background: linear-gradient(#2d2825, #2b2723);
+    color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  nav {
+    padding-top: 6px;
+    background: #342e2a;
+    border-right: 1px solid #4a3328;
+  }
+  nav div {
+    padding-left: 14px;
+    background: #38322e;
+    font-size: 14.667px;
+    line-height: 39px;
+  }
+  nav .active {
+    background: #433b37;
+    box-shadow: inset 3px 0 #a1913d;
+  }
+  main { padding: 0 16px; }
+  header, section, label, summary, .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header { height: 60px; font-size: 15px; }
+  button, select {
+    font: 13px "Segoe UI", sans-serif;
+    color: inherit;
+    background: linear-gradient(#39332e, #2e2925);
+    border: 1px solid #8d6746;
+    border-radius: 2px;
+    cursor: pointer;
+    padding: 0 10px;
+    height: 29px;
+  }
+  button:hover, select:hover { border-color: #d4a15e; }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+
+  /* Monitor frame and split preview */
+  section { justify-content: center; gap: var(--monitor-gap); }
+  article {
+    width: var(--monitor-width);
+    height: var(--monitor-height);
+    position: relative;
+    border: 2px solid #af8963;
+    border-radius: 3px;
+    background: #24201d;
+    padding: 3px;
+    display: grid;
+    grid-template-rows: 1fr 32px;
+  }
+  article:hover { border-color: #d4a15e; }
+  .edit {
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background:
+      linear-gradient(90deg, transparent 49.3%, #ad9173 49.3% 50.7%, transparent 50.7%),
+      linear-gradient(125deg, #55473c, #40362f);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+    gap: 7px;
+    padding: 0;
+  }
+  .edit:hover { filter: brightness(1.2); }
+  .number {
+    font-size: 23px;
+    line-height: 26px;
+    font-weight: 500;
+    width: 32px;
+    background: #392f28;
+    border: 1px solid #a98a68;
+  }
+  .name {
+    width: 100%;
+    background: #3a322c;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  label {
+    background: #3a322c;
+    letter-spacing: -.35px;
+    padding: 0 5px 4px;
+    font-size: 12px;
+    color: #e1d9d1;
+  }
+  select {
+    width: 71px;
+    padding: 0 1px;
+    font-size: 12px;
+    height: 25px;
+    color: white;
+  }
+  option { background: #342e2a; }
+  .off .edit { filter: grayscale(1); opacity: .67; }
+  .show .number {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    display: grid;
+    place-items: center;
+    font-size: 52px;
+    background: #211d19;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Unavailable monitors and feedback */
+  details {
+    border-top: 1px solid #574338;
+    margin-top: 16px;
+    color: #d6d0c9;
+    font-size: 13px;
+  }
+  summary {
+    height: 41px;
+    cursor: pointer;
+    justify-content: start;
+    gap: 10px;
+  }
+  summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid #d4a15e;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+  }
+  details[open] summary::before { transform: rotate(45deg); }
+  .row { padding-bottom: 12px; }
+  output { display: block; text-align: center; font-size: 13px; color: #e4c496; }
+  output:not(:empty) { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="view">
+  <div class="shell">
+    <nav>
+      <div>Clients</div>
+      <div class="active">Windows</div>
+      <div>Settings</div>
+    </nav>
+    <main>
+      <header>
+        Select a monitor to edit its layout.
+        <button id="identify">Identify monitors</button>
+      </header>
+      <section id="diagram">
+        <article>
+          <button class="edit" aria-label="Edit Dell U2723QE">
+            <span class="number">1</span>
+            <span class="name">Dell U2723QE</span>
+          </button>
+          <label>Arrangement order<select aria-label="Dell U2723QE arrangement order"></select></label>
+        </article>
+        <article>
+          <button class="edit" aria-label="Edit ASUS ProArt PA279CV">
+            <span class="number">2</span>
+            <span class="name">ASUS ProArt PA279CV</span>
+          </button>
+          <label>Arrangement order<select aria-label="ASUS ProArt PA279CV arrangement order"></select></label>
+        </article>
+      </section>
+      <output id="msg"></output>
+      <details>
+        <summary>Unavailable monitors (1)</summary>
+        <div class="row">LG 27GL850 · 2560 × 1440<button id="forget">Forget</button></div>
+      </details>
+    </main>
+  </div>
+</div>
+<script>
+  // Simulated displays only. Reload to reset the demo.
+  const diagram = document.querySelector("#diagram");
+  const cards = [...diagram.querySelectorAll("article")];
+  const msg = document.querySelector("#msg");
+  const forget = document.querySelector("#forget");
+  let order = [0, 1];
+  let timer;
+
+  function refresh() {
+    cards.forEach((card, index) => {
+      const select = card.querySelector("select");
+      const choices = order.includes(1 - index) ? ["Disabled", "1st", "2nd"] : ["Disabled", "1st"];
+      select.replaceChildren(...choices.map((label, rank) => new Option(label, rank)));
+      select.value = order.indexOf(index) + 1;
+      card.classList.toggle("off", !order.includes(index));
+    });
+  }
+
+  cards.forEach((card, index) => {
+    card.querySelector(".edit").onclick = () => {
+      msg.textContent = "Monitor " + (index + 1) + " selected · Editor preview coming next";
+    };
+    card.querySelector("select").onchange = event => {
+      const rank = Number(event.target.value);
+      order = order.filter(id => id !== index);
+      if (rank) order.splice(rank - 1, 0, index);
+      refresh();
+      msg.textContent = order.length ? "" : "No monitors enabled.";
+    };
+  });
+  refresh();
+
+  document.querySelector("#identify").onclick = () => {
+    clearTimeout(timer);
+    diagram.classList.add("show");
+    timer = setTimeout(() => diagram.classList.remove("show"), 3000);
+  };
+
+  forget.onclick = () => {
+    if (forget.textContent === "Confirm") document.querySelector("details").hidden = true;
+    else forget.textContent = "Confirm";
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:EveWindowArranger.Desktop.Views" x:Class="EveWindowArranger.Desktop.Views.MonitorEditor"
+             AutomationProperties.AutomationId="MonitorEditor" Background="{DynamicResource Surface}">
+ <UserControl.Resources>
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#514137"/>
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#594838"/>
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#3D352E"/>
+  <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#302A26"/>
+ </UserControl.Resources>
+ <ThemeVariantScope RequestedThemeVariant="Dark">
+  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+   <Grid MinWidth="584" RowDefinitions="64,Auto,*,Auto">
+    <Grid Margin="16,0" ColumnDefinitions="27,*,Auto" ColumnSpacing="10">
+     <Border Width="27" Height="27" Background="#392F28" CornerRadius="14" BorderThickness="1.5"
+             BorderBrush="{DynamicResource ShellBrightBorder}" VerticalAlignment="Center">
+      <TextBlock x:Name="Number" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <StackPanel Grid.Column="1" VerticalAlignment="Center">
+      <TextBlock x:Name="MonitorName" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="Info" FontSize="12" Foreground="{DynamicResource ShellDisabledText}"/>
+     </StackPanel>
+     <Border x:Name="Dirty" Grid.Column="2" VerticalAlignment="Center" Background="#D4A15E" CornerRadius="14" Padding="10,4">
+      <TextBlock FontSize="11" FontWeight="Bold" Foreground="#2B2118" Text="Unsaved changes" AutomationProperties.AutomationId="DirtyDraft"/>
+     </Border>
+    </Grid>
+    <Border x:Name="Banner" Grid.Row="1" Margin="16,0,16,12" Height="38" Background="#4A3328" CornerRadius="6"
+            BorderThickness="3,1,1,1" BorderBrush="{DynamicResource ShellBrightBorder}" Padding="12,0">
+     <TextBlock Text="Monitor disconnected. Reconnect to save your changes." FontSize="13" VerticalAlignment="Center"
+                AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="MonitorDisconnected"/>
+    </Border>
+    <ScrollViewer Grid.Row="2" x:Name="Middle" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="16,0">
+      <TextBlock Text="PRESET" Height="20" FontWeight="Bold" FontSize="11" LetterSpacing="1.3" Foreground="{DynamicResource ShellDisabledText}"/>
+      <ComboBox x:Name="Preset" AutomationProperties.Name="Preset" AutomationProperties.AutomationId="EditorPreset"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Height="48" MaxDropDownHeight="340"
+                FontSize="13.5" Background="{DynamicResource Secondary}" BorderBrush="{DynamicResource ShellBorder}" CornerRadius="8" Padding="9,4"/>
+      <Border x:Name="Stage" HorizontalAlignment="Center" Margin="0,14,0,20" CornerRadius="9" ClipToBounds="True"
+              BorderBrush="#AF8963" BorderThickness="2" Background="#1C1916">
+       <views:EditorPreview x:Name="Preview" AutomationProperties.AutomationId="LayoutPreview"/>
+      </Border>
+      <StackPanel x:Name="Controls">
+       <views:EditorAxis x:Name="WidthAxis"/>
+       <views:EditorAxis x:Name="HeightAxis"/>
+       <Grid Height="44" ColumnDefinitions="*,92">
+        <StackPanel x:Name="Stepper" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Height="30">
+         <TextBlock x:Name="CountLabel" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource ShellSecondaryText}"/>
+         <Button x:Name="Minus" Classes="footer" Content="−" Width="28" Height="28" CornerRadius="14" Padding="0"
+                 AutomationProperties.Name="One fewer client" AutomationProperties.AutomationId="CountMinus"/>
+         <Border CornerRadius="5" Background="#241F1B" BorderBrush="{DynamicResource ShellDivider}" BorderThickness="1" MinWidth="30">
+          <TextBlock x:Name="Count" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"
+                     AutomationProperties.AutomationId="ClientStepperValue" AutomationProperties.LiveSetting="Polite"/>
+         </Border>
+         <Button x:Name="Plus" Classes="footer" Content="+" Width="28" Height="28" CornerRadius="14" Padding="0"
+                 AutomationProperties.Name="One more client" AutomationProperties.AutomationId="CountPlus"/>
+        </StackPanel>
+        <Button x:Name="Reset" Grid.Column="1" Classes="footer" Content="Reset size" FontSize="12" Padding="7,0" Height="30"
+                Margin="-3,0,0,0" VerticalAlignment="Bottom" AutomationProperties.AutomationId="ResetSize"/>
+       </Grid>
+      </StackPanel>
+     </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="3" Margin="16,8,16,14" RowDefinitions="1,Auto">
+     <Border Background="{DynamicResource ShellDivider}"/>
+     <Grid Grid.Row="1" Margin="0,8,0,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <TextBlock x:Name="Message" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" TextWrapping="Wrap"
+                 Foreground="#E8A48A" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="EditorMessage"/>
+      <Button x:Name="Save" Grid.Column="1" Content="Save" Background="#D4A15E" Foreground="#2B2118" CornerRadius="4"
+              Height="32" Width="66" HorizontalContentAlignment="Center" FontWeight="SemiBold" AutomationProperties.AutomationId="SaveMonitor"/>
+      <Button x:Name="Cancel" Grid.Column="2" Content="Cancel" Classes="footer" Height="32" Width="66"
+              AutomationProperties.AutomationId="CancelMonitor"/>
+     </Grid>
+    </Grid>
+   </Grid>
+  </ScrollViewer>
+ </ThemeVariantScope>
+</UserControl>

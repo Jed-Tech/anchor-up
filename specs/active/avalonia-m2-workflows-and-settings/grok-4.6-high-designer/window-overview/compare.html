@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper chips · hover riffs</title>
+<style>
+  html, body, .page { background: transparent; margin: 0; }
+  body { color: var(--foreground); font: 14px var(--font-sans); }
+  .page { max-width: 680px; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; }
+  .lede {
+    margin: 0 0 20px;
+    color: var(--muted-foreground);
+    line-height: 1.45;
+  }
+  .card {
+    display: grid;
+    grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+    gap: 8px 16px;
+    align-items: center;
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 0 0 16px;
+  }
+  .card h2 { font-size: 1rem; margin: 0; }
+  .card p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    overflow-x: auto;
+    padding: 12px 8px 22px;
+    background: linear-gradient(#2d2825, #2b2723);
+    border-radius: 4px;
+  }
+  .pair {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  .shot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .shot small {
+    font-size: 11px;
+    color: #d6d0c9;
+  }
+  article {
+    width: 194px;
+    height: 109px;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid #8d6746;
+    border-radius: 3px;
+    background: #1c1916;
+  }
+  article:hover, article:focus-within, article.on { border-color: #d4a15e; }
+  .edit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    display: block;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  .pane {
+    min-width: 0;
+    background: linear-gradient(#2c2622, #241f1c);
+    display: flex;
+    flex-direction: column;
+  }
+  .pane::before {
+    content: "";
+    height: 8px;
+    background: #3a322c;
+    border-bottom: 1px solid #4a3328;
+  }
+  .number {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    background: #392f28;
+    border: 1px solid #a98a68;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    padding: 18px 8px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: linear-gradient(transparent, #211d19 58%);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  article:hover .name, article:focus-within .name, article.on .name { opacity: 1; }
+  .rank {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 3;
+    margin: 0;
+  }
+  .order {
+    position: absolute;
+    right: 56px;
+    top: 0;
+    height: 22px;
+    display: grid;
+    align-items: center;
+    font-size: 11px;
+    color: #d6d0c9;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  article:hover .order, article:focus-within .order, article.on .order { opacity: 1; }
+  .hint {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    color: #d4a15e;
+    background: none;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  article:hover .hint, article:focus-within .hint, article.on .hint { opacity: 1; }
+  select {
+    width: 52px;
+    height: 22px;
+    padding: 0 1px;
+    font: 11px "Segoe UI", sans-serif;
+    color: #f2efeb;
+    background: linear-gradient(#342f2a, #2f2926);
+    border: 1px solid #8d6746;
+    border-radius: 4px;
+  }
+  option { background: #342e2a; }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+
+  .br .name { padding-right: 30px; }
+  .br .hint, .v4 .hint { right: 5px; bottom: 5px; width: 22px; height: 22px; }
+  .center .hint, .v6 .hint {
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+  }
+  .v5 .hint, .v7 .hint {
+    left: 50%;
+    top: 50%;
+    width: auto;
+    height: 24px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transform: translate(-50%, -50%);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .v6 .veil {
+    position: absolute;
+    inset: 3px;
+    z-index: 2;
+    background: #211d19;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .v6 article:hover .veil, .v6 article:focus-within .veil, .v6 article.on .veil { opacity: .42; }
+  .v6 .hint { z-index: 3; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Whisper chips · hover riffs</h1>
+  <p class="lede">Favorite kept on the left of each row as idle. Right card is the hover state: Order appears beside the dropdown, plus an edit hint. Hover a live card to confirm.</p>
+
+  <div class="card br v1">
+    <h2>1. Corner pencil</h2>
+    <p>Kept favorite. Hover Order label left of the dropdown, unboxed pencil bottom-right.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card center v2">
+    <h2>2. Center pencil</h2>
+    <p>Same chips. Hover pencil sits in the middle of the glass so the whole screen reads as editable.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card center v3">
+    <h2>3. Center gear</h2>
+    <p>Config gear instead of a pencil. Still “this monitor has settings,” less “draw/edit.”</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card br v4">
+    <h2>4. Corner gear</h2>
+    <p>Unboxed gear bottom-right. Quiet industrial cousin of #1.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card v5">
+    <h2>5. Edit caption</h2>
+    <p>Center pill with pencil and the word Edit. Name stays a bottom scrim. No guessing.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card v6">
+    <h2>6. Center veil</h2>
+    <p>Hover dims the preview slightly and plants a pencil in the center. Strongest click affordance.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+  <div class="card v7">
+    <h2>7. Configure caption</h2>
+    <p>Same as #5: centered unboxed label. Gear plus the word Configure.</p>
+    <div class="stage"><div class="pair" data-diagram></div></div>
+  </div>
+</div>
+<script>
+  const pencil = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M11.2 2.8l2 2L5.5 12.5H3.5v-2zM10.2 3.8l2 2"/></svg>';
+  const pencilLg = '<svg viewBox="0 0 16 16" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M11.2 2.8l2 2L5.5 12.5H3.5v-2zM10.2 3.8l2 2"/></svg>';
+  const gear = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M6.4 1.8h3.2l.5 1.5 1.5-.6 1.6 1.6-.6 1.5 1.5.5v3.2l-1.5.5.6 1.5-1.6 1.6-1.5-.6-.5 1.5H6.4l-.5-1.5-1.5.6-1.6-1.6.6-1.5L1.8 9.6V6.4l1.5-.5-.6-1.5 1.6-1.6 1.5.6z"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+  const gearLg = '<svg viewBox="0 0 16 16" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M6.4 1.8h3.2l.5 1.5 1.5-.6 1.6 1.6-.6 1.5 1.5.5v3.2l-1.5.5.6 1.5-1.6 1.6-1.5-.6-.5 1.5H6.4l-.5-1.5-1.5.6-1.6-1.6.6-1.5L1.8 9.6V6.4l1.5-.5-.6-1.5 1.6-1.6 1.5.6z"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+
+  const hints = {
+    v1: pencil,
+    v2: pencilLg,
+    v3: gearLg,
+    v4: gear,
+    v5: pencil + " Edit",
+    v6: pencilLg,
+    v7: gear + " Configure"
+  };
+
+  document.querySelectorAll(".card").forEach(card => {
+    const variant = [...card.classList].find(c => c.startsWith("v"));
+    const pair = card.querySelector("[data-diagram]");
+    ["Idle", "Hover"].forEach((label, index) => {
+      const shot = document.createElement("div");
+      shot.className = "shot";
+      shot.innerHTML = `<article class="${index ? "on" : ""}">
+        <button class="edit" type="button" aria-label="Edit Dell U2723QE">
+          <span class="screen" aria-hidden="true"><span class="pane"></span><span class="pane"></span></span>
+          ${variant === "v6" ? '<span class="veil" aria-hidden="true"></span>' : ""}
+          <span class="number">1</span>
+          <span class="name">Dell U2723QE</span>
+          <span class="hint" aria-hidden="true">${hints[variant]}</span>
+        </button>
+        <label class="rank"><span class="order">Order</span><select aria-label="Dell U2723QE order"></select></label>
+      </article><small>${label}</small>`;
+      pair.append(shot);
+    });
+
+    pair.querySelectorAll("select").forEach(select => {
+      select.replaceChildren(new Option("Off", 0), new Option("1st", 1), new Option("2nd", 2));
+      select.value = "1";
+    });
+  });
+</script>
+</body>
+</html>

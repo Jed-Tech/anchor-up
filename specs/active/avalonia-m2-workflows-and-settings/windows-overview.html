@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Windows overview — Variation 8 · Top strip + Edit hint</title>
+<!--
+  Round 2 · Variation 8 · TOP STRIP + EDIT HINT.
+  Builds on the chosen variation 5 (revised) and folds in learnings from
+  grok-4.6-high-designer/05-edit-caption.html:
+    · Desk's circled number straddling the top-left corner (kept from V5)
+    · compact order pill top-right (kept), now with Grok's hover "Order"
+      micro-label revealed beside it
+    · name + resolution in a bottom scrim on hover/focus (kept from V5)
+    · NEW from Grok 05: a centred pencil "Edit" hint fading in on
+      hover/focus — teaches that clicking the glass opens the editor
+    · NEW from Grok 05: panes read as little app windows via a subtle
+      title-bar band, separated by his dark 2px gap (not a brass rule)
+      (his faint text lines are deliberately NOT copied —
+      Jeff found round-1's placeholder glyphs unnecessary)
+    · header copy "Click a screen to edit its layout." (Grok's wording)
+    · output reserves min-height so messages never shift the layout
+  Fixed 219 × 123 tile; window grows/wraps around tiles later (5.1d–e).
+-->
+<style>
+  :root {
+    --window-width: 584px;
+    --sidebar-width: 100px;
+    --tile-width: 219px;
+    --tile-height: 123px;         /* true 16:9 at 219px wide */
+    --brass: #d4a15e;
+    --card-border: #af8963;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .view { overflow: auto; }
+  .shell {
+    width: var(--window-width);
+    margin: auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    background: linear-gradient(#2d2825, #2b2723);
+    color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  nav { padding-top: 6px; background: #342e2a; border-right: 1px solid #4a3328; }
+  nav div { padding-left: 14px; background: #38322e; font-size: 14.667px; line-height: 39px; }
+  nav .active { background: #433b37; box-shadow: inset 3px 0 #a1913d; }
+  main { padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 60px; font-size: 15px; }
+  button, select { font: 13px "Segoe UI", sans-serif; color: inherit; }
+  button { background: linear-gradient(#39332e, #2e2925); border: 1px solid #8d6746; border-radius: 2px; cursor: pointer; padding: 0 10px; height: 29px; }
+  button:hover { border-color: var(--brass); }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+  option { background: #342e2a; }
+
+  /* ── Top-strip tile (chosen V5 skeleton) ───────────────────────────── */
+  section { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding-top: 10px; }
+  article {
+    width: var(--tile-width);
+    height: var(--tile-height);
+    position: relative;
+    border: 2px solid var(--card-border);
+    border-radius: 8px;
+    background: #24201d;
+    /* overflow visible so the Desk-style number chip can straddle the corner */
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  article:hover, article:focus-within {
+    border-color: var(--brass);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+  .screen {
+    position: absolute; inset: 0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .glass {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: 0; border-radius: 0; padding: 0;
+    background: none; cursor: pointer;
+    display: block;
+  }
+  /* Grok-style split: a dark 2px gap between panes, no brass rule. */
+  .panes { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: #1c1916; transition: filter .25s ease, opacity .25s ease; }
+  .pane { display: flex; flex-direction: column; transition: filter .25s ease; }
+  .pane.left  { background: linear-gradient(150deg, #6b5546, #46362c); }
+  .pane.right { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  /* Grok 05 learning: a quiet title-bar band turns each pane into a window. */
+  .pane::before {
+    content: "";
+    height: 9px; flex: none;
+    background: #3d352e;
+    border-bottom: 1px solid rgba(212, 161, 94, .18);
+  }
+  article:hover .pane.left, article:focus-within .pane.left { filter: brightness(1.13); }
+  article:hover .pane.right, article:focus-within .pane.right { filter: brightness(1.11); }
+
+  /* Desk chip: straddles the tile's top-left corner, over the frame. */
+  .num-chip {
+    position: absolute; top: -9px; left: -9px; z-index: 4;
+    width: 27px; height: 27px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #392f28;
+    border: 1.5px solid var(--brass);
+    color: #f2efeb;
+    font-size: 13px; font-weight: 700;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
+    pointer-events: none;
+    transition: border-color .2s ease, color .2s ease;
+  }
+
+  /* Top-right pill + Grok's hover "Order" micro-label. */
+  .order-ctl {
+    position: absolute; top: 8px; right: 8px; z-index: 3;
+    display: flex; align-items: center; gap: 5px;
+  }
+  /* Mixed-case "Order", sized so label + pill (≈95px) fit inside the right
+     half of the 219px tile — entirely right of the centre split (~110px). */
+  .order-label {
+    font-size: 11.5px; font-weight: 600; letter-spacing: -.01em;
+    color: #e8ddcb;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+    opacity: 0; transform: translateX(3px);
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+  }
+  article:hover .order-label, article:focus-within .order-label { opacity: 1; transform: none; }
+  select.pill {
+    width: 58px; height: 25px;
+    padding: 0 1px 0 8px;
+    font-size: 11.5px; font-weight: 600; color: rgba(245, 241, 236, .85);
+    background: rgba(24, 19, 16, .55);
+    border: 1px solid rgba(212, 161, 94, .5);
+    border-radius: 999px;
+    cursor: pointer;
+    opacity: .6;
+    transition: opacity .2s ease, border-color .2s ease, background .2s ease, color .2s ease;
+  }
+  select.pill:hover { opacity: 1; border-color: var(--brass); }
+  article:hover select.pill, article:focus-within select.pill { opacity: 1; color: #f5f1ec; background: rgba(24, 19, 16, .88); border-color: var(--brass); }
+
+  /* Grok 05 learning: centred pencil "Edit" hint on hover/focus. */
+  .hint {
+    position: absolute; left: 50%; top: 50%; z-index: 2;
+    display: flex; align-items: center; gap: 5px;
+    transform: translate(-50%, -50%) scale(.96);
+    font-size: 12px; font-weight: 600; color: var(--brass);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+  }
+  article:hover .hint, article:focus-within .hint { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* Bottom scrim: name + resolution, hover/focus only (V5 revised). */
+  .bottomscrim {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
+    padding: 26px 10px 9px;
+    background: linear-gradient(transparent, rgba(20, 16, 13, .85));
+    border-radius: 0 0 8px 8px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    opacity: 0; transform: translateY(4px);
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+  }
+  article:hover .bottomscrim, article:focus-within .bottomscrim { opacity: 1; transform: none; }
+  .bottomscrim .name { font-size: 12.5px; font-weight: 600; color: #f5f1ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottomscrim .res { font-size: 11px; color: #d8cbb8; white-space: nowrap; }
+  .off .panes { filter: grayscale(.85); opacity: .5; }
+  .off .hint { display: none; }
+  .off .num-chip { color: #9c8d7a; border-color: #6d5b4c; }
+  .off .bottomscrim .name { color: #b8ab9c; }
+  .off select.pill { color: #b8ab9c; }
+
+  /* Identify overlay (3s, non-interactive). */
+  .big-id {
+    display: none;
+    position: absolute; inset: 0; z-index: 6;
+    place-items: center;
+    font-size: 64px; font-weight: 600;
+    background: #211d19;
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .show .big-id { display: grid; }
+
+  /* Unavailable monitors and feedback (unchanged from original) */
+  details { border-top: 1px solid #574338; margin-top: 16px; color: #d6d0c9; font-size: 13px; }
+  summary { display: flex; align-items: center; height: 41px; cursor: pointer; gap: 10px; }
+  summary::before { content: ""; width: 6px; height: 6px; border: solid var(--brass); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  details[open] summary::before { transform: rotate(45deg); }
+  .row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+  output { display: block; text-align: center; font-size: 13px; color: #e4c496; min-height: 1.2em; margin-top: 10px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .hint { transform: translate(-50%, -50%); }
+    article:hover .hint, article:focus-within .hint { transform: translate(-50%, -50%); }
+  }
+</style>
+</head>
+<body>
+<div class="view">
+  <div class="shell">
+    <nav>
+      <div>Clients</div>
+      <div class="active">Windows</div>
+      <div>Settings</div>
+    </nav>
+    <main>
+      <header>
+        Click a screen to edit its layout.
+        <button id="identify">Identify monitors</button>
+      </header>
+      <section id="diagram">
+        <article>
+          <span class="screen">
+            <button class="glass" aria-label="Edit Dell U2723QE">
+              <span class="panes">
+                <span class="pane left"></span>
+                <span class="pane right"></span>
+              </span>
+            </button>
+          </span>
+          <span class="hint" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M11.2 2.8l2 2L5.5 12.5H3.5v-2zM10.2 3.8l2 2"/></svg>
+            Edit
+          </span>
+          <span class="bottomscrim">
+            <span class="name">Dell U2723QE</span>
+            <span class="res">2560 × 1440</span>
+          </span>
+          <span class="num-chip" aria-hidden="true">1</span>
+          <span class="order-ctl">
+            <span class="order-label" aria-hidden="true">Order</span>
+            <select class="pill" aria-label="Dell U2723QE anchor order"></select>
+          </span>
+          <span class="big-id" aria-hidden="true">1</span>
+        </article>
+        <article>
+          <span class="screen">
+            <button class="glass" aria-label="Edit ASUS ProArt PA279CV">
+              <span class="panes">
+                <span class="pane left"></span>
+                <span class="pane right"></span>
+              </span>
+            </button>
+          </span>
+          <span class="hint" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M11.2 2.8l2 2L5.5 12.5H3.5v-2zM10.2 3.8l2 2"/></svg>
+            Edit
+          </span>
+          <span class="bottomscrim">
+            <span class="name">ASUS ProArt PA279CV</span>
+            <span class="res">3840 × 2160</span>
+          </span>
+          <span class="num-chip" aria-hidden="true">2</span>
+          <span class="order-ctl">
+            <span class="order-label" aria-hidden="true">Order</span>
+            <select class="pill" aria-label="ASUS ProArt PA279CV anchor order"></select>
+          </span>
+          <span class="big-id" aria-hidden="true">2</span>
+        </article>
+      </section>
+      <output id="msg"></output>
+      <details>
+        <summary>Unavailable monitors (1)</summary>
+        <div class="row">LG 27GL850 · 2560 × 1440<button id="forget">Forget</button></div>
+      </details>
+    </main>
+  </div>
+</div>
+<script>
+  // Simulated displays only. Reload to reset the demo.
+  const diagram = document.querySelector("#diagram");
+  const cards = [...diagram.querySelectorAll("article")];
+  const msg = document.querySelector("#msg");
+  const forget = document.querySelector("#forget");
+  let order = [0, 1];
+  let timer;
+
+  function refresh() {
+    cards.forEach((card, index) => {
+      const select = card.querySelector("select");
+      const choices = order.includes(1 - index) ? ["Off", "1st", "2nd"] : ["Off", "1st"];
+      select.replaceChildren(...choices.map((label, rank) => new Option(label, rank)));
+      select.value = order.indexOf(index) + 1;
+      card.classList.toggle("off", !order.includes(index));
+    });
+  }
+
+  cards.forEach((card, index) => {
+    card.querySelector(".glass").onclick = () => {
+      msg.textContent = "Monitor " + (index + 1) + " selected · Editor preview coming next";
+    };
+    card.querySelector("select").onchange = event => {
+      const rank = Number(event.target.value);
+      order = order.filter(id => id !== index);
+      if (rank) order.splice(rank - 1, 0, index);
+      refresh();
+      msg.textContent = order.length ? "" : "No monitors enabled.";
+    };
+  });
+  refresh();
+
+  document.querySelector("#identify").onclick = () => {
+    clearTimeout(timer);
+    diagram.classList.add("show");
+    timer = setTimeout(() => diagram.classList.remove("show"), 3000);
+  };
+
+  forget.onclick = () => {
+    if (forget.textContent === "Confirm") document.querySelector("details").hidden = true;
+    else forget.textContent = "Confirm";
+  };
+</script>
+</body>
+</html>

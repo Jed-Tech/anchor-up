@@ -32,6 +32,7 @@ public sealed partial class PrivateWindow : Window
         foreach (var key in new[] { "Surface", "Sidebar", "Nav", "NavActive", "Primary", "PrimaryHover", "Secondary", "ShellText", "ShellSecondaryText", "ShellDisabledText", "ShellAccent", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" })
             _palette[key] = Resources[key];
         UpdateContrast();
+        InitializeOverview();
         _timer.Tick += (_, _) => RefreshCount();
         Opened += (_, _) => { RequestDarkCaption(); RefreshCount(); };
         Activated += (_, _) => { UpdateContrast(); if (_page == 0) { RefreshCount(); _timer.Start(); } };
@@ -88,9 +89,11 @@ public sealed partial class PrivateWindow : Window
     private void SelectPage(int page)
     {
         _page = page;
+        if (page == 1) RenderOverview();
         ClientsPane.IsVisible = page == 0; WindowsPane.IsVisible = page == 1; SettingsPane.IsVisible = page == 2;
         ClientsTab.IsChecked = page == 0; WindowsTab.IsChecked = page == 1; SettingsTab.IsChecked = page == 2;
         ClientsTab.Classes.Set("selected", page == 0); WindowsTab.Classes.Set("selected", page == 1); SettingsTab.Classes.Set("selected", page == 2);
+        SizeForPage();
         if (page == 0) { RefreshCount(); if (IsActive) _timer.Start(); } else _timer.Stop();
     }
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)

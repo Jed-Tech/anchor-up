@@ -10,6 +10,9 @@ internal sealed class SampleEngine : IArrangementEngine
     private CancellationTokenSource? _cancel;
     internal int Requests { get; private set; }
 
+    // The foundation sample never retains window assignments.
+    public void ApplyReset(SessionReset reset) { }
+
     public ArrangementState ReadState() => new([], _active);
 
     public async Task<BatchOutcome> StartAsync(ArrangeRequest request, CancellationToken cancellationToken)

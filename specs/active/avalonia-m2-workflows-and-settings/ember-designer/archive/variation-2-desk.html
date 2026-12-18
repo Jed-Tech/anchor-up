@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Windows overview — Variation 2 · Desk</title>
+<!--
+  Variation 2 · DESK — "Controls leave the card; monitors sit on a desk."
+  Each card is a physical monitor on a little stand. NOTHING overlays the
+  screen: the number is a brass chip straddling the bezel corner, and the
+  name/resolution caption sits under the stand like a museum label.
+  Arrangement order moves OUT of the cards into one shared "Fill order"
+  lane below the diagram — which also makes spec 5.1b's rule ("physical
+  position never implies fill priority") visible in the layout itself.
+  Unobscured preview ≈ 215 × 119 px, 100% clear (no scrim, no pill).
+  Trade-off: the window grows taller (stand + caption + lane ≈ +70px).
+-->
+<style>
+  :root {
+    --window-width: 584px;
+    --sidebar-width: 100px;
+    --card-width: 219px;   /* was 194px: cards now fill the available 452px */
+    --brass: #d4a15e;
+    --card-border: #af8963;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .view { overflow: auto; }
+  .shell {
+    width: var(--window-width);
+    margin: auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    background: linear-gradient(#2d2825, #2b2723);
+    color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  nav { padding-top: 6px; background: #342e2a; border-right: 1px solid #4a3328; }
+  nav div { padding-left: 14px; background: #38322e; font-size: 14.667px; line-height: 39px; }
+  nav .active { background: #433b37; box-shadow: inset 3px 0 #a1913d; }
+  main { padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 60px; font-size: 15px; }
+  button, select { font: 13px "Segoe UI", sans-serif; color: inherit; }
+  button { background: linear-gradient(#39332e, #2e2925); border: 1px solid #8d6746; border-radius: 2px; cursor: pointer; padding: 0 10px; height: 29px; }
+  button:hover { border-color: var(--brass); }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+  option { background: #342e2a; }
+
+  /* ── Physical monitors on a desk ───────────────────────────────────── */
+  section { display: flex; justify-content: center; gap: 14px; padding-top: 8px; }
+  article { width: var(--card-width); position: relative; }
+  .screen-btn {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    position: relative;
+    border: 2px solid var(--card-border);
+    border-radius: 6px;
+    padding: 0;
+    background: #24201d;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .screen-btn:hover, .screen-btn:focus-visible {
+    border-color: var(--brass);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+  .panes { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; transition: filter .25s ease, opacity .25s ease; }
+  .pane { position: relative; transition: filter .25s ease; }
+  .pane.left  { background: linear-gradient(150deg, #6b5546, #46362c); border-right: 1px solid rgba(212, 161, 94, .55); }
+  .pane.right { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  .screen-btn:hover .pane.left, .screen-btn:focus-visible .pane.left { filter: brightness(1.12); }
+  .screen-btn:hover .pane.right, .screen-btn:focus-visible .pane.right { filter: brightness(1.10); }
+  /* clean glass: panes only, no client-window glyphs */
+
+  /* Number chip straddles the bezel corner — identity without covering panes. */
+  .num-chip {
+    position: absolute; top: -9px; left: -9px; z-index: 3;
+    width: 27px; height: 27px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #392f28;
+    border: 1.5px solid var(--brass);
+    color: #f2efeb;
+    font-size: 13px; font-weight: 700;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
+    pointer-events: none;
+  }
+  /* Little stand + desk line. */
+  .stand { width: 34px; height: 9px; margin: 0 auto; background: #241f1b; border: 1px solid #4a3a30; border-bottom: 0; }
+  .base  { width: 88px; height: 5px; margin: 0 auto; background: #241f1b; border: 1px solid #4a3a30; border-radius: 3px; }
+  .desk-line { width: 170px; height: 5px; margin: 3px auto 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.5), transparent 70%); }
+  .caption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 2px 0; }
+  .caption .name { font-size: 12px; font-weight: 600; color: #e9e2d9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .caption .res { font-size: 11px; color: #a99a89; white-space: nowrap; }
+  .caption .who-num { color: var(--brass); font-weight: 700; margin-right: 5px; }
+
+  .off .panes { filter: grayscale(.85); opacity: .5; }
+  .off .screen-btn { border-color: #6d5b4c; }
+  .off .num-chip { color: #9c8d7a; border-color: #6d5b4c; }
+  .off .caption .name { color: #8d8073; }
+
+  /* Identify overlay (3s, non-interactive). */
+  .big-id {
+    display: none;
+    position: absolute; inset: 0; z-index: 6;
+    place-items: center;
+    font-size: 64px; font-weight: 600;
+    background: #211d19;
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .show .big-id { display: grid; }
+
+  /* ── Shared Fill-order lane (controls live here, not on the cards) ─── */
+  .lane {
+    margin-top: 16px;
+    background: #332c27;
+    border: 1px solid #574338;
+    border-radius: 8px;
+    padding: 9px 12px 11px;
+  }
+  .lane-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .lane-head strong { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); }
+  .lane-head span { font-size: 11.5px; color: #b3a491; }
+  .lane-slots { display: flex; align-items: center; gap: 10px; }
+  .slot {
+    flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: 7px;
+    background: #3a322c;
+    border: 1px solid #6d5942;
+    border-radius: 999px;
+    padding: 4px 6px 4px 5px;
+    transition: opacity .2s ease, filter .2s ease;
+  }
+  .slot .rank {
+    flex: none;
+    width: 30px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: var(--brass);
+    color: #2b2118;
+    font-size: 11px; font-weight: 700;
+  }
+  .slot.off .rank { background: #57493b; color: #c4b49c; }
+  .slot .slot-name { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 600; color: #efe9e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot.off { opacity: .55; filter: grayscale(.6); }
+  .slot select {
+    flex: none; width: 74px; height: 24px;
+    padding: 0 1px 0 5px;
+    font-size: 11.5px; color: #f5f1ec;
+    background: linear-gradient(#39332e, #2e2925);
+    border: 1px solid #8d6746;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .slot select:hover { border-color: var(--brass); }
+  .arrow { flex: none; color: var(--brass); font-size: 15px; }
+
+  /* Unavailable monitors and feedback (unchanged from original) */
+  details { border-top: 1px solid #574338; margin-top: 16px; color: #d6d0c9; font-size: 13px; }
+  summary { display: flex; align-items: center; height: 41px; cursor: pointer; gap: 10px; }
+  summary::before { content: ""; width: 6px; height: 6px; border: solid var(--brass); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  details[open] summary::before { transform: rotate(45deg); }
+  .row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+  output { display: block; text-align: center; font-size: 13px; color: #e4c496; }
+  output:not(:empty) { margin-top: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .screen-btn:hover, .screen-btn:focus-visible { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="view">
+  <div class="shell">
+    <nav>
+      <div>Clients</div>
+      <div class="active">Windows</div>
+      <div>Settings</div>
+    </nav>
+    <main>
+      <header>
+        Select a monitor to edit its layout.
+        <button id="identify">Identify monitors</button>
+      </header>
+      <section id="diagram">
+        <article>
+          <span class="num-chip" aria-hidden="true">1</span>
+          <button class="screen-btn" aria-label="Edit Dell U2723QE">
+            <span class="panes">
+              <span class="pane left"></span>
+              <span class="pane right"></span>
+            </span>
+          </button>
+          <span class="big-id" aria-hidden="true">1</span>
+          <div class="stand" aria-hidden="true"></div>
+          <div class="base" aria-hidden="true"></div>
+          <div class="desk-line" aria-hidden="true"></div>
+          <div class="caption">
+            <span class="name"><span class="who-num">1</span>Dell U2723QE</span>
+            <span class="res">2560 × 1440</span>
+          </div>
+        </article>
+        <article>
+          <span class="num-chip" aria-hidden="true">2</span>
+          <button class="screen-btn" aria-label="Edit ASUS ProArt PA279CV">
+            <span class="panes">
+              <span class="pane left"></span>
+              <span class="pane right"></span>
+            </span>
+          </button>
+          <span class="big-id" aria-hidden="true">2</span>
+          <div class="stand" aria-hidden="true"></div>
+          <div class="base" aria-hidden="true"></div>
+          <div class="desk-line" aria-hidden="true"></div>
+          <div class="caption">
+            <span class="name"><span class="who-num">2</span>ASUS ProArt PA279CV</span>
+            <span class="res">3840 × 2160</span>
+          </div>
+        </article>
+      </section>
+
+      <div class="lane" id="lane">
+        <div class="lane-head">
+          <strong>Fill order</strong>
+          <span>Clients fill in this order — independent of left/right position</span>
+        </div>
+        <div class="lane-slots">
+          <span class="slot" data-slot="0">
+            <span class="rank" aria-hidden="true">1st</span>
+            <span class="slot-name">Dell U2723QE</span>
+            <select aria-label="Dell U2723QE arrangement order"></select>
+          </span>
+          <span class="arrow" aria-hidden="true">→</span>
+          <span class="slot" data-slot="1">
+            <span class="rank" aria-hidden="true">2nd</span>
+            <span class="slot-name">ASUS PA279CV</span>
+            <select aria-label="ASUS ProArt PA279CV arrangement order"></select>
+          </span>
+        </div>
+      </div>
+
+      <output id="msg"></output>
+      <details>
+        <summary>Unavailable monitors (1)</summary>
+        <div class="row">LG 27GL850 · 2560 × 1440<button id="forget">Forget</button></div>
+      </details>
+    </main>
+  </div>
+</div>
+<script>
+  // Simulated displays only. Reload to reset the demo.
+  const diagram = document.querySelector("#diagram");
+  const cards = [...diagram.querySelectorAll("article")];
+  const slots = [...document.querySelectorAll(".slot")];
+  const msg = document.querySelector("#msg");
+  const forget = document.querySelector("#forget");
+  const rankLabel = rank => ["—", "1st", "2nd", "3rd"][rank] || (rank + "th");
+  let order = [0, 1];
+  let timer;
+
+  function refresh() {
+    cards.forEach((card, index) => {
+      const select = slots[index].querySelector("select");
+      const choices = order.includes(1 - index) ? ["Disabled", "1st", "2nd"] : ["Disabled", "1st"];
+      select.replaceChildren(...choices.map((label, rank) => new Option(label, rank)));
+      select.value = order.indexOf(index) + 1;
+      slots[index].querySelector(".rank").textContent = rankLabel(order.indexOf(index) + 1);
+      card.classList.toggle("off", !order.includes(index));
+      slots[index].classList.toggle("off", !order.includes(index));
+    });
+  }
+
+  cards.forEach((card, index) => {
+    card.querySelector(".screen-btn").onclick = () => {
+      msg.textContent = "Monitor " + (index + 1) + " selected · Editor preview coming next";
+    };
+    slots[index].querySelector("select").onchange = event => {
+      const rank = Number(event.target.value);
+      order = order.filter(id => id !== index);
+      if (rank) order.splice(rank - 1, 0, index);
+      refresh();
+      msg.textContent = order.length ? "" : "No monitors enabled.";
+    };
+  });
+  refresh();
+
+  document.querySelector("#identify").onclick = () => {
+    clearTimeout(timer);
+    diagram.classList.add("show");
+    timer = setTimeout(() => diagram.classList.remove("show"), 3000);
+  };
+
+  forget.onclick = () => {
+    if (forget.textContent === "Confirm") document.querySelector("details").hidden = true;
+    else forget.textContent = "Confirm";
+  };
+</script>
+</body>
+</html>

@@ -31,22 +31,30 @@ tests can deterministically exercise every fault and rollback path.
   confirmed reset go under `preserved/`, separate from the rotating backup.
 
 ### 3. Windows overview, unavailable review & Identify overlays (`Desktop` + `Windows`)
-- [ ] Build the physical monitor diagram, immediate Arrangement order transactions
+- [x] Build the physical monitor diagram, immediate Arrangement order transactions
   (preserving missing-monitor slots), collapsed `Unavailable monitors (N)` review/forget
   UI, and 180-day `Forget old monitors (N)` confirmation with controlled-clock tests.
-- [ ] Implement 3-second non-focusing, click-through `Identify monitors` overlays on
+- [x] Implement 3-second non-focusing, click-through `Identify monitors` overlays on
   Windows (shared numbers for mirrors, disabled monitors included).
+  Verified 2026-12-18 with Headless (59 passed, 0 failed, 0 skipped) and Windows
+  (141 passed, 0 failed, 2 opt-in tests skipped). Native checks used off-screen
+  synthetic bounds for overlay styles and disposal. Verify visible placement,
+  mixed DPI, focus and click-through with Jeff in Task 6.
 
 ### 4. Single-monitor draft editor & preview (`Desktop`)
-- [ ] Build the monitor editor view (Clients/Settings nav disabled while open),
+- [x] Connect `EditMonitorRequested` to the full-window editor (rail hidden per §5.1c),
   illustrated preset dropdown, synchronized physical-pixel sliders/numeric fields,
   `Reset size`, tiled count stepper, unnumbered outline preview + fill-order text,
   and disconnect handling (`5.1p` / `Q47`). Verify disconnect preserves the draft,
   freezes the preview, and locks editing and both save actions while Cancel and
   Discard remain available. Verify a reused ordinal leaves controls locked and
   a unique exact return restores editing without auto-saving.
-- [ ] Publish placement changes to the engine only after durable commit so `4.8g`
+- [x] Publish placement changes to the engine only after durable commit so `4.8g`
   reset scopes trigger accurately.
+  Verified 2026-12-18 with Contracts (211 passed, 0 failed, 0 skipped) and
+  Headless (75 passed, 0 failed, 0 skipped). Reviewed rendered landscape,
+  portrait, disconnected and compact views. Task 5's dirty-exit prompt will
+  use the tested `CanSaveEditor`, `SaveEditorAsync` and `CancelEditor` paths.
 
 ### 5. Clients workflow, Windows shell, hotkeys & diagnostics (`Desktop` + `Windows`)
 - [ ] Wire Settings and About into the rail. Surface recovery notices at startup,

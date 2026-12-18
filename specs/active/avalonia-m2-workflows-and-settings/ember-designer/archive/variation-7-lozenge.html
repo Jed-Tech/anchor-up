@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Windows overview — Variation 7 · Lozenge</title>
+<!--
+  Round 2 · Variation 7 · LOZENGE — "One floating cluster, bottom-left."
+  Fixed 219 × 123 tile. Top-left carries only the circled number. Bottom-
+  left, name and the compact order pill travel together in a single
+  frosted lozenge (pill-shaped chip) floating on the glass — quiet and
+  translucent at rest, solidifying with a brass edge on hover/focus-within.
+  Top-right and the whole centre of the glass stay empty. Resolution is
+  dropped in this variation to keep the lozenge short (it lives in the
+  editor); nothing else is lost.
+-->
+<style>
+  :root {
+    --window-width: 584px;
+    --sidebar-width: 100px;
+    --tile-width: 219px;
+    --tile-height: 123px;         /* true 16:9 at 219px wide */
+    --brass: #d4a15e;
+    --card-border: #af8963;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .view { overflow: auto; }
+  .shell {
+    width: var(--window-width);
+    margin: auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    background: linear-gradient(#2d2825, #2b2723);
+    color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  nav { padding-top: 6px; background: #342e2a; border-right: 1px solid #4a3328; }
+  nav div { padding-left: 14px; background: #38322e; font-size: 14.667px; line-height: 39px; }
+  nav .active { background: #433b37; box-shadow: inset 3px 0 #a1913d; }
+  main { padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 60px; font-size: 15px; }
+  button, select { font: 13px "Segoe UI", sans-serif; color: inherit; }
+  button { background: linear-gradient(#39332e, #2e2925); border: 1px solid #8d6746; border-radius: 2px; cursor: pointer; padding: 0 10px; height: 29px; }
+  button:hover { border-color: var(--brass); }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+  option { background: #342e2a; }
+
+  /* ── Lozenge tile: circled number top-left, one cluster bottom-left ─── */
+  section { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  article {
+    width: var(--tile-width);
+    height: var(--tile-height);
+    position: relative;
+    border: 2px solid var(--card-border);
+    border-radius: 8px;
+    background: #24201d;
+    overflow: hidden;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  article:hover, article:focus-within {
+    border-color: var(--brass);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+  .glass {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: 0; border-radius: 0; padding: 0;
+    background: none; cursor: pointer;
+    display: block;
+  }
+  .panes { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; transition: filter .25s ease, opacity .25s ease; }
+  .pane { transition: filter .25s ease, border-color .25s ease; }
+  .pane.left  { background: linear-gradient(150deg, #6b5546, #46362c); border-right: 1px solid rgba(212, 161, 94, .45); }
+  .pane.right { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  article:hover .pane.left, article:focus-within .pane.left { filter: brightness(1.13); border-right-color: var(--brass); }
+  article:hover .pane.right, article:focus-within .pane.right { filter: brightness(1.11); }
+
+  .num-chip {
+    position: absolute; top: 8px; left: 8px; z-index: 3;
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: rgba(24, 19, 16, .72);
+    border: 1.5px solid var(--brass);
+    color: #f2efeb;
+    font-size: 13px; font-weight: 700;
+    pointer-events: none;
+  }
+  .lozenge {
+    position: absolute; left: 8px; bottom: 8px; z-index: 3;
+    display: flex; align-items: center; gap: 8px;
+    max-width: calc(100% - 16px);
+    padding: 5px 6px 5px 11px;
+    background: rgba(24, 19, 16, .55);
+    border: 1px solid rgba(212, 161, 94, .35);
+    border-radius: 999px;
+    backdrop-filter: blur(3px);
+    transition: background .25s ease, border-color .25s ease;
+  }
+  article:hover .lozenge, article:focus-within .lozenge {
+    background: rgba(24, 19, 16, .88);
+    border-color: rgba(212, 161, 94, .8);
+  }
+  .lozenge .name {
+    font-size: 11.5px; font-weight: 600; color: #f5f1ec; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: .8; transition: opacity .2s ease;
+  }
+  article:hover .lozenge .name, article:focus-within .lozenge .name { opacity: 1; }
+  select.pill {
+    flex: none; width: 58px; height: 23px;
+    padding: 0 1px 0 8px;
+    font-size: 11.5px; font-weight: 600; color: #f5f1ec;
+    background: rgba(0, 0, 0, .3);
+    border: 1px solid rgba(212, 161, 94, .45);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  select.pill:hover { border-color: var(--brass); }
+  article:focus-within select.pill { border-color: var(--brass); background: #241f1b; }
+
+  .off .panes { filter: grayscale(.85); opacity: .5; }
+  .off .num-chip { color: #9c8d7a; border-color: #6d5b4c; }
+  .off .lozenge { background: rgba(24, 19, 16, .45); border-color: rgba(169, 138, 104, .3); }
+  .off .lozenge .name { opacity: .5; }
+  .off select.pill { color: #b8ab9c; }
+
+  /* Identify overlay (3s, non-interactive). */
+  .big-id {
+    display: none;
+    position: absolute; inset: 0; z-index: 6;
+    place-items: center;
+    font-size: 64px; font-weight: 600;
+    background: #211d19;
+    pointer-events: none;
+  }
+  .show .big-id { display: grid; }
+
+  /* Unavailable monitors and feedback (unchanged from original) */
+  details { border-top: 1px solid #574338; margin-top: 16px; color: #d6d0c9; font-size: 13px; }
+  summary { display: flex; align-items: center; height: 41px; cursor: pointer; gap: 10px; }
+  summary::before { content: ""; width: 6px; height: 6px; border: solid var(--brass); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  details[open] summary::before { transform: rotate(45deg); }
+  .row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+  output { display: block; text-align: center; font-size: 13px; color: #e4c496; }
+  output:not(:empty) { margin-top: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    article:hover, article:focus-within { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="view">
+  <div class="shell">
+    <nav>
+      <div>Clients</div>
+      <div class="active">Windows</div>
+      <div>Settings</div>
+    </nav>
+    <main>
+      <header>
+        Select a monitor to edit its layout.
+        <button id="identify">Identify monitors</button>
+      </header>
+      <section id="diagram">
+        <article>
+          <button class="glass" aria-label="Edit Dell U2723QE">
+            <span class="panes">
+              <span class="pane left"></span>
+              <span class="pane right"></span>
+            </span>
+          </button>
+          <span class="num-chip" aria-hidden="true">1</span>
+          <span class="lozenge">
+            <span class="name">Dell U2723QE</span>
+            <select class="pill" aria-label="Dell U2723QE anchor order"></select>
+          </span>
+          <span class="big-id" aria-hidden="true">1</span>
+        </article>
+        <article>
+          <button class="glass" aria-label="Edit ASUS ProArt PA279CV">
+            <span class="panes">
+              <span class="pane left"></span>
+              <span class="pane right"></span>
+            </span>
+          </button>
+          <span class="num-chip" aria-hidden="true">2</span>
+          <span class="lozenge">
+            <span class="name">ASUS ProArt PA279CV</span>
+            <select class="pill" aria-label="ASUS ProArt PA279CV anchor order"></select>
+          </span>
+          <span class="big-id" aria-hidden="true">2</span>
+        </article>
+      </section>
+      <output id="msg"></output>
+      <details>
+        <summary>Unavailable monitors (1)</summary>
+        <div class="row">LG 27GL850 · 2560 × 1440<button id="forget">Forget</button></div>
+      </details>
+    </main>
+  </div>
+</div>
+<script>
+  // Simulated displays only. Reload to reset the demo.
+  const diagram = document.querySelector("#diagram");
+  const cards = [...diagram.querySelectorAll("article")];
+  const msg = document.querySelector("#msg");
+  const forget = document.querySelector("#forget");
+  let order = [0, 1];
+  let timer;
+
+  function refresh() {
+    cards.forEach((card, index) => {
+      const select = card.querySelector("select");
+      const choices = order.includes(1 - index) ? ["Off", "1st", "2nd"] : ["Off", "1st"];
+      select.replaceChildren(...choices.map((label, rank) => new Option(label, rank)));
+      select.value = order.indexOf(index) + 1;
+      card.classList.toggle("off", !order.includes(index));
+    });
+  }
+
+  cards.forEach((card, index) => {
+    card.querySelector(".glass").onclick = () => {
+      msg.textContent = "Monitor " + (index + 1) + " selected · Editor preview coming next";
+    };
+    card.querySelector("select").onchange = event => {
+      const rank = Number(event.target.value);
+      order = order.filter(id => id !== index);
+      if (rank) order.splice(rank - 1, 0, index);
+      refresh();
+      msg.textContent = order.length ? "" : "No monitors enabled.";
+    };
+  });
+  refresh();
+
+  document.querySelector("#identify").onclick = () => {
+    clearTimeout(timer);
+    diagram.classList.add("show");
+    timer = setTimeout(() => diagram.classList.remove("show"), 3000);
+  };
+
+  forget.onclick = () => {
+    if (forget.textContent === "Confirm") document.querySelector("details").hidden = true;
+    else forget.textContent = "Confirm";
+  };
+</script>
+</body>
+</html>

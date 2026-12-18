@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using EveWindowArranger.Core.Contracts;
 
 namespace EveWindowArranger.Desktop.Platform;
@@ -16,6 +17,7 @@ public sealed class WorkflowShellAdapter(IWorkflowShellHost host) : IAppShellAda
     private event Action<AppShellRequest>? Requested;
     private IDisposable? _registration;
     private IDisposable? _overlay;
+    private IDisposable? _timeout;
     private OperationResult<string>? _activation;
     private bool _disposed;
 
@@ -46,13 +48,23 @@ public sealed class WorkflowShellAdapter(IWorkflowShellHost host) : IAppShellAda
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
-        _overlay?.Dispose();
-        _overlay = null;
+        HideLabels();
         var result = host.ShowDisplayLabels(snapshot);
         var report = Describe(result, "Display labels shown.");
         if (report.Status == OperationStatus.Succeeded)
+        {
             _overlay = result.Value;
+            _timeout = DispatcherTimer.RunOnce(HideLabels, TimeSpan.FromSeconds(3));
+        }
         return Task.FromResult(report);
+    }
+
+    internal void HideLabels()
+    {
+        _timeout?.Dispose();
+        _timeout = null;
+        _overlay?.Dispose();
+        _overlay = null;
     }
 
     public IDisposable Subscribe(Action<AppShellRequest> onRequest)
@@ -87,7 +99,7 @@ public sealed class WorkflowShellAdapter(IWorkflowShellHost host) : IAppShellAda
             return;
         _disposed = true;
         Requested = null;
-        try { _overlay?.Dispose(); }
+        try { HideLabels(); }
         finally { _registration?.Dispose(); }
     }
 
