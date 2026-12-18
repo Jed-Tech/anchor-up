@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Automatic window sizing limits — Task 1 review (settled §5.1q)</title>
+<!--
+  Task 1 remaining decision: automatic window sizing limits + small-work-area
+  behaviour. Settled rules (approved by Jeff, 2026-12-18).
+  All sizes are logical client px (mock-measured, excl. OS title bar), the
+  same basis as the other selected-design mocks. The JS below mirrors the
+  settled spec §5.1q formula exactly:
+
+    autoW = min(desiredW, 1120, workAreaW)    (per-view floor 584 unless the
+    autoH = min(desiredH,  800, workAreaH)     work area itself is narrower)
+
+  Tiles never shrink; the diagram scrolls per-axis past the caps. The editor
+  preview stage flexes down (to a 180px floor) before its middle scrolls;
+  editor header + footer stay pinned. Manual resize/maximize wins over every
+  automatic axis; only the work-area clamp still applies to a manual size.
+  Simulated monitors only.
+-->
+<style>
+  :root {
+    --brass: #d4a15e; --brass-dim: #a98a68; --card-border: #af8963;
+    --ink: #f2efeb; --muted: #b3a491; --panel: #2b2723; --line: #574338;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 26px 16px 48px; background: #211d19; color: var(--ink);
+    font: 14px "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 26px 0 8px; }
+  h2 .tag { color: var(--brass); font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0 0 14px; max-width: 720px; }
+  .sub b, p.note b { color: #e4c496; }
+  p.note { font-size: 12.5px; color: #cbbfab; line-height: 1.6; margin: 8px 0 0; max-width: 720px; }
+  .prop {
+    background: #2b2723; border: 1px solid var(--line); border-left: 3px solid var(--brass);
+    border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #d8cbb8; line-height: 1.65;
+    margin: 0 0 18px;
+  }
+  .prop b { color: #e4c496; }
+  .ctl {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 10px 22px;
+    background: var(--panel); border: 1px dashed #6d5942; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 16px;
+  }
+  .ctl label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--brass); }
+  .ctl select {
+    font: 13px "Segoe UI", sans-serif; color: var(--ink); background: #241f1b;
+    border: 1px solid #6d5942; border-radius: 6px; height: 32px; padding: 0 8px; max-width: 330px;
+  }
+  .ctl .check { flex-direction: row; align-items: center; letter-spacing: 0; text-transform: none;
+    font-size: 12.5px; font-weight: 400; color: #d8cbb8; padding-bottom: 6px; }
+  .ctl input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--brass); }
+
+  /* Work-area stage: dashed outer = work area, solid inner = auto-sized window */
+  .stage-wrap { position: relative; margin: 0 auto; }
+  .work {
+    position: relative; margin: 0 auto; border: 1.5px dashed #8a6f4d; border-radius: 6px;
+    background: repeating-linear-gradient(45deg, #26211d 0 10px, #241f1b 10px 20px);
+  }
+  .work-lab { position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 700;
+    letter-spacing: .08em; color: #cbbfab; text-transform: uppercase; }
+  .win {
+    position: absolute; overflow: hidden; border: 2px solid var(--card-border); border-radius: 8px;
+    background: linear-gradient(#2d2825, #2b2723); box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; background: #342e2a;
+    border-right: 1px solid #4a3328; }
+  .rail i { display: block; margin: 8px 10px 0; height: 5px; border-radius: 3px; background: #574338; }
+  .rail i.on { background: var(--brass); }
+  .hdr { position: absolute; border-bottom: 1px solid #4a3328; }
+  .hdr span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 10.5px; color: #d8cbb8; white-space: nowrap; }
+  .hdr .idbtn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    border: 1px solid #8d6746; border-radius: 3px; font-size: 9px; padding: 2px 6px; color: #d8cbb8; }
+  .viewport { position: absolute; overflow: hidden; background: #211d19; }
+  .tile { position: absolute; border: 2px solid var(--card-border); border-radius: 6px;
+    background: #24201d; overflow: visible; }
+  .tile .glass { position: absolute; border-radius: 4px; overflow: hidden; background: #1c1916;
+    display: grid; grid-template-columns: 1fr 2px 1fr; }
+  .tile .glass.flat { grid-template-columns: 1fr; grid-template-rows: 1fr 2px 1fr; }
+  .pane.a { background: linear-gradient(150deg, #6b5546, #46362c); }
+  .pane.b { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  .tile .chip { position: absolute; top: -9px; left: -9px; width: 27px; height: 27px; border-radius: 50%;
+    background: #392f28; border: 1.5px solid var(--brass); color: var(--ink); font-size: 12px;
+    font-weight: 700; display: grid; place-items: center; transform-origin: top left; }
+  .tile .pill { position: absolute; top: 6px; right: 6px; width: 52px; height: 22px; border-radius: 999px;
+    background: rgba(24,19,16,.55); border: 1px solid rgba(212,161,94,.5); transform-origin: top right; }
+  .sbar { position: absolute; background: #4a3328; border-radius: 4px; }
+  .sbar i { display: block; background: var(--brass-dim); border-radius: 4px; }
+  .below { position: absolute; border-top: 1px solid #574338; }
+  .below span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 10.5px; color: #cbbfab; white-space: nowrap; }
+  .readout { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chipstat { font-size: 12px; color: #d8cbb8; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 11px; }
+  .chipstat b { color: #e4c496; }
+  .chipstat.warn { border-color: var(--brass); }
+
+  /* Editor schematic blocks (absolute, logical px scaled by JS transform via width/height) */
+  .ed-block { position: absolute; left: 16px; right: 16px; }
+  .ed-strip { border: 1px solid #574338; border-radius: 5px; background: #38322e; }
+  .ed-stage { position: absolute; border: 2px solid var(--card-border); border-radius: 8px;
+    background: #1c1916; overflow: hidden; }
+  .ed-stage .ow { position: absolute; border: 1.5px solid rgba(230,198,160,.85); border-radius: 3px; }
+  .ed-stage .ow.a { background: rgba(107,85,70,.62); }
+  .ed-stage .ow.b { background: rgba(93,73,64,.62); }
+  .ed-slider { position: absolute; height: 4px; border-radius: 2px; background: #574338; }
+  .ed-slider i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--brass);
+    margin: -4px 0 0 40%; }
+  .ed-num { position: absolute; width: 68px; height: 28px; border: 1px solid #6d5942; border-radius: 4px;
+    background: #241f1b; }
+  .ed-foot { position: absolute; left: 16px; right: 16px; bottom: 0; border-top: 1px solid #574338;
+    background: #2b2723; }
+  .ed-btn { position: absolute; top: 50%; transform: translateY(-50%); height: 30px; border-radius: 4px;
+    border: 1px solid #8d6746; color: var(--ink); font-size: 11px; display: grid; place-items: center; }
+  .ed-btn.save { background: linear-gradient(#8a643f, #75522f); border-color: var(--brass); font-weight: 700; }
+  .set-strip { position: absolute; left: 16px; right: 16px; border: 1px solid #574338; border-radius: 5px;
+    background: #38322e; }
+  .set-field { position: absolute; height: 30px; border: 1px solid #6d5942; border-radius: 6px; background: #241f1b; }
+  .cli-btn { position: absolute; height: 38px; border-radius: 4px; border: 1px solid #8d6746; }
+  .cli-btn.primary { background: linear-gradient(#732119, #651a14); border: 2px solid var(--brass); }
+
+  table.sizes { border-collapse: collapse; width: 100%; font-size: 12.5px; color: #d8cbb8; }
+  table.sizes th { text-align: left; color: #e4c496; font-size: 11px; letter-spacing: .08em;
+    text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.sizes td { padding: 6px 8px; border-bottom: 1px solid #3a2f28; }
+  table.sizes td b { color: var(--ink); font-weight: 600; }
+  .decisions { padding-left: 20px; margin: 8px 0 0; font-size: 13px; line-height: 1.65; color: #d8cbb8; }
+  .decisions b { color: #e4c496; }
+  code { font-family: Consolas, monospace; font-size: 12px; color: #e4c496; }
+  .formula { background: #241f1b; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px;
+    font: 12.5px/1.75 Consolas, monospace; color: #d8cbb8; white-space: pre-wrap; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Automatic window sizing limits — Task 1 review</h1>
+  <p class="sub">
+    The four views are selected. This page records the last Task 1 decision
+    (approved by Jeff, 2026-12-18): <b>automatic window sizing limits and
+    small-work-area behaviour</b> (spec §5.1q). "Work area" = the monitor's
+    usable rectangle excluding the taskbar and other app bars. Pick a monitor
+    arrangement and a work area — the window, tiles and scrollbars are drawn
+    to the settled formula at logical px.
+  </p>
+
+  <div class="prop">
+    <b>Settled rule in one line:</b> auto-size to
+    <code>min(desired, 1120 × 800, work area)</code> per axis, width floored at the
+    584px two-up baseline; tiles never shrink — past a cap the diagram scrolls;
+    on a small work area the window clamps inside it and content scrolls
+    (editor stage flexes first, footer pinned). Manual resize/maximize always
+    wins over automatic axes.
+  </div>
+
+  <div class="ctl">
+    <label>Arrangement / view
+      <select id="scenario"></select>
+    </label>
+    <label>Work area
+      <select id="work"></select>
+    </label>
+    <label class="check"><input type="checkbox" id="banner"> Editor: disconnected banner</label>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap"><div class="work" id="work-box">
+    <span class="work-lab" id="work-lab"></span>
+    <div class="win" id="win-box"></div>
+  </div></div>
+  <div class="readout" id="readout"></div>
+  <p class="note" id="verdict"></p>
+
+  <h2><span class="tag">§</span> The rule (settled §5.1q formula)</h2>
+  <div class="formula">desiredW = max(584, 132 + diagramW)        // 132 = 100 rail + 2×16 main padding
+desiredH = 155 + diagramH                      // 60 header + 10 diagram pad + 28 output + 57 unavailable (collapsed)
+autoW    = min(desiredW, 1120, workAreaW)      // 1120 = 132 + 3 capped tiles (3×320 + 2×14)
+autoH    = min(desiredH,  800, workAreaH)      // 800 = fixed logical height ceiling
+scrollH  = diagramW &gt; autoW − 132 · scrollV = diagramH &gt; autoH − 155
+// Editor: stage fits content width × height budget, portrait stage ≤ 452 tall;
+// budget floors at 180, below that the editor middle scrolls (header/footer pinned).</div>
+
+  <h2><span class="tag">≡</span> Overview scenarios at the ceilings (unlimited work area)</h2>
+  <table class="sizes">
+    <thead><tr><th>Arrangement</th><th>Diagram</th><th>Desired window</th><th>Auto (≤1120×800)</th><th>Scrolls</th></tr></thead>
+    <tbody id="scenario-table"></tbody>
+  </table>
+  <p class="note">Diagram = fixed tiles at settled caps (landscape 150–320 × 123, portrait symmetric),
+  14px gaps, columns/rows sized to their widest/tallest tile — the <b>configurations.html</b> math,
+  unchanged. Single monitor keeps the 584 two-up width; tiles centre.</p>
+
+  <h2><span class="tag">✎</span> Decisions (approved 2026-12-18)</h2>
+  <ol class="decisions">
+    <li><b>D1 · Ceilings 1120 × 800.</b> 1120 exactly fits three capped tiles across
+      (and, incidentally, four 16:9 across at 1050). Four ultrawides across scrolls
+      horizontally — rare physical layout, accepted.</li>
+    <li><b>D2 · Work-area clamp beats everything automatic.</b> Auto size never exceeds
+      the work area of the monitor the window is on; the window is positioned fully
+      inside it. Recomputed on display changes and when dragged to another monitor
+      (clamp only — a manual size never grows back automatically).</li>
+    <li><b>D3 · Tiles never shrink; diagram scrolls per-axis</b> past ceiling/work area
+      (settled §5.1d–e, restated so the small-work-area case is covered). Diagram
+      viewport minimum keeps one tile row visible; below that the pane scrolls.</li>
+    <li><b>D4 · Per-view automatic heights, constant 584 width.</b> Clients 584×166,
+      Windows 584×278 (two-up) growing per diagram, Settings 584×433 constant
+      (decision 18, unchanged), About 584×166, editor inherits the current window
+      width (584 by default). Tab switches recompute only axes still automatic;
+      the window stays anchored top-left and is nudged fully on-screen if growth
+      would push it past the work-area edge.</li>
+    <li><b>D5 · Manual wins, per axis.</b> Dragging/resizing or maximizing makes that
+      axis manual for the window's lifetime (single-instance restore keeps it).
+      Automatic growth (new monitor, wide layout, disconnect banner, expanding
+      Unavailable) never overrides a manual axis; panes scroll inside instead.</li>
+    <li><b>D6 · Editor stage flexes before scrolling.</b> Preview keeps true aspect and
+      shrinks to the height budget (portrait cap 452), floor 180px; below that the
+      middle (stage + controls) scrolls while header and Save/Cancel footer stay
+      pinned. Size rows reserve one uniform height for adjustable and fixed axes,
+      and the stepper row is always reserved, so preset switches never resize
+      the window. The disconnect banner is pinned under the header; when height
+      is automatic the window grows by its ~50px if bounds allow.</li>
+    <li><b>D7 · Hard minimums 400 × 166, yielding to a smaller work area.</b>
+      166 = Clients baseline (smallest designed view). At widths under 584 the
+      Settings/Editor panes scroll horizontally rather than restacking fields —
+      no new layout variants in M2. If a work area is itself narrower than 400,
+      the window takes the work-area width so it stays fully visible.</li>
+    <li><b>D8 · Logical client px.</b> All numbers are mock-measured client px
+      (excl. OS title bar); the implementer verifies the Avalonia Width/Height
+      mapping at 100% and 200% scaling, and re-measures editor overhead in
+      Avalonia (model constants below are from the mock CSS).</li>
+    <li><b>D9 · Arrange dialog</b> keeps its 584 default width (settled); its height
+      follows its content under the same ceiling/clamp/scroll rules.</li>
+  </ol>
+
+  <p class="note"><b>Model constants</b> (mock CSS, re-measure in Avalonia):
+  overview chrome 132 × 155 as in the formula; editor non-stage height 366
+  (header 62 + preset 66 + controls 174 + footer 50 + bottom inset 14),
+  disconnect banner +50, stage floor 180, portrait stage cap 452.
+  Settings 433 and Clients 166 are measured/built values, not modelled.</p>
+</main>
+
+<script>
+"use strict";
+// ── Settled tile sizing (configurations.html) ───────────────────────────────
+const CEIL_W = 1120, CEIL_H = 800, BASE_W = 584, MIN_W = 400, MIN_H = 166;
+const CHROME_W = 132, CHROME_H = 155, GAP = 14;
+const ED_NONSTAGE = 366, ED_BANNER = 50, ED_STAGE_MIN = 180, ED_PORT_CAP = 452;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function frame(mw, mh) {
+  const a = mw / mh;
+  if (a >= 1) return { w: clamp(123 * a, 150, 320), h: 123, gw: 0, gh: 0, aspect: a };
+  const h = clamp(123 / a, 150, 320);
+  return { w: 123, h, gw: 0, gh: 0, aspect: a };
+}
+function glassOf(f) { // largest aspect-true rect inside the frame
+  const s = Math.min(f.w / f.aspect, f.h);
+  return { w: f.aspect * s, h: s };
+}
+
+// Scenario rows of [physicalW, physicalH]
+const SCENARIOS = [
+  { id: "ov1",  group: "Windows overview", name: "1 · Single landscape", rows: [[[2560,1440]]] },
+  { id: "ov2",  group: "Windows overview", name: "2 · Dual landscape (reference)", rows: [[[2560,1440],[3840,2160]]] },
+  { id: "ov3",  group: "Windows overview", name: "3 · Landscape + portrait", rows: [[[2560,1440],[1440,2560]]] },
+  { id: "ov4",  group: "Windows overview", name: "4 · Ultrawide + landscape", rows: [[[3440,1440],[2560,1440]]] },
+  { id: "ov5",  group: "Windows overview", name: "5 · Four monitors 2×2", rows: [[[2560,1440],[3840,2160]],[[2560,1440],[1920,1080]]] },
+  { id: "ov6",  group: "Windows overview", name: "6 · Mixed 2×2", rows: [[[3440,1440],[1440,2560]],[[2560,1440],[1920,1200]]] },
+  { id: "ov7",  group: "Windows overview", name: "7 · 32:9 capped, single", rows: [[[5120,1440]]] },
+  { id: "ov8",  group: "Windows overview", name: "8 · Three capped wide across", rows: [[[5120,1440],[5120,1440],[5120,1440]]] },
+  { id: "ov9",  group: "Windows overview", name: "9 · Six monitors 3×2", rows: [[[1920,1080],[1920,1080],[1920,1080]],[[1920,1080],[1920,1080],[1920,1080]]] },
+  { id: "ov10", group: "Windows overview", name: "10 · Four-portrait stack (scroll demo)", rows: [[[1440,2560]],[[1440,2560]],[[1440,2560]],[[1440,2560]]] },
+  { id: "edL",  group: "Single-monitor editor", name: "Editor · landscape 2560×1440", editor: [2560,1440] },
+  { id: "edP",  group: "Single-monitor editor", name: "Editor · portrait 1440×2560", editor: [1440,2560] },
+  { id: "set",  group: "Other views", name: "Settings (constant height)", fixed: [584,433] },
+  { id: "cli",  group: "Other views", name: "Clients (compact)", fixed: [584,166] },
+  { id: "abt",  group: "Other views", name: "About", fixed: [584,166] },
+];
+const WORK_AREAS = [
+  { name: "1920×1080 @100% · work 1920×1040", w: 1920, h: 1040 },
+  { name: "1366×768 @100% · work 1366×728", w: 1366, h: 728 },
+  { name: "1920×1080 @150% · work 1280×693", w: 1280, h: 693 },
+  { name: "1920×1080 @200% · work 960×520", w: 960, h: 520 },
+  { name: "1024×768 @125% · work 819×581", w: 819, h: 581 },
+];
+
+function diagramOf(rows) {
+  const cols = Math.max(...rows.map(r => r.length));
+  const tiles = rows.map(r => r.map(([mw, mh]) => frame(mw, mh)));
+  const colW = Array.from({ length: cols }, (_, c) => Math.max(...tiles.map(r => (r[c] ? r[c].w : 0))));
+  const rowH = tiles.map(r => Math.max(...r.map(t => t.h)));
+  const dw = colW.reduce((a, b) => a + b, 0) + GAP * (cols - 1);
+  const dh = rowH.reduce((a, b) => a + b, 0) + GAP * (rowH.length - 1);
+  let y = 0; const placed = [];
+  tiles.forEach((row, ri) => {
+    let x = 0;
+    row.forEach((f, ci) => {
+      placed.push({ ...f, x: x + (colW[ci] - f.w) / 2, y: y + (rowH[ri] - f.h) / 2, n: placed.length + 1 });
+      x += colW[ci] + GAP;
+    });
+    y += rowH[ri] + GAP;
+  });
+  return { w: dw, h: dh, tiles: placed };
+}
+
+function autoOverview(sc, work) {
+  const d = diagramOf(sc.rows);
+  const desiredW = Math.max(BASE_W, CHROME_W + d.w);
+  const desiredH = CHROME_H + d.h;
+  const autoW = Math.min(desiredW, CEIL_W, work.w);
+  const autoH = Math.min(desiredH, CEIL_H, work.h);
+  return { kind: "overview", d, desiredW, desiredH, autoW, autoH,
+    vpW: autoW - CHROME_W, vpH: autoH - CHROME_H,
+    scrollH: d.w > autoW - CHROME_W + 0.5, scrollV: d.h > autoH - CHROME_H + 0.5 };
+}
+function autoFixed(sc, work) {
+  const [desiredW, desiredH] = sc.fixed;
+  return { kind: "fixed", sc, desiredW, desiredH,
+    autoW: Math.min(desiredW, work.w), autoH: Math.min(desiredH, work.h),
+    scrollH: work.w < desiredW, scrollV: work.h < desiredH };
+}
+function autoEditor(sc, work, banner) {
+  const aspect = sc.editor[0] / sc.editor[1];
+  const autoW = Math.min(BASE_W, work.w);
+  const contentW = autoW - 32;
+  const stageH0 = aspect >= 1 ? contentW / aspect : Math.min(ED_PORT_CAP, contentW / aspect);
+  const nonStage = ED_NONSTAGE + (banner ? ED_BANNER : 0);
+  const desiredH = nonStage + stageH0;
+  const autoH = Math.min(Math.min(desiredH, CEIL_H), work.h);
+  const budget = autoH - nonStage;
+  const stageH = budget >= ED_STAGE_MIN ? Math.min(stageH0, budget) : ED_STAGE_MIN;
+  return { kind: "editor", sc, aspect, desiredW: BASE_W, desiredH: Math.round(desiredH), autoW, autoH,
+    contentW, stageH0, stageH, stageW: stageH * aspect, nonStage,
+    stageFlexed: stageH < stageH0 - 0.5, middleScroll: budget < ED_STAGE_MIN,
+    scrollH: autoW < 500, banner };
+}
+
+// ── Rendering ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+function el(tag, cls, parent, html) {
+  const e = document.createElement(tag); if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e;
+}
+
+function renderOverview(win, r, S) {
+  const rail = el("div", "rail", win); rail.style.width = 100 * S + "px";
+  for (let i = 0; i < 4; i++) { const d = el("i", i === 1 ? "on" : "", rail); d.style.height = Math.max(3, 5 * S) + "px"; }
+  const mainX = 100 * S;
+  const hdr = el("div", "hdr", win);
+  hdr.style.cssText = `left:${mainX}px;right:0;top:0;height:${60 * S}px`;
+  hdr.innerHTML = `<span>Click a screen to edit its layout.</span><span class="idbtn">Identify monitors</span>`;
+  const vp = el("div", "viewport", win);
+  vp.style.cssText = `left:${(100 + 16) * S}px;top:${70 * S}px;width:${r.vpW * S}px;height:${r.vpH * S}px`;
+  r.d.tiles.forEach(t => {
+    const tile = el("div", "tile", vp);
+    tile.style.cssText = `left:${t.x * S}px;top:${t.y * S}px;width:${t.w * S}px;height:${t.h * S}px`;
+    const g = glassOf(t);
+    const glass = el("div", "glass" + (t.aspect < 1 ? " flat" : ""), tile);
+    glass.style.cssText = `left:${(t.w - g.w) / 2 * S}px;top:${(t.h - g.h) / 2 * S}px;width:${g.w * S}px;height:${g.h * S}px`;
+    glass.innerHTML = `<span class="pane a"></span><span class="pane b"></span>`;
+    const pill = el("span", "pill", tile);
+    pill.style.transform = `scale(${S})`;
+    const chip = el("span", "chip", tile, String(t.n));
+    chip.style.transform = `scale(${S})`;
+  });
+  if (r.scrollH) {
+    const bar = el("div", "sbar", vp);
+    bar.style.cssText = `left:6px;right:6px;bottom:4px;height:${Math.max(5, 8 * S)}px`;
+    bar.innerHTML = `<i style="width:${Math.max(18, 100 * r.vpW / r.d.w)}%;height:100%"></i>`;
+  }
+  if (r.scrollV) {
+    const bar = el("div", "sbar", vp);
+    bar.style.cssText = `top:6px;bottom:6px;right:4px;width:${Math.max(5, 8 * S)}px`;
+    bar.innerHTML = `<i style="width:100%;height:${Math.max(14, 100 * r.vpH / r.d.h)}%"></i>`;
+  }
+  const below = el("div", "below", win);
+  const by = r.autoH - 57;
+  below.style.cssText = `left:${mainX}px;right:0;top:${by * S}px;height:${57 * S}px`;
+  below.innerHTML = `<span>Unavailable monitors (1)</span>`;
+}
+function renderEditor(win, r, S, sc) {
+  const X = v => (16 + v) * S;
+  const head = el("div", "ed-block", win);
+  head.style.cssText = `top:${8 * S}px;height:${46 * S}px`;
+  el("div", "ed-strip", head, `<div style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:${27*S}px;height:${27*S}px;border-radius:50%;background:#392f28;border:1.5px solid var(--brass)"></div>
+    <div style="position:absolute;left:${48*S}px;top:50%;transform:translateY(-50%);font-size:11px;color:#d8cbb8">Monitor 1 · ${sc.editor[0]} × ${sc.editor[1]}</div>`);
+  head.firstChild.style.cssText += ";position:absolute;inset:0";
+  if (r.banner) {
+    const b = el("div", "ed-block ed-strip", win, `<span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:#f0e2cc">Monitor disconnected. Reconnect to save your changes.</span>`);
+    b.style.cssText = `top:${62 * S}px;height:${38 * S}px;border-left:3px solid var(--brass)`;
+  }
+  const y0 = 62 + (r.banner ? ED_BANNER : 0);
+  const preset = el("div", "ed-block ed-strip", win, `<span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:#d8cbb8">Preset · Halves (Left/Right) ▾</span>`);
+  preset.style.cssText += `;top:${y0 * S}px;height:${66 * S}px`;
+  const stageY = y0 + 66 + 14;
+  const stage = el("div", "ed-stage", win);
+  const sx = (r.autoW - r.stageW) / 2;
+  stage.style.cssText = `left:${sx * S}px;top:${stageY * S}px;width:${r.stageW * S}px;height:${r.stageH * S}px`;
+  if (r.aspect >= 1) {
+    stage.innerHTML = `<span class="ow a" style="left:4%;top:8%;width:46%;height:84%"></span><span class="ow b" style="left:50%;top:8%;width:46%;height:84%"></span>`;
+  } else {
+    stage.innerHTML = `<span class="ow a" style="left:8%;top:4%;width:84%;height:44%"></span><span class="ow b" style="left:8%;top:50%;width:84%;height:44%"></span>`;
+  }
+  const cy = stageY + r.stageH + 14;
+  const slider = el("div", "ed-slider", win);
+  slider.style.cssText = `left:${X(96)};top:${cy * S}px;width:${(r.contentW - 96 - 100) * S}px`;
+  slider.innerHTML = "<i></i>";
+  const num = el("div", "ed-num", win);
+  num.style.cssText = `left:${(r.autoW - 16 - 68) * S}px;top:${(cy - 12) * S}px;width:${68 * S}px;height:${28 * S}px`;
+  const foot = el("div", "ed-foot", win);
+  foot.style.cssText = `height:${50 * S}px`;
+  foot.innerHTML = `<span class="ed-btn save" style="right:${(16 + 76 + 12) * S}px;width:${64 * S}px">Save</span>
+    <span class="ed-btn" style="right:${16 * S}px;width:${72 * S}px">Cancel</span>`;
+  if (r.middleScroll) {
+    const bar = el("div", "sbar", win);
+    bar.style.cssText = `top:${(y0 + 66) * S}px;bottom:${50 * S}px;right:4px;width:${Math.max(5, 8 * S)}px`;
+    bar.innerHTML = `<i style="width:100%;height:38%"></i>`;
+  }
+}
+function renderFixed(win, r, S, sc) {
+  const rail = el("div", "rail", win); rail.style.width = 100 * S + "px";
+  for (let i = 0; i < 4; i++) { const d = el("i", i === (sc.id === "cli" ? 0 : sc.id === "set" ? 2 : 3) ? "on" : "", rail); d.style.height = Math.max(3, 5 * S) + "px"; }
+  if (sc.id === "cli") {
+    el("div", "ed-block ed-strip", win, `<span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:#d8cbb8">3 EVE clients open.</span>`)
+      .style.cssText += `;top:${24 * S}px;height:${22 * S}px;border:0;background:none`;
+    const b1 = el("div", "cli-btn primary", win); b1.style.cssText = `left:${116 * S}px;top:${57 * S}px;width:${(r.autoW - 132 - 10) / 2 * S}px;height:${38 * S}px`;
+    const b2 = el("div", "cli-btn", win); b2.style.cssText = `left:${(116 + (r.autoW - 132 - 10) / 2 + 10) * S}px;top:${57 * S}px;width:${(r.autoW - 132 - 10) / 2 * S}px;height:${38 * S}px`;
+  } else if (sc.id === "set") {
+    const labs = [["Global shortcuts", 24, 150], ["Tray & startup", 176, 118], ["Logging", 318, 52], ["Resets", 386, 34]];
+    labs.forEach(([txt, y, h]) => {
+      const s = el("div", "set-strip", win, `<span style="position:absolute;left:10px;top:6px;font-size:10.5px;color:#cbbfab">${txt}</span>`);
+      s.style.cssText += `;top:${y * S}px;height:${h * S}px`;
+    });
+    [44, 104].forEach(y => { const f = el("div", "set-field", win); f.style.cssText = `left:${268 * S}px;top:${y * S}px;width:${200 * S}px;height:${30 * S}px`; });
+    if (r.scrollV) { const bar = el("div", "sbar", win); bar.style.cssText = `top:6px;bottom:6px;right:4px;width:${Math.max(5, 8 * S)}px`; bar.innerHTML = `<i style="width:100%;height:70%"></i>`; }
+    if (r.scrollH) { const bar = el("div", "sbar", win); bar.style.cssText = `left:6px;right:6px;bottom:4px;height:${Math.max(5, 8 * S)}px`; bar.innerHTML = `<i style="width:72%;height:100%"></i>`; }
+  } else {
+    el("div", "ed-block ed-strip", win, `<span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:#d8cbb8">Version · 0.1.0</span>`)
+      .style.cssText += `;top:${24 * S}px;height:${30 * S}px`;
+    el("div", "ed-block ed-strip", win, `<span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:#d8cbb8">github.com/Jed-Tech/anchor-up</span>`)
+      .style.cssText += `;top:${62 * S}px;height:${30 * S}px`;
+  }
+}
+
+function draw() {
+  const sc = SCENARIOS.find(s => s.id === $("scenario").value);
+  const work = WORK_AREAS[+$("work").value];
+  const banner = $("banner").checked;
+  const r = sc.editor ? autoEditor(sc, work, banner) : (sc.rows ? autoOverview(sc, work) : autoFixed(sc, work));
+  const S = Math.min(1, 760 / work.w, 540 / work.h);
+  const box = $("work-box");
+  box.style.width = work.w * S + "px"; box.style.height = work.h * S + "px";
+  $("work-lab").textContent = `Work area ${fmt(work.w)} × ${fmt(work.h)}`;
+  const win = $("win-box");
+  win.innerHTML = "";
+  win.style.width = r.autoW * S + "px"; win.style.height = r.autoH * S + "px";
+  win.style.left = (work.w - r.autoW) / 2 * S + "px"; win.style.top = (work.h - r.autoH) / 2 * S + "px";
+  if (r.kind === "overview") renderOverview(win, r, S);
+  else if (r.kind === "editor") renderEditor(win, r, S, sc);
+  else renderFixed(win, r, S, sc);
+
+  const stats = [
+    `<b>Desired</b> ${fmt(r.desiredW)} × ${fmt(r.desiredH)}`,
+    `<b>Auto</b> ${fmt(r.autoW)} × ${fmt(r.autoH)}`,
+  ];
+  const reasons = [];
+  if (r.desiredW > CEIL_W || r.desiredH > CEIL_H) reasons.push("<b>Ceiling</b> 1120 × 800 binds");
+  if (r.autoW >= work.w && r.desiredW > work.w || r.autoH >= work.h && r.desiredH > work.h) reasons.push("<b>Work area</b> clamps");
+  if (r.kind === "overview") {
+    stats.push(`<b>Diagram viewport</b> ${fmt(r.vpW)} × ${fmt(r.vpH)}`);
+    if (r.scrollH) reasons.push("Diagram scrolls <b>horizontally</b>");
+    if (r.scrollV) reasons.push("Diagram scrolls <b>vertically</b>");
+  }
+  if (r.kind === "editor") {
+    stats.push(`<b>Stage</b> ${fmt(r.stageW)} × ${fmt(r.stageH)} (desired ${fmt(r.stageH0)} tall)`);
+    if (r.stageFlexed) reasons.push("<b>Stage flexed</b> to fit");
+    else reasons.push("Stage at desired size");
+    if (r.middleScroll) reasons.push("Editor middle <b>scrolls</b> — header/footer pinned");
+  }
+  if (r.kind === "fixed" && (r.scrollH || r.scrollV)) reasons.push("Pane <b>scrolls</b> inside clamped window");
+  if (!reasons.length) reasons.push("<b>Fits desired size</b> — no scrolling");
+  $("readout").innerHTML = stats.map(s => `<span class="chipstat">${s}</span>`).join("")
+    + reasons.map(s => `<span class="chipstat warn">${s}</span>`).join("");
+  const v = $("verdict");
+  if (r.kind === "overview") {
+    v.innerHTML = `Tiles keep their settled sizes inside a <b>${fmt(r.vpW)} × ${fmt(r.vpH)}</b> diagram viewport`
+      + (r.scrollH || r.scrollV ? " — overflow scrolls per-axis rather than shrinking tiles." : " — the whole physical diagram is visible without scrolling.");
+  } else if (r.kind === "editor") {
+    v.innerHTML = r.middleScroll
+      ? `<b>Small-work-area editor:</b> the stage holds its 180px floor and the middle scrolls; the portrait/landscape preview stays true-aspect and Save/Cancel never leave the screen.`
+      : `<b>Editor:</b> preview stage ${r.stageFlexed ? "flexed to the available height" : "at its desired size"}; all controls fit without scrolling.`;
+  } else {
+    v.innerHTML = sc.id === "set"
+      ? `<b>Settings:</b> constant 433px height (decision 18) whenever the work area allows; smaller work areas clamp and scroll the pane instead of resizing the view.`
+      : `<b>${sc.name.split(" ")[0]}:</b> baseline ${fmt(r.desiredW)} × ${fmt(r.desiredH)} under the same ceiling/clamp rules.`;
+  }
+}
+
+// Scenario list + ceilings table
+(function init() {
+  const sel = $("scenario"); let lastGroup = "";
+  SCENARIOS.forEach(sc => {
+    if (sc.group !== lastGroup) {
+      const g = document.createElement("optgroup"); g.label = sc.group; sel.appendChild(g); lastGroup = sc.group;
+    }
+    const o = document.createElement("option"); o.value = sc.id; o.textContent = sc.name;
+    sel.lastChild.appendChild(o);
+  });
+  sel.value = "ov6";
+  const wsel = $("work");
+  WORK_AREAS.forEach((w, i) => {
+    const o = document.createElement("option"); o.value = i; o.textContent = w.name; wsel.appendChild(o);
+  });
+  wsel.value = 3; // 1920×1080 @200% — the stress case
+  const big = { w: 10000, h: 10000 };
+  $("scenario-table").innerHTML = SCENARIOS.filter(s => s.rows).map(sc => {
+    const r = autoOverview(sc, big);
+    const scrolls = [r.scrollH ? "H" : "", r.scrollV ? "V" : ""].filter(Boolean).join(" + ") || "—";
+    return `<tr><td>${sc.name}</td><td><b>${fmt(r.d.w)} × ${fmt(r.d.h)}</b></td>
+      <td>${fmt(r.desiredW)} × ${fmt(r.desiredH)}</td><td><b>${fmt(r.autoW)} × ${fmt(r.autoH)}</b></td><td>${scrolls}</td></tr>`;
+  }).join("");
+  ["scenario", "work", "banner"].forEach(id => $(id).addEventListener("change", draw));
+  draw();
+})();
+</script>
+</body>
+</html>

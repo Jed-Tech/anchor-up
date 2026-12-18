@@ -30,7 +30,7 @@ disconnects, failed writes, and restarts without silently changing behavior.
   `%LOCALAPPDATA%\AnchorUp-EVE\settings.json` with backup rotation, corruption/entry
   repair, unsupported-version handling, independent monitor vs. app resets, tray
   left-click preference, customizable global hotkeys with live recorder, Start with
-  Windows (quiet to tray), and detailed logging toggle + logs folder link.
+  Windows (quiet to tray), and logging toggle + settings folder button.
 - **Windows shell:** Single-instance foreground restore, hide-to-tray on close, dirty
   draft Exit prompt, problem-only hidden notifications, and bounded privacy-filtered
   local logs behind small platform interfaces.
@@ -74,21 +74,37 @@ disconnects, failed writes, and restarts without silently changing behavior.
 ### Windows tab, editor & overlays (5.1)
 - **5.1a–b Overview diagram:** Warm-industrial Clients / Windows / Settings shell.
   Diagram shows physical monitor locations, monitor number, name, simplified preset
-  lines, and an Arrangement order dropdown (`Disabled`, `1st`, `2nd`, ...). Physical
+  lines, and an Arrangement order dropdown (`Off`, `1st`, `2nd`, ...). Physical
   location never implies fill priority (priority is set only by the dropdown). Monitor
   numbers are Anchor Up diagram numbers—not Windows Display Settings ordinals or saved
   identity. Disabling preserves preset/size/count and still allows editing. Changing
-  order shifts ranks to stay unique/consecutive without opening the editor. Activating
-  the monitor graphic opens its editor. Neither moves clients.
-- **5.1c Single-monitor draft editor:** Replaces the overview inside Windows, showing
-  monitor number, name, resolution, enlarged preview, preset, and applicable controls
-  while keeping left navigation visible with Clients and Settings disabled until Save
-  or Cancel returns to the overview. Failed Save keeps the draft open.
+  order shifts ranks to stay unique/consecutive without opening the editor. Labels
+  may cross preset lines and extend beyond the visible monitor frame into a
+  reserved minimum layout area. Each monitor has two boundaries: the visible
+  frame, which preserves the monitor's aspect ratio, and the minimum layout
+  area, which reserves enough space for the frame, number chip, labels and
+  controls measured across resting, hover and keyboard-focus states (even
+  when labels are hidden). Adjacent monitors and their labels/controls must
+  never overlap, and hover/focus must never shift the layout — frame size
+  and position stay stable as labels appear.
+  Activating the monitor graphic opens its editor. Neither moves clients.
+- **5.1c Single-monitor draft editor:** Replaces the overview inside Windows as a
+  full-window editor showing monitor number, name, resolution, preset dropdown,
+  enlarged preview, and applicable controls; the left navigation is replaced
+  entirely while editing (no sidebar or breadcrumb; Clients and Settings absent)
+  until Save or Cancel in the bottom footer returns to the overview. Failed Save
+  keeps the draft open.
 - **5.1d–e Window sizing:** Keep Clients compact; size default Windows overview for
   two side-by-side monitors (showing only actual monitors, preserving aspect ratios),
   growing up to fixed logical limits bounded by work area with per-axis scrollbars.
-  Preserve manual user resizing/maximization. Exact logical dimensions are chosen in
-  Task 1 visual review (`5.1q`).
+  Preserve manual user resizing/maximization. All M2 windows share one default
+  width, 584px — the tabbed main window (shrunk from the M1 `WorkflowWindow`
+  840px default), the Windows overview and its single-monitor editor, and the
+  arrange dialog (already 584px) — so switching views or opening the dialog
+  never changes the window width; the overview may still grow past 584px only
+  under the limits above for wide monitor layouts. Other exact logical
+  dimensions (heights, growth limits) are chosen in Task 1 visual review
+  (`5.1q`, approved by Jeff 2026-12-18).
 - **5.1f–n Editor controls & preview:** Single preset dropdown with miniature
   illustrations (default `Halves (Left/Right)`). Paired physical-pixel slider + numeric
   input for each adjustable axis. One `Reset size` button restores natural dimensions;
@@ -96,15 +112,56 @@ disconnects, failed writes, and restarts without silently changing behavior.
   preserving hidden axes, count, and priority. Minus/count/plus stepper (1–16, default
   4) for tiled presets only (`# of clients` or `# of clients per column` with `2N`
   total). Unnumbered outlines for every intended position + concise accessible fill-order
-  description below preview.
+  description on each preset dropdown row.
 - **5.1o Identify monitors:** Single button on Windows overview shows large 3-second
   overlays with each connected surface's diagram number (mirrors share a number;
   disabled included), auto-dismissing without taking focus or mouse input.
-- **5.1p Disconnect while editing (Q47):** Keep editor, draft, and last preview open
-  with `Monitor disconnected. Reconnect to save your changes.` Disable Save and
-  `Save and exit` until exact original bounds/coordinate space uniquely return
-  (reused ordinal alone does not unlock). Cancel and `Discard and exit` stay active;
-  reconnection never auto-saves.
+- **5.1p Disconnect while editing (Q47):** Keep the editor open, preserve the draft,
+  freeze the last preview in greyscale, and show `Monitor disconnected. Reconnect to save your changes.`
+  Disable the preset dropdown, size sliders and numeric inputs, count stepper,
+  `Reset size`, Save, and `Save and exit`. Keep Cancel and `Discard and exit` active.
+  Resume editing and allow saving only when the original bounds and coordinate
+  space uniquely match again. A reused monitor number alone cannot unlock the
+  editor. Reconnection never auto-saves.
+- **5.1q Automatic sizing limits & small work areas (approved by Jeff 2026-12-18;
+  visual: `ember-designer/selected-design/sizing-limits.html`):** "Work area" is
+  the monitor's usable rectangle excluding the taskbar and other app bars (a
+  maximized window fills it). All dimensions are logical client px (mock-measured,
+  excl. OS title bar; implementer verifies the Avalonia Width/Height mapping at
+  100% and 200% scaling). Windows-overview desired size = diagram bounds plus
+  fixed chrome (132px wide: 100px rail + 2×16px main padding; 155px tall: 60px
+  header + 10px diagram padding + reserved status line + collapsed Unavailable
+  row). Automatic size per axis = `min(desired, fixed ceiling, work area)`, with
+  fixed ceilings **1120 × 800** (1120px = 132 + three capped 320px tiles + gaps;
+  four capped tiles across scroll) and a **584px width floor** (the settled
+  two-up default) unless the work area itself is narrower. Per-view automatic
+  baselines: Clients 584 × 166, Windows 584 × 278 for two 16:9 monitors growing
+  with the diagram, Settings 584 × 433 constant (`5.5b–d`), About 584 × 166; the
+  editor inherits the current window width (584 by default) and the arrange
+  dialog keeps its 584 default under the same rules. On a small work area the
+  automatic size clamps to that work area (monitor the window is on) and the
+  window is positioned fully inside it; this is recomputed on display changes
+  and moves between monitors, but a manual size is only ever clamped, never
+  grown back automatically. Tiles/frames never shrink: past ceiling or work
+  area the diagram scrolls per axis (`5.1d–e`), shrinking its viewport before
+  any other overview chrome (expanding Unavailable grows an automatic axis up
+  to the same bounds first). Manual resizing/maximization wins per axis for
+  the window's lifetime — automatic growth (monitor-set changes, tab switches,
+  wide layouts, disconnect banner, Unavailable expansion) never overrides a
+  manual axis, panes scroll inside instead, and single-instance restore keeps
+  the size (`5.3–5.4a`); automatic axes recompute per view, anchored top-left
+  and nudged fully on-screen if growth would cross the work-area edge. Editor:
+  the preview stage keeps the monitor's true aspect, fills the content width
+  (landscape) or caps at 452px tall (portrait), flexes down to the height
+  budget with a **180px floor** — below that the editor middle (stage +
+  controls) scrolls while the header and Save/Cancel footer stay pinned; the
+  disconnect banner is pinned under the header and grows an automatic height
+  by ~50px when bounds allow; size rows reserve one uniform height for
+  adjustable and fixed axes and the stepper row is always reserved, so preset
+  switches never resize the window. Hard minimums **400 × 166** (166 = Clients
+  baseline), yielding to a narrower work area so the window stays fully
+  visible; below 584px wide the Settings/Editor panes scroll horizontally
+  rather than restacking (no new layout variants in M2).
 
 ### Storage, recovery & standalone product (5.2–5.4)
 - **5.2a–b Schema-2 storage & recovery:** `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`,
@@ -126,28 +183,40 @@ disconnects, failed writes, and restarts without silently changing behavior.
   treat read errors, invalid entries, or unsupported schema as corruption or Missing.
 - **5.2c Independent resets:** Confirmed `Reset monitor layouts` (clears all saved
   monitors and restores adaptive defaults) and `Reset application settings` (restores
-  hotkeys/tray/startup/logging). Neither moves clients.
+  hotkeys/tray/startup/logging). Neither moves clients. Reset confirmations are
+  modal dialogs (focus starts on the safe action; Escape cancels), presented from
+  a single button-only line with no separate labels.
 - **5.3–5.4a Standalone product & single instance:** No legacy AHK import, detection,
   or coexistence. Second launch restores/focuses the existing window preserving current
   screen and any unsaved draft without starting a second instance or arranging.
 
 ### Tray, hotkeys, startup & transactions (5.5–5.6)
 - **5.5a Tray icon:** Configurable single left-click action: Arrange all (default),
-  Arrange new, or Show Anchor Up. Right-click always opens full tray menu. The tray
+  Arrange new, or Open Anchor Up App. Right-click always opens full tray menu. The tray
   preference does not change the Clients primary action or Enter behavior.
 - **5.5b–d Global shortcuts:** Defaults `Ctrl+Alt+A` (Arrange all) and `Ctrl+Alt+N`
   (Arrange new), customizable or clearable independently (cleared stays disabled across
   launches). Register independently; startup conflicts mark only that shortcut
   unavailable at runtime while preserving the saved chord and leaving the other
   shortcut/app unaffected. Live `Press shortcut...` recorder validates immediately with
-  inline conflict feedback (Escape cancels; clear button beside each field; never
-  triggers arrangement). Both shortcuts must be distinct chords (compared normalized
+  inline conflict feedback (Escape cancels; clear button beside each field —
+  becoming a reset button when unset, restoring the default chord unless the
+  other shortcut uses it; never
+  triggers arrangement). Feedback occupies a reserved one-line slot under each
+  field (feedback texts kept to one line; recorder errors take precedence over
+  the unavailable-conflict note), so the Settings view height never changes
+  across default, conflict, and error states. Both shortcuts must be distinct chords (compared normalized
   for modifier order and key case). Valid keys: `F1–F24` alone, or any supported key
   with Ctrl/Alt/Shift (ordinary typing keys require Ctrl or Alt).
 - **5.5e–f Startup & platform boundary:** Opt-in `Start Anchor Up with Windows` (off
   by default) launches quietly to tray at sign-in; manual launch shows normally.
   Keep Windows shell adapters behind small platform interfaces (no speculative macOS
   placeholders).
+- **5.5g About:** The rail gains an About tab after Settings. About shows the app
+  version first (starts at `0.1.0`) and the project URL as a straightforward
+  link displayed without the `https://` prefix (`github.com/Jed-Tech/anchor-up`)
+  opening the project README on GitHub in the external browser, with no helper
+  text. About carries no settings references.
 - **5.6a–f Immediate edits & draft lifecycle:** Overview order changes save
   immediately and count as explicit monitor customization. Disabling the last monitor
   is allowed without confirmation and persists (`No monitors enabled. Configure
@@ -188,7 +257,10 @@ disconnects, failed writes, and restarts without silently changing behavior.
   failures/blocks/errors only (on Clients when visible, Windows notification when
   hidden; never notify on success, stable larger frames, overlap, or recovered retries;
   must never open Anchor Up or steal focus). Always log errors/failures locally;
-  Settings offers `Enable detailed logging` (off by default; logs monitor geometry,
-  calculated positions, observed dimensions, and outcomes) and `Open logs folder`.
+  Settings offers a bare `Enable Logging` checkbox (off by default; logs monitor
+  geometry, calculated positions, observed dimensions, and outcomes) with no
+  explanation text, logs path, or open-logs-folder button in the UI, plus an
+  `Open Settings Folder` button beside the checkbox in the Logging section
+  of the Settings tab.
   Rotate logs automatically, strip character names/account info at all levels, and
   never upload telemetry or logs.

@@ -92,8 +92,23 @@ public sealed class WorkflowTests
         Assert.Empty(explicitEmpty.Monitors.Value);
     }
 
+    [AvaloniaFact]
+    public async Task RepairReportsOnceAndLeavesArrangementIdle()
+    {
+        using var fixture = new Fixture(S08Completed);
+        Directory.CreateDirectory(fixture.Root);
+        var json = """{"monitors":[null],""" + SettingsJson.Write(AppSettingsV2.Default)[1..];
+        await File.WriteAllTextAsync(Path.Combine(fixture.Root, JsonSettingsStore.FileName), json,
+            TestContext.Current.CancellationToken);
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.Contains("Removed 1", fixture.Model.SettingsFeedback);
+        Assert.Empty(fixture.Model.Draft.Monitors!.Value);
+        await fixture.Model.LoadSettingsCommand.ExecuteAsync(null);
+        Assert.Equal("Settings loaded.", fixture.Model.SettingsFeedback);
+        Assert.Equal(0, fixture.Engine.Starts);
+    }
+
     [AvaloniaTheory]
-    [InlineData(SettingsStatus.RepairRequired)]
     [InlineData(SettingsStatus.Invalid)]
     [InlineData(SettingsStatus.UnsupportedSchema)]
     [InlineData(SettingsStatus.Unavailable)]
@@ -105,7 +120,6 @@ public sealed class WorkflowTests
         Directory.CreateDirectory(fixture.Root);
         var json = expected switch
         {
-            SettingsStatus.RepairRequired => """{"monitors":[null],""" + SettingsJson.Write(AppSettingsV2.Default)[1..],
             SettingsStatus.UnsupportedSchema => """{"schemaVersion":1}""",
             SettingsStatus.Invalid => "{",
             _ => null

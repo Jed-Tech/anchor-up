@@ -41,12 +41,12 @@ public static class SettingsJson
                     RejectDuplicateFields(rectangle, $"monitors[{index}].bounds");
                 if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("id", out var id) &&
                     id.ValueKind == JsonValueKind.String && id.GetString() is { } key && !string.IsNullOrWhiteSpace(key) && !keys.Add(key))
-                    return new(SettingsStatus.Invalid, null, [$"monitors[{index}].id: duplicate key."]);
+                    return new(SettingsStatus.CollectionConflict, null, [$"monitors[{index}].id: duplicate key."]);
                 try
                 {
                     var savedBounds = ReadBounds(Field(item, "bounds"));
                     if (!bounds.Add(savedBounds))
-                        return new(SettingsStatus.Invalid, null, [$"monitors[{index}].bounds: duplicate bounds."]);
+                        return new(SettingsStatus.CollectionConflict, null, [$"monitors[{index}].bounds: duplicate bounds."]);
                     var binding = new MonitorBinding(Text(item, "id"), savedBounds);
                     CheckObject(item, "record", "id", "bounds", "enabled", "preset", "widthPx", "heightPx", "count", "missingSinceUtc");
                     DateOnly? missing = null;

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up · Windows overview — monitor configurations review</title>
+<!--
+  Configuration review for the selected tile design (../selected-design/).
+  Demonstrates how fixed tiles adapt to aspect ratio while preserving
+  physical placement and per-tile chrome, across:
+    1 single landscape · 2 dual landscape · 3 landscape + portrait
+    4 wide screen + landscape · 5 four monitors 2×2 · 6 four monitors 2×2 mixed aspects
+    7 oversize 32:9, capped (frame vs letterboxed glass)
+  Tiles are generated from the CONFIGS data below (as the real diagram will
+  be fed by the M1 projection). Adaptation rules:
+    · landscape-class: height fixed 123px, width = 123 × aspect
+      (16:9 → 219×123, 21:9 → 294×123)
+    · portrait-class: canonical tile rotated (9:16 → 123×219)
+    · chrome tiers by tile width: ≥180px full (Order word + pill),
+      116–179px pill-only with stacked caption
+    · number chip is a fixed 27px overlay at any tile size
+  Simulated displays only.
+-->
+<style>
+  :root {
+    --brass: #d4a15e;
+    --card-border: #af8963;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 26px 16px 48px;
+    background: #211d19; color: #f2efeb;
+    font: 14px "Segoe UI", sans-serif;
+  }
+  main { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: #b3a491; font-size: 13px; line-height: 1.55; margin: 0 0 16px; max-width: 680px; }
+  .rules {
+    background: #2b2723; border: 1px solid #574338; border-radius: 10px;
+    padding: 12px 16px 12px 34px; margin: 0 0 30px;
+    color: #d8cbb8; font-size: 13px; line-height: 1.65;
+  }
+  .rules b { color: #e4c496; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  h2 .tag { color: var(--brass); font-weight: 700; }
+  .sizes { font-size: 12px; color: #a99a89; margin: 0 0 7px; }
+  .sizes b { color: #e4c496; font-weight: 600; }
+  .note { font-size: 12.5px; color: #cbbfab; line-height: 1.55; margin: 7px 0 0; max-width: 660px; }
+  .note b { color: #e4c496; }
+  .config { margin-bottom: 34px; overflow-x: auto; padding-bottom: 4px; }
+  .openq {
+    background: #2b2723; border: 1px solid #574338; border-radius: 10px;
+    padding: 12px 16px 12px 34px; color: #d8cbb8; font-size: 13px; line-height: 1.65;
+  }
+  .openq b { color: #e4c496; }
+
+  /* ── Window shell (selected design, unchanged) ─────────────────────── */
+  .shell {
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    background: linear-gradient(#2d2825, #2b2723);
+    border: 1px solid #4a3328; border-radius: 10px;
+    overflow: hidden;
+    color: #f2efeb;
+  }
+  nav { padding-top: 6px; background: #342e2a; border-right: 1px solid #4a3328; }
+  nav div { padding-left: 14px; background: #38322e; font-size: 14.667px; line-height: 39px; }
+  nav .active { background: #433b37; box-shadow: inset 3px 0 #a1913d; }
+  .main { padding: 0 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 60px; font-size: 15px; }
+  button, select { font: 13px "Segoe UI", sans-serif; color: inherit; }
+  button { background: linear-gradient(#39332e, #2e2925); border: 1px solid #8d6746; border-radius: 2px; cursor: pointer; padding: 0 10px; height: 29px; }
+  button:hover { border-color: var(--brass); }
+  *:focus-visible { outline: 2px solid #bda78b; outline-offset: 1px; }
+  /* Glass focus ring inset inside the frame: the screen clip must not cut it,
+     and it adds nothing to the minimum layout area. */
+  .glass:focus-visible { outline-offset: -3px; }
+  option { background: #342e2a; }
+  output { display: block; text-align: center; font-size: 13px; color: #e4c496; min-height: 1.2em; margin-top: 10px; margin-bottom: 6px; }
+
+  /* ── Diagram: physical row/grid of fixed-aspect tiles ──────────────── */
+  section.diagram {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 14px; padding-top: 10px;
+  }
+  section.diagram.grid2 { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; justify-items: center; align-items: center; }
+
+  /* ── Tile (selected design; size supplied per monitor from real aspect) */
+  article.tile {
+    position: relative; flex: none;
+    border: 2px solid var(--card-border);
+    border-radius: 8px;
+    background: #24201d;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  article.tile:hover, article.tile:focus-within {
+    border-color: var(--brass);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+  .screen { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; }
+  .glass {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; border-radius: 0; padding: 0; background: none; cursor: pointer; display: block;
+  }
+  .panes { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: #1c1916; transition: filter .25s ease, opacity .25s ease; }
+  .panes.h { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .pane { display: flex; flex-direction: column; transition: filter .25s ease; }
+  .pane.a { background: linear-gradient(150deg, #6b5546, #46362c); }
+  .pane.b { background: linear-gradient(150deg, #5d4940, #3c2f28); }
+  .pane::before { content: ""; height: 9px; flex: none; background: #3d352e; border-bottom: 1px solid rgba(212, 161, 94, .18); }
+  article.tile:hover .pane.a, article.tile:focus-within .pane.a { filter: brightness(1.13); }
+  article.tile:hover .pane.b, article.tile:focus-within .pane.b { filter: brightness(1.11); }
+
+  .num-chip {
+    position: absolute; top: -9px; left: -9px; z-index: 4;
+    width: 27px; height: 27px; display: grid; place-items: center;
+    border-radius: 50%; background: #392f28; border: 1.5px solid var(--brass);
+    color: #f2efeb; font-size: 13px; font-weight: 700;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4); pointer-events: none;
+  }
+  .order-ctl { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; align-items: center; gap: 5px; }
+  .order-label {
+    font-size: 11.5px; font-weight: 600; letter-spacing: -.01em; color: #e8ddcb;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+    opacity: 0; transform: translateX(3px); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+  }
+  article.tile:hover .order-label, article.tile:focus-within .order-label { opacity: 1; transform: none; }
+  select.pill {
+    width: 58px; height: 25px; padding: 0 1px 0 8px;
+    font-size: 11.5px; font-weight: 600; color: rgba(245, 241, 236, .85);
+    background: rgba(24, 19, 16, .55); border: 1px solid rgba(212, 161, 94, .5);
+    border-radius: 999px; cursor: pointer; opacity: .6;
+    transition: opacity .2s ease, border-color .2s ease, background .2s ease, color .2s ease;
+  }
+  select.pill:hover { opacity: 1; border-color: var(--brass); }
+  article.tile:hover select.pill, article.tile:focus-within select.pill { opacity: 1; color: #f5f1ec; background: rgba(24, 19, 16, .88); border-color: var(--brass); }
+
+  .hint {
+    position: absolute; left: 50%; top: 50%; z-index: 2;
+    display: flex; align-items: center; gap: 5px;
+    transform: translate(-50%, -50%) scale(.96);
+    font-size: 12px; font-weight: 600; color: var(--brass);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+    opacity: 0; transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+  }
+  article.tile:hover .hint, article.tile:focus-within .hint { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  .bottomscrim {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
+    padding: 26px 10px 9px;
+    background: linear-gradient(transparent, rgba(20, 16, 13, .85));
+    border-radius: 0 0 8px 8px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    opacity: 0; transform: translateY(4px); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+  }
+  article.tile:hover .bottomscrim, article.tile:focus-within .bottomscrim { opacity: 1; transform: none; }
+  .bottomscrim .name { font-size: 12.5px; font-weight: 600; color: #f5f1ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottomscrim .res { font-size: 11px; color: #d8cbb8; white-space: nowrap; }
+  /* Narrow tier: caption stacks (name over resolution) instead of squeezing.
+     The name keeps its natural width and may paint past the frame's right
+     edge; JS reserves that measured extent as right margin (minimum layout
+     area) so it can never reach the neighbouring monitor. */
+  article.tile.narrow .bottomscrim { flex-direction: column; align-items: flex-start; gap: 1px; padding-bottom: 7px; }
+  article.tile.narrow .bottomscrim .name { font-size: 12px; }
+
+  .off .panes { filter: grayscale(.85); opacity: .5; }
+  .off .hint { display: none; }
+  .off .num-chip { color: #9c8d7a; border-color: #6d5b4c; }
+  .off .bottomscrim .name { color: #b8ab9c; }
+  .off select.pill { color: #b8ab9c; }
+
+  .big-id {
+    display: none; position: absolute; inset: 0; z-index: 6; place-items: center;
+    font-size: 64px; font-weight: 600; background: #211d19; border-radius: 8px; pointer-events: none;
+  }
+  .show .big-id { display: grid; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .hint { transform: translate(-50%, -50%); }
+    article.tile:hover .hint, article.tile:focus-within .hint { transform: translate(-50%, -50%); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Monitor configurations — tile adaptation review</h1>
+  <p class="sub">
+    The selected design ([selected-design/windows-overview.html](selected-design/windows-overview.html))
+    was drawn for two 16:9 monitors. This page stress-tests it against seven physical arrangements,
+    including a mixed-aspect 2 × 2 grid and a capped oversize panel.
+    Every window below is live: hover the tiles (chrome wakes), change anchor orders, hit Identify.
+    Simulated displays only.
+  </p>
+  <ul class="rules">
+    <li><b>Aspect-normalized tiles:</b> landscape height fixed at 123px, width = 123 × aspect
+      (16:9 → 219×123 · 21:9 → 294×123). Portrait rotates the canonical tile (9:16 → 123×219).
+      A 1080p and a 4K landscape get the same tile — relative placement is preserved, absolute
+      pixel size is not (controls stay consistent-sized).</li>
+    <li><b>Chrome tiers by tile width:</b> ≥180px = full (“Order” word + pill, right of split);
+      116–179px = pill-only with the bottom caption stacked name-over-resolution;
+      the 27px number chip and Edit hint are fixed overlays at every size.</li>
+    <li><b>Physical placement:</b> tiles keep real relative sizes and adjacency (portrait stands
+      taller beside landscape; ultrawide is wider at equal height; 2×2 stays a grid).
+      Numbering follows physical reading order; anchor order stays independent (dropdowns).</li>
+    <li><b>Window growth:</b> shell widens/tallens to fit the diagram (584 default → 659 for
+      wide+landscape; taller for 2×2), scrolling beyond defined maximums later — tiles never shrink.</li>
+    <li><b>Designed caps (Jeff approved):</b> tile width clamped (landscape 150–320px at the 123px
+      height; portrait symmetric). Beyond a cap the <i>glass</i> letterboxes inside the frame at true
+      aspect while frame and chrome stay put — e.g. 32:9 keeps a 320×123 tile with a 320×90 glass.</li>
+  </ul>
+
+  <div id="configs"></div>
+
+  <h2>Decisions recorded</h2>
+  <ul class="openq">
+    <li><b>Settled:</b> portrait split stays vertical — Halves (Left/Right) is the default preset
+      even on portrait monitors (preset illustrations are the next design step). Oversize-aspect
+      capping is approved. Aspect ratio only — actual monitor size is unknown, so no relative-size
+      scaling.</li>
+    <li><b>Alignment — centre-aligned:</b> in mixed-height rows tiles line up by their centres
+      (the mock's current behaviour, confirmed by Jeff) — without true physical sizes, the diagram
+      shouldn't pretend to know desk-line positions.</li>
+    <li><b>Adaptation model — continuous with designed caps (confirmed):</b> tile size derives
+      continuously from aspect ratio, clamped (landscape width 150–320px at 123px height, portrait
+      symmetric), glass letterboxed at true aspect when clamped. No preset-ratio snapping in the
+      overview; discrete preset illustrations belong to the editor step.</li>
+  </ul>
+</main>
+
+<script>
+  // Monitor data as the engine projection would supply it: real pixel size per surface.
+  // tileW/tileH are derived: landscape height 123 (w = 123 × aspect), portrait rotated canonical.
+  const CONFIGS = [
+    {
+      title: "1 · Single landscape", shellW: 584,
+      sizes: "1 tile · <b>219 × 123</b> · window holds the default two-up width, tile centred",
+      note: "<b>Decision shown:</b> nothing shrinks or stretches for one monitor — the canonical tile simply sits centred in the default-sized window. First-run adaptive default (spec 5.7a) needs no special layout.",
+      monitors: [
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+      ],
+    },
+    {
+      title: "2 · Dual landscape", shellW: 584,
+      sizes: "2 tiles · <b>219 × 123</b> each · diagram 452px fills the main column exactly",
+      note: "<b>Decision shown:</b> the reference configuration the design was drawn for. Note the “Order” word + pill fit wholly right of each tile's centre split.",
+      monitors: [
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+        { name: "ASUS ProArt PA279CV", res: "3840 × 2160", w: 219, h: 123, split: "v" },
+      ],
+    },
+    {
+      title: "3 · Landscape + portrait", shellW: 584,
+      sizes: "landscape <b>219 × 123</b> + portrait <b>123 × 219</b> (9:16 rotated) · narrow tier on portrait",
+      note: "<b>Decision shown:</b> portrait tile is the canonical tile rotated — same “size class”, honest tall shape, centre-aligned beside the landscape. Portrait drops to the narrow chrome tier: pill-only (no “Order” word — it would cross the split), caption stacks name over resolution. Its full name may paint past the frame's right edge on hover — that measured extent is reserved in the layout area, so it never reaches the next monitor. Split stays <b>vertical</b>: Halves (Left/Right) is the default preset even on portrait (preset illustrations are a later step). Chip and Edit hint unchanged.",
+      monitors: [
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+        { name: "ASUS ProArt PA279CV", res: "1440 × 2560", w: 123, h: 219, split: "v", narrow: true },
+      ],
+    },
+    {
+      title: "4 · Wide screen + landscape", shellW: 659,
+      sizes: "ultrawide <b>294 × 123</b> (21:9 at matched height) + landscape <b>219 × 123</b> · window 584 → 659",
+      note: "<b>Decision shown:</b> height-matched like the real pair (both 1440p): the ultrawide grows wider at the same height instead of shrinking the landscape to fit the old window — the shell widens to 659. Full chrome tier on both; the ultrawide's “Order” cluster sits far right of its split with room to spare.",
+      monitors: [
+        { name: "Samsung Odyssey G7", res: "3440 × 1440", w: 294, h: 123, split: "v" },
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+      ],
+    },
+    {
+      title: "5 · Four monitors, 2 × 2", shellW: 584, grid: true,
+      sizes: "4 tiles · <b>219 × 123</b> each · diagram 452 × 260 · window grows taller",
+      note: "<b>Decision shown:</b> four canonical tiles in a physical 2×2 grid; numbering follows reading order (1 TL, 2 TR, 3 BL, 4 BR) while anchor ranks run to 4th. The window grows vertically to fit — beyond the defined maximum it would scroll rather than shrink tiles.",
+      monitors: [
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+        { name: "ASUS ProArt PA279CV", res: "3840 × 2160", w: 219, h: 123, split: "v" },
+        { name: "LG 27GL850", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+        { name: "HP E24u G4", res: "1920 × 1080", w: 219, h: 123, split: "v" },
+      ],
+    },
+    {
+      title: "6 · Four monitors, 2 × 2 — mixed aspects", shellW: 637, grid: true,
+      sizes: "21:9 <b>294 × 123</b> · portrait <b>123 × 219</b> · 16:9 <b>219 × 123</b> · 16:10 <b>197 × 123</b> · diagram <b>505 × 356</b> · window 584 → <b>637</b>",
+      note: "<b>Decision shown:</b> every cell keeps its monitor's true aspect (continuous sizing, no caps triggered — widest 294 &lt; 320 cap) and each tile is <b>centred in its grid cell</b>; columns size to their widest tile (294 + 197 + gap = 505px), so the <b>window widens to 637</b> to fit rather than squeezing tiles into the default 452px column. Rows size to their tallest tile (the portrait makes row 1 219px). Mixed chrome tiers in one diagram: full tier on the three landscape-class tiles, pill-only narrow tier on the portrait. Numbering is physical reading order; anchor ranks still run 1st–4th independently.",
+      monitors: [
+        { name: "Samsung Odyssey G7", res: "3440 × 1440", w: 294, h: 123, split: "v" },
+        { name: "ASUS ProArt PA279CV", res: "1440 × 2560", w: 123, h: 219, split: "v", narrow: true },
+        { name: "Dell U2723QE", res: "2560 × 1440", w: 219, h: 123, split: "v" },
+        { name: "HP E24u G4", res: "1920 × 1200", w: 197, h: 123, split: "v" },
+      ],
+    },
+    {
+      title: "7 · Oversize aspect, capped — 32:9 super-ultrawide", shellW: 584,
+      sizes: "frame <b>320 × 123</b> (width cap) · glass <b>320 × 90</b> letterboxed at true 32:9",
+      note: "<b>Decision shown:</b> the two boundaries made visible — the <b>frame</b> stops at the 320px cap so row alignment and chrome anchors (chip TL, order pill TR, caption along frame bottom) stay put, while the <b>glass</b> keeps the monitor's true 32:9 aspect letterboxed inside it. Split line sits at the glass centre; hover caption paints over the lower letterbox bar.",
+      monitors: [
+        { name: "Samsung Odyssey G9", res: "5120 × 1440", w: 320, h: 123, glassW: 320, glassH: 90, split: "v" },
+      ],
+    },
+  ];
+
+  const pencil = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M11.2 2.8l2 2L5.5 12.5H3.5v-2zM10.2 3.8l2 2"/></svg>';
+  const suffix = n => n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th";
+
+  function tileHTML(m, i) {
+    const tier = m.narrow ? " narrow" : "";
+    const label = m.narrow ? "" : '<span class="order-label" aria-hidden="true">Order</span>';
+    // Capped tiles: glass is a smaller aspect-true rect centred in the frame.
+    const glassStyle = m.glassW
+      ? ` style="left:${(m.w - m.glassW) / 2}px;top:${(m.h - m.glassH) / 2}px;width:${m.glassW}px;height:${m.glassH}px;right:auto;bottom:auto"`
+      : "";
+    return `
+      <article class="tile${tier}" style="width:${m.w}px;height:${m.h}px">
+        <span class="screen">
+          <button class="glass"${glassStyle} aria-label="Edit ${m.name}">
+            <span class="panes${m.split === "h" ? " h" : ""}"><span class="pane a"></span><span class="pane b"></span></span>
+          </button>
+        </span>
+        <span class="hint" aria-hidden="true">${pencil} Edit</span>
+        <span class="bottomscrim"><span class="name">${m.name}</span><span class="res">${m.res}</span></span>
+        <span class="num-chip" aria-hidden="true">${i + 1}</span>
+        <span class="order-ctl">${label}<select class="pill" aria-label="${m.name} anchor order"></select></span>
+        <span class="big-id" aria-hidden="true">${i + 1}</span>
+      </article>`;
+  }
+
+  const host = document.querySelector("#configs");
+  CONFIGS.forEach((cfg, ci) => {
+    const wrap = document.createElement("div");
+    wrap.className = "config";
+    wrap.innerHTML = `
+      <h2><span class="tag">${cfg.title.split(" · ")[0]}</span> · ${cfg.title.split(" · ").slice(1).join(" · ")}</h2>
+      <p class="sizes">${cfg.sizes}</p>
+      <div class="shell" style="width:${cfg.shellW}px">
+        <nav><div>Clients</div><div class="active">Windows</div><div>Settings</div></nav>
+        <div class="main">
+          <header>Click a screen to edit its layout.<button class="idbtn">Identify monitors</button></header>
+          <section class="diagram${cfg.grid ? " grid2" : ""}">
+            ${cfg.monitors.map(tileHTML).join("")}
+          </section>
+          <output></output>
+        </div>
+      </div>
+      <p class="note">${cfg.note}</p>`;
+    host.appendChild(wrap);
+
+    // Per-window behaviour: immediate unique anchor ranks, Off state, Identify.
+    const cards = [...wrap.querySelectorAll("article.tile")];
+    // Reserve each narrow tile's measured label overflow as right margin, so a
+    // hover caption painting past the frame can never overlap the next monitor.
+    cards.forEach((card, index) => {
+      if (!cfg.monitors[index].narrow) return;
+      const nameEl = card.querySelector(".bottomscrim .name");
+      const reserve = Math.max(0, Math.ceil(nameEl.scrollWidth - (cfg.monitors[index].w - 20)));
+      if (reserve) card.style.marginRight = reserve + "px";
+    });
+    const msg = wrap.querySelector("output");
+    let order = cfg.monitors.map((_, i) => i);
+    let timer;
+    function refresh() {
+      cards.forEach((card, index) => {
+        const select = card.querySelector("select");
+        const max = order.length < cfg.monitors.length ? order.length + 1 : order.length;
+        const choices = ["Off", ...Array.from({ length: max }, (_, k) => suffix(k + 1))];
+        select.replaceChildren(...choices.map((label, rank) => new Option(label, rank)));
+        select.value = order.indexOf(index) + 1;
+        card.classList.toggle("off", !order.includes(index));
+      });
+    }
+    cards.forEach((card, index) => {
+      card.querySelector(".glass").onclick = () => {
+        msg.textContent = "Monitor " + (index + 1) + " selected · Editor preview coming next";
+      };
+      card.querySelector("select").onchange = event => {
+        const rank = Number(event.target.value);
+        order = order.filter(id => id !== index);
+        if (rank) order.splice(rank - 1, 0, index);
+        refresh();
+        msg.textContent = order.length ? "" : "No monitors enabled.";
+      };
+    });
+    refresh();
+    wrap.querySelector(".idbtn").onclick = () => {
+      clearTimeout(timer);
+      const diagram = wrap.querySelector(".diagram");
+      diagram.classList.add("show");
+      timer = setTimeout(() => diagram.classList.remove("show"), 3000);
+    };
+  });
+</script>
+</body>
+</html>

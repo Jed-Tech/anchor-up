@@ -25,8 +25,7 @@ internal static class ClientsComposition
         var backend = new WindowsWindowBackend();
         var bindings = new WindowsMonitorBindingResolver();
         var engine = new ArrangementEngine(displays, backend, bindings.ResolveSaved);
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "AnchorUp", "PrivateWindows");
+        var root = JsonSettingsStore.DefaultRoot;
         var model = new WorkflowViewModel(AppSettingsV2.Default, recipe, snapshot, [new("Left and right", layout)], displays, bindings,
             null, _ => [], engine, new JsonSettingsStore(), root,
             new WorkflowShellAdapter(new DisabledShell()));

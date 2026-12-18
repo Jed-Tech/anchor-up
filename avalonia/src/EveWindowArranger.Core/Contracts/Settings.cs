@@ -7,8 +7,13 @@ namespace EveWindowArranger.Core.Contracts;
 public enum ShortcutModifiers { None = 0, Control = 1, Alt = 2, Shift = 4 }
 public enum TrayAction { OpenPanel, ArrangeAll, ArrangeNew }
 
-public enum SettingsStatus { Valid, Absent, RepairRequired, Invalid, UnsupportedSchema, Unavailable }
-public sealed record SettingsResult(SettingsStatus Status, AppSettingsV2? Settings, ImmutableArray<string> Issues);
+public enum SettingsStatus { Valid, Absent, RepairRequired, Invalid, UnsupportedSchema, Unavailable, CollectionConflict }
+public sealed record SettingsResult(SettingsStatus Status, AppSettingsV2? Settings, ImmutableArray<string> Issues)
+{
+    // Only a failed load can offer a destructive reset, tied to the bytes the user reviewed.
+    internal string? ResetFingerprint { get; init; }
+    public bool CanConfirmReset => ResetFingerprint is not null;
+}
 
 public enum MonitorPreset
 {
@@ -61,6 +66,9 @@ public sealed record AppPreferences(ShortcutChord? ArrangeAll, ShortcutChord? Ar
 public sealed record AppSettingsV2(ImmutableArray<MonitorSettings>? Monitors, AppPreferences Preferences)
 {
     public static AppSettingsV2 Default { get; } = new(null, AppPreferences.Default);
+
+    public AppSettingsV2 ResetMonitorLayouts() => this with { Monitors = null };
+    public AppSettingsV2 ResetApplicationSettings() => this with { Preferences = AppPreferences.Default };
 }
 
 public interface ISettingsStore

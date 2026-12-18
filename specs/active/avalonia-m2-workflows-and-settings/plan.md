@@ -11,18 +11,24 @@ tests can deterministically exercise every fault and rollback path.
 ## Tasks
 
 ### 1. Visual review & layout baseline (with Jeff)
-- [ ] Design and render Windows overview, monitor editor, and Settings views alongside
+- [x] Design and render Windows overview, monitor editor, and Settings views alongside
   the merged Clients view. Review with Jeff across 1, 2, and 4 monitors, mixed
   portrait/landscape, 32-outline density, and small work areas; record the chosen
   logical baseline dimensions and automatic sizing limits in `spec.md` (`5.1q`).
+  All four views selected (see `ember-designer/selected-design/`); automatic
+  sizing limits + small-work-area behaviour approved by Jeff 2026-12-18 as
+  §5.1q (`sizing-limits.html`, README decision 19) — task closed.
 
 ### 2. Schema-2 storage, recovery & resets (`Core`)
-- [ ] Implement production `SettingsStore` at `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`
+- [x] Extend `JsonSettingsStore` for production at `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`
   with backup rotation, atomic replacement, read-error protection, isolated invalid-entry
   repair (`Q56`), unsupported-version rejection (`Q57`), and independent monitor vs.
   application resets.
-- [ ] Add `Core.Tests` coverage for round trips, corruption, partial repair, version
+- [x] Add `Core.Tests` coverage for round trips, corruption, partial repair, version
   rejection, preservation failure, and absent vs. explicit empty monitor lists.
+  Verified 2026-12-18 with Contracts (211 passed) and Headless (47 passed),
+  both with zero failures or skips. Original files preserved during repair or
+  confirmed reset go under `preserved/`, separate from the rotating backup.
 
 ### 3. Windows overview, unavailable review & Identify overlays (`Desktop` + `Windows`)
 - [ ] Build the physical monitor diagram, immediate Arrangement order transactions
@@ -35,12 +41,17 @@ tests can deterministically exercise every fault and rollback path.
 - [ ] Build the monitor editor view (Clients/Settings nav disabled while open),
   illustrated preset dropdown, synchronized physical-pixel sliders/numeric fields,
   `Reset size`, tiled count stepper, unnumbered outline preview + fill-order text,
-  and disconnect handling (`5.1p` / `Q47`: block Save on disconnect, ignore reused
-  ordinal, re-enable only on exact return).
+  and disconnect handling (`5.1p` / `Q47`). Verify disconnect preserves the draft,
+  freezes the preview, and locks editing and both save actions while Cancel and
+  Discard remain available. Verify a reused ordinal leaves controls locked and
+  a unique exact return restores editing without auto-saving.
 - [ ] Publish placement changes to the engine only after durable commit so `4.8g`
   reset scopes trigger accurately.
 
 ### 5. Clients workflow, Windows shell, hotkeys & diagnostics (`Desktop` + `Windows`)
+- [ ] Wire Settings and About into the rail. Surface recovery notices at startup,
+  use the pending load result for confirmed recovery resets, and prompt separately
+  for monitor and application resets. Apply changes only after successful commit.
 - [ ] Wire Clients Arrange All/New/Cancel to Milestone 1's engine with clear status
   for no-enabled vs. missing, busy, manual release, partial failure, and per-client
   observations.

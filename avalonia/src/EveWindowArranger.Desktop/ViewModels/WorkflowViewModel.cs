@@ -300,7 +300,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 if (unchanged)
                     Draft = settings;
             }
-            SettingsFeedback = DescribeSettings(result, unchanged ?
+            SettingsFeedback = DescribeSettings(result with { Issues = current.Issues.AddRange(result.Issues) }, unchanged ?
                 "Settings saved." : "Earlier draft saved. The current draft has newer edits.");
         }
         finally
@@ -685,7 +685,9 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         $"{result.Evidence}: {result.Reason ?? result.Value ?? result.Status.ToString()}";
 
     private static string DescribeSettings(SettingsResult result, string success) =>
-        result.Status == SettingsStatus.Valid ? success : $"{result.Status}. {string.Join(" ", result.Issues)}";
+        result.Status == SettingsStatus.Valid
+            ? string.Join(" ", result.Issues.Append(success))
+            : $"{result.Status}. {string.Join(" ", result.Issues)}";
 
     private void OnUi(Action action)
     {
