@@ -1,7 +1,6 @@
 # Technical brief: Eve Window Arranger
 
-Engineering handoff, updated 2026-10-28; README-relocated developer-workflow
-notes appended 2026-12-18. This is a functional prototype
+Engineering handoff, updated 2026-10-28. This is a functional prototype
 with live placement validation and explicit remaining checks, not a release sign-off.
 
 ## Product contract
@@ -257,7 +256,10 @@ Build `EveWindowArranger.ahk`, never the legacy launcher. The entry point contai
 icon/name/description/version directives; its runtime icon-loading branch is
 skipped when A_IsCompiled, so the EXE needs no adjacent assets or source files.
 Version 0.2.0.1 uses AutoHotkey v2.0.30 x64 and portable Ahk2Exe 1.1.37.02a2.
-The official compiler ZIP and EXE match their published SHA-256 values.
+The official compiler ZIP and EXE match their published SHA-256 values. Leave
+Ahk2Exe's custom icon field empty (the `SetMainIcon` directive already embeds
+`assets\eve-window-arranger.ico`), and close a running compiled app before
+rebuilding its EXE.
 
 `tools/Build.ps1` supports optional checksum-verified compiler bootstrap and
 explicit base/output paths. It validates a v2 x64 PE base, compiles without
@@ -337,67 +339,22 @@ are released with the panel. This cosmetic correction used the targeted UI smoke
 check, Settings preview, expanded-list capture, 50 design assertions, and the 29
 compiled smoke assertions; the full source suite was not rerun.
 
-## Developer workflow reference (relocated from README, 2026-12-18)
+## Checkout commands
 
-The README is now the user-facing guide. The operational and contributor
-details below were relocated from the README so no technical information is lost;
-behavioral contracts above remain authoritative where they overlap.
-
-- **Portable checkout runtime.** This checkout carries the official portable
-  AutoHotkey v2.0.30 x64 interpreter under `.tools/AutoHotkey`. Source scripts
-  can be run without a system install, e.g.
-  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' '.\EveWindowArranger.ahk'`.
-  No installation or startup registration is performed by the runtime.
-- **Compiled-build practicalities.** Close a running compiled app before
-  rebuilding its EXE. Leave Ahk2Exe's custom icon field empty, or select
-  `assets\eve-window-arranger.ico` — the `SetMainIcon` directive already
-  embeds it. Recipients need no AutoHotkey installation; each Windows user
-  gets their own Local AppData settings and configures monitors on first run.
-  Compilation is uncompressed; this is a local test build, and application
-  licensing/public-distribution preparation is separate work.
-- **Test runner.** `tests/RunTests.ps1` defaults to the portable interpreter
-  in `.tools` and runs all five source suites (`Main`, `CrossProcess`,
-  `AppTimer`, `Settings`, `PanelDesign`; `-Suite All` too) sequentially.
-  Select only relevant suites for routine edits, e.g.
-  `.\tests\RunTests.ps1 -Suite Settings` or `-Suite Main,CrossProcess`.
-  An explicit interpreter can be supplied with `-AutoHotkeyPath`. The runner
-  explicitly reports skipped foreground-dependent assertions when the desktop
-  prerequisite is absent.
-- **UI smoke check.** For routine navigation/UI-text/displayed-settings edits,
-  run `.\tools\CheckUi.ps1` first. It needs Microsoft WinApp CLI (`winapp ui`)
-  and desktop access, opens the real UI with isolated settings and no matching
-  EVE clients, checks Clients/Windows/Settings through accessibility data,
-  then closes. It verifies app and engine Arrange-call counters, pending jobs,
-  and the arrangement timer so navigation never starts arrangement. Output is
-  a short PASS summary with elapsed time; failures exit nonzero. The check is
-  bounded to 15 seconds (`-TimeoutSeconds` overrides; `-WinAppPath` and
-  `-AutoHotkeyPath` override tool locations).
-- **Page previews.** For appearance changes, `.\tools\Preview.ps1 -Page Clients`
-  (also `Windows` or `Settings`) opens an isolated preview with temporary
-  settings, saves `.tools/preview/clients.png` (or the selected page), prints
-  its absolute path, and closes. It uses the portable runtime by default
-  (`-AutoHotkeyPath` overrides), times out after 10 seconds
-  (`-TimeoutSeconds` overrides), and a failed capture errors without returning
-  an older image. These are native renders, not live-desktop or mixed-DPI
-  hardware verification; full scaling checks remain in
-  `PanelDesignTests.ahk --capture`. This replaces the ad hoc preview helpers
-  formerly in `.tools`.
-- **Interactive and compiled invocations.** For controlled stack/focus testing
-  on the normal desktop, run
-  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' '.\tests\CrossProcessTests.ahk' --interactive`
-  and click **Run test** in its controller. After building, run the compiled
-  smoke test on the normal desktop, avoiding input until it finishes:
-  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' /ErrorStdOut '.\tests\CompiledTests.ahk'`.
-  It copies only the EXE to a temporary folder, redirects Local AppData for its
-  child processes, and configures detection exclusively for its own six
-  synthetic clients; it does not move EVE clients or alter real settings.
-  (Native menu-command tests do not replace a physical Explorer tray-click
-  check of the compiled app.)
-- **Read-only live inspection.** From this checkout:
+- Source suites: `.\tests\RunTests.ps1 [-Suite <names>] [-AutoHotkeyPath <exe>]`
+  — suites are `Main`, `CrossProcess`, `AppTimer`, `Settings`, `PanelDesign`
+  (`All` = every suite), run sequentially, defaulting to the portable
+  interpreter in `.tools`.
+- UI smoke check: `.\tools\CheckUi.ps1` (Microsoft WinApp CLI and desktop
+  access required; 15-second bound via `-TimeoutSeconds`; `-WinAppPath` and
+  `-AutoHotkeyPath` override tool locations). Asserts that navigation leaves
+  the Arrange-call counters, pending jobs, and arrangement timer untouched.
+- Page preview: `.\tools\Preview.ps1 -Page Clients|Windows|Settings` writes
+  `.tools/preview/<page>.png` and prints its path (10-second bound via
+  `-TimeoutSeconds`; `-AutoHotkeyPath` overrides the interpreter).
+- Interactive stack/focus run:
+  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' '.\tests\CrossProcessTests.ahk' --interactive`,
+  then click **Run test** in its controller.
+- Read-only live inspection:
   `& '.\.tools\AutoHotkey\AutoHotkey64.exe' /ErrorStdOut '.\tools\InspectEve.ahk' --game-only | Out-File '.\diagnostics.txt' -Encoding utf8`.
-  This creates a local report without arranging windows; it can contain EVE
-  character names and machine-specific paths, so review before sharing.
-- **Layering guidance.** New behavior belongs in the policy layer
-  (`lib/Distributor.ahk`), with Windows API details kept in the native layer
-  (`lib/Windows.ahk`); automatic placement can later call the same arrangement
-  engine without duplicating geometry logic.
+  Reports can contain EVE character names and machine-specific paths.
