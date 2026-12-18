@@ -40,11 +40,28 @@ public sealed class DisplayLabelsTests
         {
             Assert.True(IsWindowVisible(handle));
             Assert.Equal(required, GetWindowLongW(handle, -20) & required);
+            var bitmap = SendMessageW(handle, 0x173, 0, 0); // STM_GETIMAGE
+            Assert.NotEqual(0, bitmap);
+            var dc = CreateCompatibleDC(0);
+            Assert.NotEqual(0, dc);
+            try
+            {
+                Assert.NotEqual(0, SelectObject(dc, bitmap));
+                Assert.Equal(0x191D21u, GetPixel(dc, 2, 2)); // #211d19 in COLORREF order
+                Assert.Contains(Enumerable.Range(25, 130).SelectMany(y =>
+                    Enumerable.Range(40, 100).Select(x => GetPixel(dc, x, y))), color => color == 0x5EA1D4u);
+            }
+            finally { DeleteDC(dc); }
         }
         lease!.Dispose();
         Assert.All(handles, handle => Assert.False(IsWindow(handle)));
     }
 
+    [DllImport("user32.dll")] private static extern nint SendMessageW(nint window, uint message, nint w, nint l);
+    [DllImport("gdi32.dll")] private static extern nint CreateCompatibleDC(nint dc);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(nint dc);
+    [DllImport("gdi32.dll")] private static extern nint SelectObject(nint dc, nint bitmap);
+    [DllImport("gdi32.dll")] private static extern uint GetPixel(nint dc, int x, int y);
     [DllImport("user32.dll")] private static extern int GetWindowLongW(nint window, int index);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint window);

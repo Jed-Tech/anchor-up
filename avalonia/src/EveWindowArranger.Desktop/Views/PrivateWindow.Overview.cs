@@ -118,7 +118,8 @@ public sealed partial class PrivateWindow
         if (status.Length == 0 && overview is not null)
         {
             if (tiles.IsEmpty) status = "No connected monitors.";
-            else if (overview.EnabledCount == 0) status = "No connected monitors enabled.";
+            else if (overview.EnabledCount == 0) status = overview.Missing.Any(m => m.Enabled)
+                ? "No enabled monitor is connected." : "No monitors enabled.";
         }
         OverviewStatus.Text = status;
         ToolTip.SetTip(OverviewStatus, status.Length == 0 ? null : status);
@@ -134,6 +135,12 @@ public sealed partial class PrivateWindow
     private void ShowUnavailable()
     {
         var overview = _model.Overview;
+        UnavailableSection.IsVisible = overview?.Missing.Length > 0;
+        if (!UnavailableSection.IsVisible && UnavailableToggle.IsChecked == true)
+        {
+            UnavailableToggle.IsChecked = false;
+            return;
+        }
         var expanded = UnavailableToggle.IsChecked == true;
         if (expanded && overview is not null && overview.ReviewDate != Today && _model.CanEditOverview)
         {

@@ -118,6 +118,8 @@ public sealed class SettingsWorkflowTests
         f.Click(w.RecordAll);
         f.Key(PhysicalKey.A);
         Assert.Contains("Needs", w.NoteAll.Text);
+        Assert.Contains("invalid", w.NoteAll.Classes);
+        Assert.Contains("recording", w.RecordAll.Classes);
         Assert.Equal(433, w.Height);
         await w.HandleShortcutAsync(Defaults.ArrangeNew!);
         Assert.Contains("Already", w.NoteAll.Text);
@@ -157,6 +159,7 @@ public sealed class SettingsWorkflowTests
         Assert.Equal(TrayAction.OpenPanel, f.Model.DefaultTrayAction);
         f.Click(w.AppReset);
         Assert.True(w.Dismiss.IsFocused);
+        Assert.Contains(":focus-visible", w.Dismiss.Classes);
         f.Key(PhysicalKey.Escape);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Assert.True(f.System.Startup);
@@ -377,6 +380,9 @@ public sealed class SettingsWorkflowTests
         {
             using var f = new Fixture(new([missing with { Enabled = enabled }], Defaults));
             Assert.Contains(enabled ? "connected" : "No monitors enabled", f.Model.PrivateFeedback);
+            f.Click(f.Window.WindowsTab);
+            Assert.True(f.Window.UnavailableSection.IsVisible);
+            Assert.Equal(enabled ? "No enabled monitor is connected." : "No monitors enabled.", f.Window.OverviewStatus.Text);
             Assert.False(f.Model.ArrangeAllCommand.CanExecute(null));
             f.Shell.Publish(AppShellRequest.ArrangeAll);
             await f.Window.HandleShortcutAsync(Defaults.ArrangeNew!);

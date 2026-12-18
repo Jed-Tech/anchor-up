@@ -32,7 +32,7 @@ public sealed partial class PrivateWindow : Window
         _model = model;
         _counter = counter;
         DataContext = model;
-        foreach (var key in new[] { "ChipBackground", "InputBackground", "BannerBackground", "EditorError", "Surface", "Sidebar", "Nav", "NavActive", "Primary", "PrimaryHover", "Secondary", "ShellText", "ShellSecondaryText", "ShellDisabledText", "ShellAccent", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" })
+        foreach (var key in Resources.Keys.OfType<string>())
             _palette[key] = Resources[key];
         UpdateContrast();
         InitializeSettings();
@@ -71,7 +71,12 @@ public sealed partial class PrivateWindow : Window
         var color = background.Color;
         RequestedThemeVariant = active && 299 * color.R + 587 * color.G + 114 * color.B >= 128000
             ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
-        foreach (var (key, value) in _palette) Resources[key] = value;
+        foreach (var (key, value) in _palette)
+        {
+            // Let Fluent supply the system popup and selection colors in contrast themes.
+            if (active && key.StartsWith("ComboBox", StringComparison.Ordinal)) Resources.Remove(key);
+            else Resources[key] = value;
+        }
         if (changed)
         {
             RenderOverview();

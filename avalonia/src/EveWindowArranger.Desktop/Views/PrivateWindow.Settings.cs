@@ -132,6 +132,7 @@ public sealed partial class PrivateWindow
         clear.Content = chord is null ? "↺" : "×";
         AutomationProperties.SetName(field, $"{action} shortcut, {field.Content}");
         AutomationProperties.SetName(clear, (chord is null ? "Restore default " : "Clear ") + action + " shortcut");
+        note.Classes.Set("invalid", error.Length > 0);
         note.Text = error.Length > 0 ? error : _model.Registrations?.Unavailable(chord) == true
             ? "Unavailable right now — saved shortcut kept." : "";
         AutomationProperties.SetHelpText(field, note.Text);
@@ -234,7 +235,7 @@ public sealed partial class PrivateWindow
         if (editor is not null) editor.Changed += CheckSave;
         NavigationShell.IsEnabled = EditorHost.IsEnabled = false;
         Modal.IsVisible = true;
-        Dismiss.Focus();
+        Dismiss.Focus(NavigationMethod.Tab);
         var answer = await _answer.Task;
         if (editor is not null) editor.Changed -= CheckSave;
         Modal.IsVisible = false;

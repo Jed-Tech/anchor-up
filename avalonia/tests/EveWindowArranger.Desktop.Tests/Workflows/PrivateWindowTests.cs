@@ -76,6 +76,40 @@ public class PrivateWindowTests
     }
 
     [AvaloniaFact]
+    public void KeyboardFocusUsesWarmComboHighlightAndInsetGlassRing()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        void CheckCombo(ComboBox combo)
+        {
+            Assert.True(combo.Focus(NavigationMethod.Tab));
+            Dispatcher.UIThread.RunJobs();
+            var fill = combo.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "HighlightBackground");
+            Assert.Equal(Color.Parse("#514137"), Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            var selected = Assert.IsType<ComboBoxItem>(combo.ContainerFromIndex(combo.SelectedIndex));
+            Assert.Contains(selected.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>(),
+                p => p.Background is ISolidColorBrush brush && brush.Color == Color.Parse("#514137"));
+            combo.IsDropDownOpen = false;
+        }
+        Click(window, window.SettingsTab);
+        CheckCombo(window.TrayChoice);
+        Click(window, window.WindowsTab);
+        Assert.False(window.UnavailableSection.IsVisible);
+        var card = window.GetVisualDescendants().OfType<MonitorCard>().First();
+        Assert.True(card.Glass.Focus(NavigationMethod.Tab));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(card.GlassFocus.IsVisible);
+        Assert.Equal(new Thickness(3), card.GlassFocus.Margin);
+        Assert.True(card.Chip.ZIndex > card.GlassFocus.ZIndex);
+        Assert.Equal(new Thickness(2), card.GlassFocus.BorderThickness);
+        CheckCombo(card.Order);
+        Assert.False(card.GlassFocus.IsVisible);
+        Assert.Equal(0, f.Engine.Starts);
+    }
+
+    [AvaloniaFact]
     public void NavigationAndCountNeverArrange()
     {
         using var f = new Fixture();
@@ -364,6 +398,16 @@ public class PrivateWindowTests
         var preset = Find<ComboBox>(window, "EditorPreset");
         Assert.Equal(8, preset.ItemCount);
         Assert.False(editor.Stepper.IsVisible);
+        Assert.True(editor.Reset.IsVisible);
+        var resetCenter = editor.Reset.TranslatePoint(new Point(editor.Reset.Bounds.Width / 2, 0), window)!.Value;
+        Assert.Equal(pixels.TranslatePoint(new Point(pixels.Bounds.Width / 2, 0), window)!.Value.X, resetCenter.X);
+        Assert.Equal(8, editor.FooterDivider.TranslatePoint(default, window)!.Value.Y - resetCenter.Y - editor.Reset.Bounds.Height);
+        Assert.Equal(8, editor.Save.TranslatePoint(default, editor.FooterDivider)!.Value.Y - editor.FooterDivider.Bounds.Height);
+        preset.SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(editor.Reset.IsVisible);
+        Assert.Equal(height, window.Height);
+        preset.SelectedIndex = 2;
         Assert.True(editor.HeightAxis.Readout.IsVisible);
         preset.SelectedIndex = 7;
         Dispatcher.UIThread.RunJobs();

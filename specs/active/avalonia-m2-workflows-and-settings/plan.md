@@ -85,6 +85,13 @@ tests can deterministically exercise every fault and rollback path.
   Simulated 100% → 150% → 200% → 100% scaling preserved draft and physical
   outlines. Confirm native UI Automation, monitor transitions and Windows
   contrast themes at the live checkpoint.
+  Follow-up to the VM review of `cde6ce6` on 2026-12-18, applied on top of
+  `d49634e`. Reviewed rendered dropdowns, focus rings, recorder feedback,
+  reset dialogs and editor spacing. Hid the empty Unavailable section and
+  distinguished all-off from disconnected monitors. Checked native Identify
+  colors and window styles on synthetic off-screen displays. Headless passed
+  90 with no skips, Windows passed 141 with the same two opt-in skips, and
+  neither suite had failures. Live VM recheck remains open.
 - [ ] **Real-time Windows verification with Jeff:** Walk through first-run defaults,
   monitor editing & Identify overlays, disconnect/unavailable handling, settings
   recovery/resets, tray/hotkeys/startup/single-instance, and all 6 invocation paths

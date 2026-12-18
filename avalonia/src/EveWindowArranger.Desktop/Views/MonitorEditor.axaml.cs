@@ -114,6 +114,7 @@ public sealed partial class MonitorEditor : UserControl
         Preview.InvalidateVisual();
         WidthAxis.Sync();
         HeightAxis.Sync();
+        Reset.IsVisible = WidthAxis.Entry.IsVisible || HeightAxis.Entry.IsVisible;
         Stepper.IsVisible = _draft.Tiled;
         CountLabel.Text = value.Preset == MonitorPreset.HalvesTiledLeftRight ? "# of clients per column" : "# of clients";
         Count.Text = value.Count.ToString();

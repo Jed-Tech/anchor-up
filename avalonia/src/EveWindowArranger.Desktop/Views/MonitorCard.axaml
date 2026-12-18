@@ -2,10 +2,11 @@
              x:Class="EveWindowArranger.Desktop.Views.MonitorCard" Focusable="False" ClipToBounds="False">
  <Grid.Styles>
   <Style Selector="Button.glass">
+   <Setter Property="FocusAdorner" Value="{x:Null}"/>
    <Setter Property="Template">
     <ControlTemplate>
-     <Border Background="#1C1916" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="8" ClipToBounds="True">
-      <ContentPresenter Content="{TemplateBinding Content}" />
+     <Border x:Name="Bezel" Background="#1C1916" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="8" ClipToBounds="True">
+      <ContentPresenter Content="{TemplateBinding Content}"/>
      </Border>
     </ControlTemplate>
    </Setter>
@@ -34,7 +35,7 @@
   <Style Selector=":is(Window).high-contrast Border.reveal">
    <Setter Property="Background" Value="{DynamicResource Surface}"/>
   </Style>
-  <Style Selector="views|MonitorCard:pointerover Button.glass /template/ Border, views|MonitorCard:focus-within Button.glass /template/ Border">
+  <Style Selector="views|MonitorCard:pointerover Button.glass /template/ Border#Bezel, views|MonitorCard:focus-within Button.glass /template/ Border#Bezel">
    <Setter Property="BoxShadow" Value="0 10 24 0 #73000000"/>
   </Style>
   <Style Selector="ComboBox.order /template/ PathIcon">
@@ -46,19 +47,21 @@
           HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0">
    <Canvas x:Name="Panes" ClipToBounds="True" IsHitTestVisible="False"/>
   </Button>
-  <Border x:Name="Chip" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-9,-9,0,0"
+  <Border x:Name="Chip" ZIndex="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-9,-9,0,0"
           Width="27" Height="27" CornerRadius="14" Background="{DynamicResource ChipBackground}" BorderBrush="{DynamicResource ShellBrightBorder}" BorderThickness="1.5" IsHitTestVisible="False">
    <TextBlock x:Name="Ordinal" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Center"/>
   </Border>
   <TextBlock x:Name="Hint" Classes="reveal" Text="✎ Edit" FontSize="12" FontWeight="SemiBold"
              HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource ShellBrightBorder}"/>
   <Border x:Name="CaptionBackground" Classes="reveal" Margin="2" CornerRadius="0,0,7,7" VerticalAlignment="Bottom" Padding="9,18,9,8" IsHitTestVisible="False">
-
    <Grid x:Name="Caption" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
     <TextBlock x:Name="TitleText" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
     <TextBlock x:Name="ResolutionText" Grid.Column="1" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource ShellSecondaryText}"/>
    </Grid>
   </Border>
+  <!-- Above the caption scrim but under the number chip, inset past the 2px bezel. -->
+  <Border x:Name="GlassFocus" IsVisible="{Binding #Glass.IsFocused}" Margin="3" CornerRadius="5"
+          BorderBrush="{DynamicResource ShellFocus}" BorderThickness="2" IsHitTestVisible="False"/>
   <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
    <TextBlock x:Name="OrderLabel" Classes="reveal" Text="Order" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" IsHitTestVisible="False"/>
    <ComboBox x:Name="Order" Classes="order" Foreground="{DynamicResource ShellText}" Width="58" Height="25" MinHeight="0" MinWidth="0" FontSize="11.5" FontWeight="SemiBold"
