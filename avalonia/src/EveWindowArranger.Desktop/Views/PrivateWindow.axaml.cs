@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using EveWindowArranger.Desktop.ViewModels;
+using EveWindowArranger.Desktop.Platform;
 
 namespace EveWindowArranger.Desktop.Views;
 
@@ -23,6 +24,8 @@ public sealed partial class PrivateWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Dictionary<string, object?> _palette = new();
     private int _page;
+    private bool _countUnavailable;
+    internal event Action<Failure>? Failed;
     public PrivateWindow() => InitializeComponent();
     public PrivateWindow(WorkflowViewModel model, IClientCounter counter) : this()
     {
@@ -32,6 +35,7 @@ public sealed partial class PrivateWindow : Window
         foreach (var key in new[] { "Surface", "Sidebar", "Nav", "NavActive", "Primary", "PrimaryHover", "Secondary", "ShellText", "ShellSecondaryText", "ShellDisabledText", "ShellAccent", "ShellBorder", "ShellBrightBorder", "ShellDivider", "ShellFocus" })
             _palette[key] = Resources[key];
         UpdateContrast();
+        InitializeSettings();
         InitializeOverview();
         _timer.Tick += (_, _) => RefreshCount();
         Opened += (_, _) => { RequestDarkCaption(); RefreshCount(); };
@@ -80,15 +84,29 @@ public sealed partial class PrivateWindow : Window
     [DllImport("user32.dll")] private static extern uint GetSysColor(int index);
     private void RefreshCount()
     {
-        try { var count = _counter.Read(); CountText.Text = $"{count} EVE {(count == 1 ? "client" : "clients")} open."; }
-        catch { CountText.Text = "Client count unavailable."; }
+        try
+        {
+            var count = _counter.Read();
+            CountText.Text = $"{count} EVE {(count == 1 ? "client" : "clients")} open.";
+            _countUnavailable = false;
+        }
+        catch
+        {
+            if (!_countUnavailable) Failed?.Invoke(Failure.ClientCount);
+            _countUnavailable = true;
+            CountText.Text = "Client count unavailable.";
+        }
     }
     private void SelectClients(object? sender, RoutedEventArgs e) => SelectPage(0);
     private void SelectWindows(object? sender, RoutedEventArgs e) => SelectPage(1);
     private void SelectSettings(object? sender, RoutedEventArgs e) => SelectPage(2);
+    private void SelectAbout(object? sender, RoutedEventArgs e) => SelectPage(3);
     private void SelectPage(int page)
     {
+        StopRecording();
         _page = page;
+        AboutTab.IsChecked = AboutPane.IsVisible = page == 3;
+        AboutTab.Classes.Set("selected", page == 3);
         if (page == 1) RenderOverview();
         ClientsPane.IsVisible = page == 0; WindowsPane.IsVisible = page == 1; SettingsPane.IsVisible = page == 2;
         ClientsTab.IsChecked = page == 0; WindowsTab.IsChecked = page == 1; SettingsTab.IsChecked = page == 2;
@@ -98,7 +116,7 @@ public sealed partial class PrivateWindow : Window
     }
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _page != 0) return;
+        if (Modal.IsVisible || e.Handled || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _page != 0) return;
         var focused = FocusManager?.GetFocusedElement();
         if (focused is not null && focused != this && focused is not TextBlock && focused != ClientsPane) return;
         if (_model.ArrangeAllCommand.CanExecute(null)) { _model.ArrangeAllCommand.Execute(null); e.Handled = true; }

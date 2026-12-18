@@ -54,6 +54,7 @@ public sealed partial class PrivateWindow
         };
         Opened += async (_, _) =>
         {
+            Screens.Changed -= OnScreensChanged;
             Screens.Changed += OnScreensChanged;
             _reviewClock.Start();
             SizeForPage();
@@ -225,7 +226,7 @@ public sealed partial class PrivateWindow
             MinWidth = Math.Min(400, maxW);
             MinHeight = Math.Min(166, maxH);
             var w = _page == 1 ? Math.Max(584, _diagramSize.Width + 132) : 584;
-            var h = _page == 1 ? Math.Max(166, _diagramSize.Height + 155) : 166;
+            var h = _page == 1 ? Math.Max(166, _diagramSize.Height + 155) : _page == 2 ? 433 : 166;
             if (_editor is not null)
             {
                 var desired = _editor.AutomaticSize;

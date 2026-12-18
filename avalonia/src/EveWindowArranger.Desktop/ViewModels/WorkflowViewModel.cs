@@ -58,7 +58,29 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private WorkflowPreset? _selectedPreset;
     [ObservableProperty] private string _status = "Ready.";
     [ObservableProperty] private string _privateFeedback = "Ready.";
-    public bool PrivateFeedbackIsError => PrivateFeedback == "Could not arrange clients.";
+    public bool PrivateFeedbackIsError => _blocked is not null || PrivateFeedback.Contains("failed") || PrivateFeedback.StartsWith("Could not");
+    private string? _blocked;
+    private string _observations = "";
+    public string Observations { get => _observations; private set => SetProperty(ref _observations, value); }
+
+    private void Blocked(string? message)
+    {
+        var previous = _blocked;
+        _blocked = message;
+        if (message is not null) PrivateFeedback = message;
+        else if (previous is not null) PrivateFeedback = "Ready.";
+    }
+
+    internal void InvokeArrangement(bool all)
+    {
+        var command = all ? ArrangeAllCommand : ArrangeNewCommand;
+        if (command.CanExecute(null)) command.Execute(null);
+        else
+        {
+            PrivateFeedback = IsBusy ? "Already arranging clients." : _blocked ?? "Review monitor settings in Windows.";
+            Problem?.Invoke(PrivateFeedback);
+        }
+    }
     partial void OnPrivateFeedbackChanged(string value) => OnPropertyChanged(nameof(PrivateFeedbackIsError));
     [ObservableProperty] private string _settingsFeedback = "";
     [ObservableProperty] private string _shellStatus = "";
@@ -74,6 +96,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         _savedPreferences = initial.Preferences;
         Recipe = recipe;
         _snapshot = snapshot;
+        if (snapshot.Displays.IsEmpty) _displayReadIssue = "Display information is unavailable.";
         Presets = [.. presets];
         _displays = displays;
         _bindings = bindings;
@@ -111,6 +134,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     public ImmutableArray<WorkflowPreset> Presets { get; }
     public TrayAction[] TrayActions { get; } = Enum.GetValues<TrayAction>();
     public bool IsBusy => _starting || _engine.ReadState().ActiveBatch is not null;
+    internal event Action? DisplayError;
     public event Action? ShowPanelRequested;
     public event Action? HidePanelRequested;
 
@@ -217,6 +241,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         if (_overviewStarted && result.Status != OperationStatus.Succeeded)
         {
             OverviewMessage = ShellStatus;
+            DisplayError?.Invoke();
             OverviewChanged?.Invoke();
         }
     }
@@ -339,6 +364,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             return;
         var availabilityVersion = _displayAvailabilityVersion;
         _starting = true;
+        Observations = "";
         PrivateFeedback = "Arranging clients…";
         UpdateActions();
         try
@@ -364,13 +390,27 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 TopologyChanged();
             }
             Report(outcome);
-            PrivateFeedback = outcome.Status switch
+            if (_disposed) return;
+            Finished?.Invoke(outcome);
+            var results = outcome.Windows.Select((w, i) =>
+                $"Client {i + 1} · {w.Status} · {w.Attempts} attempt(s)" +
+                (w.Observed is { } frame ? $" · {DescribeBounds(frame)}" : "") +
+                (w.Reason is { } reason ? $" · {reason}" : ""));
+            Observations = string.Join("\n", outcome.Reason is { Length: > 0 } summary ? results.Prepend(summary) : results);
+            PrivateFeedback = _blocked ?? outcome.Status switch
             {
+                BatchStatus.Busy => "Already arranging clients.",
+                _ when outcome.Counts.Failed > 0 && outcome.Counts.Completed > 0 =>
+                    $"{outcome.Counts.Completed} arranged, {outcome.Counts.Failed} failed. See details.",
+                _ when outcome.Counts.Released > 0 && outcome.Counts.Failed == 0 =>
+                    $"{outcome.Counts.Released} released after manual movement. See details.",
                 BatchStatus.Cancelled => "Arrangement cancelled.",
                 BatchStatus.Completed when outcome.Counts.Completed == 0 && outcome.Counts.Failed == 0 && outcome.Counts.Released == 0 && outcome.Counts.Cancelled == 0 => "No clients to arrange.",
                 BatchStatus.Completed when outcome.Counts.Failed == 0 && outcome.Counts.Released == 0 && outcome.Counts.Cancelled == 0 => "Arrangement complete.",
                 _ => "Could not arrange clients."
             };
+            if (outcome.Status is BatchStatus.Failed or BatchStatus.Busy || outcome.Counts.Failed > 0 || outcome.DisplayReadFailed)
+                Problem?.Invoke(PrivateFeedback);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Win32Exception error)
@@ -379,6 +419,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             {
                 Status = $"Arrangement could not continue. {error.Message}";
                 PrivateFeedback = "Could not arrange clients.";
+                Problem?.Invoke(PrivateFeedback);
             }
         }
         finally
@@ -400,7 +441,11 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             return;
         var result = await _engine.CancelAsync(active.BatchId, _lifetime.Token);
         if (result.Status != OperationStatus.Succeeded)
+        {
             Status = $"{result.Evidence}: Cancel {result.Status}. {result.Reason}".TrimEnd();
+            PrivateFeedback = "Could not cancel arrangement.";
+            Problem?.Invoke(PrivateFeedback);
+        }
     }
 
     private void QueueDisplayNotification(Action notification)
@@ -419,6 +464,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             return;
         _displayAvailabilityVersion++;
         _sessionSelections.Clear();
+        DisplayError?.Invoke();
         _displayReadIssue = "Display information is unavailable.";
         Status = _displayReadIssue;
         ClearPreview(_displayReadIssue);
@@ -455,6 +501,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
                 return _displayReadIssue is null;
             _displayAvailabilityVersion++;
             _sessionSelections.Clear();
+            DisplayError?.Invoke();
             _displayReadIssue = $"Display information is unavailable. {error.Message}";
             Status = _displayReadIssue;
             ClearPreview(_displayReadIssue);
@@ -528,7 +575,15 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
             var evidence = saved is { } records
                 ? resolver.ResolveSaved([.. records.Select(m => m.Binding)], Snapshot) : [];
             _request = new MonitorIntent(saved);
-            Preview = LayoutProjection.Resolve(MonitorSelection.Select(Snapshot, saved, evidence));
+            var selection = MonitorSelection.Select(Snapshot, saved, evidence);
+            Preview = LayoutProjection.Resolve(selection);
+            Blocked(selection.Status switch
+            {
+                SelectionStatus.Ready when Preview.Status == LayoutStatus.Ready => null,
+                SelectionStatus.NoEnabled => "No monitors enabled. Configure monitors in Windows.",
+                SelectionStatus.NoneConnected => "No enabled monitor is connected. Review Windows.",
+                _ => "Check monitor assignments in Windows."
+            });
             PreviewSummary = string.Join(Environment.NewLine, Preview.Findings.Select(f => f.Reason)
                 .Concat(Preview.Targets.Select(t => $"{DisplayLabel(t.Display)}  {DescribeBounds(t.Bounds)}")));
             UpdateActions();
@@ -610,6 +665,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private void ClearPreview(string reason)
     {
+        if (_overviewStarted) Blocked(_storageIssue is null ? "Display unavailable. Retry in Windows." : "Settings unavailable. Review Settings.");
         _request = null;
         Preview = null;
         PreviewSummary = reason;
@@ -621,8 +677,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         switch (request)
         {
             case AppShellRequest.OpenPanel: ShowPanelRequested?.Invoke(); break;
-            case AppShellRequest.ArrangeAll: ExecuteIfEnabled(ArrangeAllCommand); break;
-            case AppShellRequest.ArrangeNew: ExecuteIfEnabled(ArrangeNewCommand); break;
+            case AppShellRequest.ArrangeAll: InvokeArrangement(true); break;
+            case AppShellRequest.ArrangeNew: InvokeArrangement(false); break;
             case AppShellRequest.Cancel: ExecuteIfEnabled(CancelCommand); break;
         }
     }
@@ -680,7 +736,7 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
         return $"{bounds.Width:0.##} × {bounds.Height:0.##} {unit} at ({bounds.X:0.##}, {bounds.Y:0.##})";
     }
 
-    private static string DescribeShortcut(ShortcutChord? binding)
+    internal static string DescribeShortcut(ShortcutChord? binding)
     {
         if (binding is null) return "Not set";
         var keys = new List<string>();

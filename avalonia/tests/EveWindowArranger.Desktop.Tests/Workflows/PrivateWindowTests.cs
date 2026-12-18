@@ -83,7 +83,7 @@ public class PrivateWindowTests
         var all = Find<Button>(window, "ArrangeAll");
         var next = Find<Button>(window, "ArrangeNew");
         Assert.True(clients.Focus());
-        foreach (var expected in new Control[] { windows, settings, all, next })
+        foreach (var expected in new Control[] { windows, settings, Find<Button>(window, "AboutTab"), all, next })
         {
             Key(window, PhysicalKey.Tab);
             Assert.Same(expected, window.FocusManager!.GetFocusedElement());
@@ -110,13 +110,14 @@ public class PrivateWindowTests
         Assert.False(windows.IsEffectivelyVisible);
         Click(window, Find<Button>(window, "CancelMonitor"));
         Assert.True(windows.IsEffectivelyVisible);
-        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) == "Diagnostics");
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Control>(), c => AutomationProperties.GetAutomationId(c) == "Diagnostics" && c.IsEffectivelyVisible);
         Click(window, settings);
         Assert.True(settings.IsChecked);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<ComboBox>(), c => AutomationProperties.GetAutomationId(c) == "MonitorOrder1" && c.IsEffectivelyVisible);
         Assert.True(Find<CheckBox>(window, "Diagnostics").IsEffectivelyVisible);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), box => box.TemplatedParent is null);
-        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "Shortcuts" or "Default tray action");
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Default tray action");
+        Assert.Equal(433, window.Height);
         Assert.Equal(0, f.Engine.Starts);
     }
     [AvaloniaFact]

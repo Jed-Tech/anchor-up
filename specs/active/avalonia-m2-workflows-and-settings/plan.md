@@ -57,16 +57,22 @@ tests can deterministically exercise every fault and rollback path.
   use the tested `CanSaveEditor`, `SaveEditorAsync` and `CancelEditor` paths.
 
 ### 5. Clients workflow, Windows shell, hotkeys & diagnostics (`Desktop` + `Windows`)
-- [ ] Wire Settings and About into the rail. Surface recovery notices at startup,
+- [x] Wire Settings and About into the rail. Surface recovery notices at startup,
   use the pending load result for confirmed recovery resets, and prompt separately
   for monitor and application resets. Apply changes only after successful commit.
-- [ ] Wire Clients Arrange All/New/Cancel to Milestone 1's engine with clear status
+- [x] Wire Clients Arrange All/New/Cancel to Milestone 1's engine with clear status
   for no-enabled vs. missing, busy, manual release, partial failure, and per-client
   observations.
-- [ ] Implement Windows adapters behind small platform interfaces: single-instance
+- [x] Implement Windows adapters behind small platform interfaces: single-instance
   activation, tray icon & menu, opt-in Start with Windows (quiet to tray), global
   hotkey registration + Settings live recorder with rollback on failure, dirty-draft
   Exit prompt, problem-only hidden notifications, and rotating privacy-filtered logs.
+
+  Verified 2026-12-18 with Headless (88 passed, 0 failed, 0 skipped).
+  Reviewed rendered Settings and reset/exit dialogs. Tests used isolated
+  storage, a private named pipe and simulated shell registrations, tray,
+  notifications and clients. Task 6 covers real Windows activation, startup,
+  tray, hotkey conflicts, notifications, focus and placement on fixtures.
 
 ### 6. Automated verification & real-time Windows checkpoint with Jeff
 - [ ] Run `Test.ps1 -Suite Contracts`, `Headless`, and `Windows` (serialized). Check

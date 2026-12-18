@@ -47,17 +47,8 @@ public sealed partial class WorkflowViewModel
             UpdatePreview();
             var result = await _store.LoadAsync(_storageRoot, _lifetime.Token);
             if (_disposed) return;
-            if (result.Status is not (SettingsStatus.Absent or SettingsStatus.Valid))
-            {
-                _storageIssue = DescribeSettings(result, "");
-                return;
-            }
-            _storageIssue = null;
-            Draft = result.Settings ?? AppSettingsV2.Default;
-            _savedPreferences = Draft.Preferences;
-            OverviewMessage = string.Join(" ", result.Issues);
-            if (OverviewMessage.Length > 0) SettingsFeedback = OverviewMessage;
-            if (await RefreshDisplayEvidenceAsync()) await RecordTransitionsAsync();
+            Loaded(result);
+            if (_storageIssue is null && await RefreshDisplayEvidenceAsync()) await RecordTransitionsAsync();
         });
     }
 
@@ -142,6 +133,7 @@ public sealed partial class WorkflowViewModel
         if (result.Status != SettingsStatus.Valid)
         {
             OverviewMessage = DescribeSettings(result, "");
+            Notice?.Invoke(OverviewMessage);
             return false;
         }
         _engine.ApplyReset(SessionReset.AfterCommit(before, next));
@@ -175,6 +167,11 @@ public sealed partial class WorkflowViewModel
                 UpdatePreview();
                 Overview = _displayReadIssue is null && _storageIssue is null ? CurrentOverview() : null;
                 OverviewMessage = _displayReadIssue ?? _storageIssue ?? Overview?.Problem ?? OverviewMessage;
+                if (_startupNotice.Length > 0)
+                {
+                    if (_blocked is null) PrivateFeedback = _startupNotice;
+                    _startupNotice = "";
+                }
                 OverviewChanged?.Invoke();
             }
         }
