@@ -256,7 +256,10 @@ Build `EveWindowArranger.ahk`, never the legacy launcher. The entry point contai
 icon/name/description/version directives; its runtime icon-loading branch is
 skipped when A_IsCompiled, so the EXE needs no adjacent assets or source files.
 Version 0.2.0.1 uses AutoHotkey v2.0.30 x64 and portable Ahk2Exe 1.1.37.02a2.
-The official compiler ZIP and EXE match their published SHA-256 values.
+The official compiler ZIP and EXE match their published SHA-256 values. Leave
+Ahk2Exe's custom icon field empty (the `SetMainIcon` directive already embeds
+`assets\eve-window-arranger.ico`), and close a running compiled app before
+rebuilding its EXE.
 
 `tools/Build.ps1` supports optional checksum-verified compiler bootstrap and
 explicit base/output paths. It validates a v2 x64 PE base, compiles without
@@ -335,3 +338,23 @@ Row/field heights follow native font metrics and DPI. Owned brushes and subclass
 are released with the panel. This cosmetic correction used the targeted UI smoke
 check, Settings preview, expanded-list capture, 50 design assertions, and the 29
 compiled smoke assertions; the full source suite was not rerun.
+
+## Checkout commands
+
+- Source suites: `.\tests\RunTests.ps1 [-Suite <names>] [-AutoHotkeyPath <exe>]`
+  — suites are `Main`, `CrossProcess`, `AppTimer`, `Settings`, `PanelDesign`
+  (`All` = every suite), run sequentially, defaulting to the portable
+  interpreter in `.tools`.
+- UI smoke check: `.\tools\CheckUi.ps1` (Microsoft WinApp CLI and desktop
+  access required; 15-second bound via `-TimeoutSeconds`; `-WinAppPath` and
+  `-AutoHotkeyPath` override tool locations). Asserts that navigation leaves
+  the Arrange-call counters, pending jobs, and arrangement timer untouched.
+- Page preview: `.\tools\Preview.ps1 -Page Clients|Windows|Settings` writes
+  `.tools/preview/<page>.png` and prints its path (10-second bound via
+  `-TimeoutSeconds`; `-AutoHotkeyPath` overrides the interpreter).
+- Interactive stack/focus run:
+  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' '.\tests\CrossProcessTests.ahk' --interactive`,
+  then click **Run test** in its controller.
+- Read-only live inspection:
+  `& '.\.tools\AutoHotkey\AutoHotkey64.exe' /ErrorStdOut '.\tools\InspectEve.ahk' --game-only | Out-File '.\diagnostics.txt' -Encoding utf8`.
+  Reports can contain EVE character names and machine-specific paths.
