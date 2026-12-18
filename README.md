@@ -7,10 +7,10 @@
 **EVE Window Arranger — every client in position.**
 
 Anchor Up is a small helper for pilots who fly several EVE Online clients at
-once. Launch your fleet, click Arrange, and each window glides into place
-across your two monitors — same spots every session, no dragging.
+once. Launch your fleet and it anchors your windows across your two
+monitors — same spots every session, no dragging.
 
-> **Nothing moves until you click Arrange.**
+> **Nothing gets anchored until you click Arrange.**
 
 ## What it does
 
@@ -40,13 +40,13 @@ your accounts, and it never sends anything off this PC.
 
 ## Day to day
 
-- Another alt logging in mid-session? **Arrange new clients** places only
-  the new window. Anything already arranged — including windows you moved,
+- Another alt logging in mid-session? **Arrange new clients** anchors only
+  the new window. Anything already in place — including windows you moved,
   resized, or minimized yourself — stays put.
-- Want a clean slate? **Arrange all clients** puts every window back into
+- Want a clean slate? **Arrange all clients** anchors every window back into
   the standard layout.
 - Closing a client doesn't shuffle the others. Log a replacement in, then
-  **Arrange new clients** to give it the next spot.
+  **Arrange new clients** to anchor it in the next spot.
 - Close the panel to hide Anchor Up in the tray. Left-click the icon to run
   your default action (set it under **Settings**); right-click for
   **Arrange Clients**, **Control Panel**, or **Exit**.
@@ -57,7 +57,7 @@ your accounts, and it never sends anything off this PC.
 **Identify displays**, pick Monitor 1 and Monitor 2 again, and **Save**.
 Redo this if you change monitors or cables.
 
-**A client didn't move.** Wait until it's fully in space, then click
+**A client didn't get anchored.** Wait until it's fully in space, then click
 **Arrange new clients** again. Clients still loading are the usual reason.
 
 **Windows overlap a little at the edges.** That's expected — the same as
