@@ -16,8 +16,8 @@
 
   Tiles never shrink; the diagram scrolls per-axis past the caps. The editor
   preview stage flexes down (to a 180px floor) before its middle scrolls;
-  editor header + footer stay pinned. Manual resize/maximize wins over every
-  automatic axis; only the work-area clamp still applies to a manual size.
+  editor header + footer stay pinned. Each result is the view minimum. A larger
+  user preference applies up to the work area.
   Simulated monitors only.
 -->
 <style>
@@ -155,8 +155,7 @@
     <code>min(desired, 1120 × 800, work area)</code> per axis, width floored at the
     584px two-up baseline; tiles never shrink — past a cap the diagram scrolls;
     on a small work area the window clamps inside it and content scrolls
-    (editor stage flexes first, footer pinned). Manual resize/maximize always
-    wins over automatic axes.
+    (editor stage flexes first, footer pinned). A larger preferred size applies up to the work area.
   </div>
 
   <div class="ctl">
@@ -202,32 +201,28 @@ scrollH  = diagramW &gt; autoW − 132 · scrollV = diagramH &gt; autoH − 155
     <li><b>D2 · Work-area clamp beats everything automatic.</b> Auto size never exceeds
       the work area of the monitor the window is on; the window is positioned fully
       inside it. Recomputed on display changes and when dragged to another monitor
-      (clamp only — a manual size never grows back automatically).</li>
+      without changing the preferred size.</li>
     <li><b>D3 · Tiles never shrink; diagram scrolls per-axis</b> past ceiling/work area
       (settled §5.1d–e, restated so the small-work-area case is covered). Diagram
       viewport minimum keeps one tile row visible; below that the pane scrolls.</li>
-    <li><b>D4 · Per-view automatic heights, constant 584 width.</b> Clients 584×166,
+    <li><b>D4 · Four view sizing rules.</b> Clients 584×166,
       Windows 584×278 (two-up) growing per diagram, Settings 584×433 constant
       (decision 18, unchanged), About 584×166, editor inherits the current window
-      width (584 by default). Tab switches recompute only axes still automatic;
-      the window stays anchored top-left and is nudged fully on-screen if growth
+      width (584 by default). Tab switches recompute the view minimum.
+      The window stays anchored top-left and is nudged fully on-screen if growth
       would push it past the work-area edge.</li>
-    <li><b>D5 · Manual wins, per axis.</b> Dragging/resizing or maximizing makes that
-      axis manual for the window's lifetime (single-instance restore keeps it).
-      Automatic growth (new monitor, wide layout, disconnect banner, expanding
-      Unavailable) never overrides a manual axis; panes scroll inside instead.</li>
+    <li><b>D5 · One preferred size.</b> On each axis use the larger of the
+      view minimum and the user's preferred size, limited by the work area.
+      Only manual changes to that axis update the session preference.
+      Maximization takes precedence until the window is restored.</li>
     <li><b>D6 · Editor stage flexes before scrolling.</b> Preview keeps true aspect and
       shrinks to the height budget (portrait cap 452), floor 180px; below that the
       middle (stage + controls) scrolls while header and Save/Cancel footer stay
       pinned. Size rows reserve one uniform height for adjustable and fixed axes,
       and the stepper row is always reserved, so preset switches never resize
-      the window. The disconnect banner is pinned under the header; when height
-      is automatic the window grows by its ~50px if bounds allow.</li>
-    <li><b>D7 · Hard minimums 400 × 166, yielding to a smaller work area.</b>
-      166 = Clients baseline (smallest designed view). At widths under 584 the
-      Settings/Editor panes scroll horizontally rather than restacking fields —
-      no new layout variants in M2. If a work area is itself narrower than 400,
-      the window takes the work-area width so it stays fully visible.</li>
+      the window. The disconnect banner is pinned under the header; it adds ~50px to desired height.</li>
+    <li><b>D7 · Minimums yield to the work area.</b> On work areas narrower
+      than 584px, Settings and Editor scroll horizontally.</li>
     <li><b>D8 · Logical client px.</b> All numbers are mock-measured client px
       (excl. OS title bar); the implementer verifies the Avalonia Width/Height
       mapping at 100% and 200% scaling, and re-measures editor overhead in
@@ -246,7 +241,7 @@ scrollH  = diagramW &gt; autoW − 132 · scrollV = diagramH &gt; autoH − 155
 <script>
 "use strict";
 // ── Settled tile sizing (configurations.html) ───────────────────────────────
-const CEIL_W = 1120, CEIL_H = 800, BASE_W = 584, MIN_W = 400, MIN_H = 166;
+const CEIL_W = 1120, CEIL_H = 800, BASE_W = 584;
 const CHROME_W = 132, CHROME_H = 155, GAP = 14;
 const ED_NONSTAGE = 366, ED_BANNER = 50, ED_STAGE_MIN = 180, ED_PORT_CAP = 452;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

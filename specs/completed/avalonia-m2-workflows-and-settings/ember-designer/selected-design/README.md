@@ -26,7 +26,7 @@
 - This file — description of the design for implementation.
 
 **Provenance:** Ember Designer round 2, variation 5 (“Top strip”, revised)
-plus learnings from `../../grok-4.6-high-designer/05-edit-caption.html`,
+plus learnings from `../../grok-4.6-high-designer/window-overview/05-edit-caption.html`,
 then tuned by Jeff over several passes (see *Decisions log*). The editor
 followed the same path, tuned over several passes with Jeff. The Settings
 pass followed: tuned with Jeff over several passes — compact height,
@@ -426,21 +426,24 @@ inside the 800px main window):
 19. **Automatic sizing limits + small-work-area behaviour** (spec §5.1q; demo
     `sizing-limits.html`) — approved by Jeff, 2026-12-18. "Work area" = the
     monitor's usable rectangle excluding taskbar/app bars. Rule:
-    auto size = `min(desired, 1120 × 800, work area)` per axis, width floored
-    at 584 (unless the work area is narrower); overview desired adds fixed
-    chrome 132 × 155 to the diagram bounds. Per-view baselines: Clients
-    584 × 166, Windows 584 × 278 growing with the diagram, Settings 584 × 433,
-    About 584 × 166; editor inherits current width. Tiles never shrink —
-    diagram scrolls per-axis past ceiling/work area. Manual resize/maximize
-    wins per axis for the window's lifetime; automatic axes never override it
-    and manual sizes are only clamped to the work area on display changes.
+    Clients and About share 584 × 166. Settings uses 584 × 433. Windows
+    adds 132 × 155 to diagram bounds with a 584 width floor. The editor
+    inherits the Windows width and derives height from its preview and controls.
+    Per axis, the minimum is `min(desired, automatic ceiling, work area)`
+    with automatic ceilings of 1120 × 800. Use the larger of the view minimum
+    and the user's preferred dimension, limited to the work area. Only manual
+    resizing updates the shared session preference, and only on changed axes.
+    Maximization takes precedence until restored. Tiles never shrink.
     Editor stage flexes (true aspect, portrait cap 452, floor 180) before the
     middle scrolls with header/footer pinned; uniform size-row height and
     always-reserved stepper row keep preset switches from resizing the
-    window. Hard minimums 400 × 166, yielding to a narrower work area; under
+    window. On work areas under
     584 wide, Settings/Editor scroll horizontally instead of restacking.
 
-## Acceptance checklist for the implementer
+## Original design acceptance checklist
+
+These are the designer's review prompts. See the [M2 execution record](../../plan.md)
+for the checks performed and the scope of the evidence.
 
 - [ ] Tile frames derive from aspect per the sizing rule (219 × 123 for
       16:9); adding monitors/aspects grows/wraps/widens the diagram — frames
@@ -514,8 +517,7 @@ inside the 800px main window):
       scaling (tray helpers, recorder error/note lines).
 - [ ] **§5.1q sizing limits:** automatic sizes clamp to
       `min(desired, 1120 × 800, work area)` with the 584 width floor; tiles
-      never shrink (diagram scrolls per-axis); manual size wins per axis and
-      is only work-area-clamped on display changes; editor stage flexes to
-      its 180px floor before its middle scrolls (header/footer pinned),
-      preset switches never resize the window; hard minimums 400 × 166 yield
-      to a narrower work area.
+      never shrink (diagram scrolls per-axis). A manual resize on one view
+      preserves other views' minimums. Returning restores the user's preferred
+      size within work-area limits. Editor stage flexes to its 180px floor before
+      its middle scrolls (header/footer pinned). Preset switches keep the same size.

@@ -1,4 +1,114 @@
-# Technical brief: Eve Window Arranger
+# Anchor Up technical brief
+
+Windows engineering handoff · 2026-12-18 · Avalonia M2 complete
+
+Anchor Up arranges EVE Online windows on demand. Launching the app, counting
+clients, changing displays, editing settings and saving layouts never move game
+windows. An explicit Arrange command starts placement. The Windows application
+is ready for [M3 packaging and release verification](specs/active/avalonia-m3-windows-release/plan.md).
+
+For development, run `.\run.cmd` from the repository root on Windows. It uses
+the [pinned SDK wrapper](avalonia/README.md#toolchain-safety) to build and launch
+the desktop project. The normal launch uses real Windows integrations and user
+settings. Use isolated fixtures for tests. Live EVE interaction requires Jeff's
+explicit approval.
+
+## From a command to a window move
+
+[ClientsComposition](avalonia/src/EveWindowArranger.Desktop/Composition/ClientsComposition.cs)
+connects the production dependencies. Start here when tracing a command.
+
+1. **Desktop** owns the Avalonia `PrivateWindow` and `WorkflowViewModel`.
+   Clients buttons, tray actions and global shortcuts feed the same All/New
+   workflow. A busy batch blocks another start. Cancel stops remaining work
+   and leaves completed moves in place.
+2. **Windows** supplies a display snapshot through `WindowsDisplaySource`.
+   `WindowsMonitorBindingResolver` matches saved displays. Diagram numbers
+   are temporary labels. Reuse of a number cannot identify a returning monitor.
+3. **Core** applies `MonitorSelection` and `LayoutProjection`. The editor uses
+   the same layout rules as placement. `ArrangementEngine` owns allocation,
+   session history and batch execution. `WindowsWindowBackend` handles native
+   window identity, movement, stacking and focus.
+4. **Desktop** reports status and per-client results. A hidden app sends a
+   notification for actionable problems and stays hidden. Success is silent.
+
+**Arrange all** includes previously arranged clients. **Arrange new** uses
+session history, so an unhandled client can qualify even if it was open before
+Anchor Up started. Handled windows keep their positions. Default shortcuts are
+`Ctrl+Alt+A` and `Ctrl+Alt+N` respectively. Button help follows the saved chord,
+flags unavailable shortcuts and explains blocked commands.
+
+## Four tabs and the monitor editor
+
+- **Clients** shows the detected count and arrangement controls. The default
+  tray left click runs Arrange all. Right click opens the menu.
+- **Windows** shows physical positions. The order dropdown controls fill
+  priority and saves immediately. Identify displays the diagram numbers for
+  three seconds without intercepting clicks or taking focus. Missing displays
+  retain their saved slots. The unavailable section is hidden when empty.
+- **Settings** saves shortcut, tray, startup and logging edits immediately.
+  Failed edits roll back. A shortcut already taken at startup stays saved and
+  is marked unavailable. Clearing a shortcut persists across launches.
+  Monitor and application resets have separate confirmations.
+- **About** displays version 0.1.0 and the [project link](https://github.com/Jed-Tech/anchor-up).
+
+Selecting a monitor replaces the rail with a draft editor. Eight presets cover
+Full, two Halves orientations, Corners, horizontal, vertical and diagonal tiles,
+and tiled left/right halves. Adjustable dimensions use physical pixels. Tiled
+counts range from 1 to 16, with up to 32 outlines for two columns. Save publishes
+the layout only after a successful write. Cancel discards the draft. Tray and
+shortcut commands use committed settings throughout editing. Disconnect freezes
+the preview and locks editing and saving until the same monitor returns.
+
+Shell dimensions use logical pixels. Clients and About request 584 × 166,
+Settings 584 × 433. Windows sizes to the diagram and editor height follows its
+content. Each axis takes the larger of the view minimum and the user's session
+preference, bounded by the work area. Automatic growth caps at 1120 × 800.
+Manual resizing can exceed that cap. See [M2 §5.1q](specs/completed/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md)
+and the [design references](specs/completed/avalonia-m2-workflows-and-settings/ember-designer/selected-design/README.md).
+
+## What survives closing and restarting
+
+The [desktop platform adapters](avalonia/src/EveWindowArranger.Desktop/Platform)
+manage the shell and process lifetime. Close hides the existing window, preserving
+the tab, draft and session history in memory. A second launch signals the running
+instance over a current-user named pipe. Opt-in Windows startup opens quietly
+in the tray. Tray Exit prompts for a dirty draft. Failed Save keeps it open.
+
+Schema 2 stores preferences and monitor settings under `%LOCALAPPDATA%\AnchorUp-EVE\`.
+There is no automatic import of the earlier AutoHotkey INI.
+
+| Relative path | Purpose |
+| --- | --- |
+| `settings.json` | Committed preferences, monitor order, bindings, presets, sizes, counts and missing dates |
+| `settings.json.bak` | Identical first save, then the previous valid settings for recovery |
+| `preserved\` | Originals protected during repair or confirmed recovery reset |
+| `logs\anchor-up.log` | Local failure summaries and optional detailed geometry and outcomes. Rotation keeps one `.1` file at a 512 KiB threshold. |
+
+An omitted monitor list selects adaptive defaults on the primary and up to one
+eligible secondary, counting mirrors once. The first committed customization
+ends adaptation. Empty or all-disabled lists stay disabled. Missing monitors
+can be forgotten individually or reviewed for cleanup after 180 days.
+
+A valid backup can recover document corruption. Isolated invalid entries are
+repaired separately, preserving valid entries. Read errors and unsupported
+versions cannot silently trigger defaults. **Open Settings Folder** opens the
+data root. Detailed logging defaults off. Diagnostics exclude window titles,
+character names and accounts. No telemetry is uploaded.
+
+## Verification boundary
+
+The [M2 execution record](specs/completed/avalonia-m2-workflows-and-settings/plan.md)
+records 211 Contracts, 93 Headless and 141 Windows passes across the milestone.
+Two opt-in Windows checks were skipped. VM visual QA and Jeff's walkthrough
+covered the desktop experience. M3 owns deployed restart persistence, Release
+memory and idle CPU measurements, and the separately authorized live EVE check.
+The old prototype's timings do not establish Avalonia performance.
+
+## Historical appendix — AutoHotkey v2
+
+<details>
+<summary>Original Eve Window Arranger prototype handoff, including legacy build and validation notes</summary>
 
 Engineering handoff, updated 2026-10-28. This is a functional prototype
 with live placement validation and explicit remaining checks, not a release sign-off.
@@ -358,3 +468,5 @@ compiled smoke assertions; the full source suite was not rerun.
 - Read-only live inspection:
   `& '.\.tools\AutoHotkey\AutoHotkey64.exe' /ErrorStdOut '.\tools\InspectEve.ahk' --game-only | Out-File '.\diagnostics.txt' -Encoding utf8`.
   Reports can contain EVE character names and machine-specific paths.
+
+</details>

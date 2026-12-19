@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:EveWindowArranger.Desktop.ViewModels" xmlns:views="using:EveWindowArranger.Desktop.Views"
  x:Class="EveWindowArranger.Desktop.Views.PrivateWindow" x:DataType="vm:WorkflowViewModel" x:CompileBindings="True"
- RequestedThemeVariant="Dark" Title="Anchor Up" Icon="avares://EveWindowArranger.Desktop/Assets/eve-window-arranger.ico" Width="584" Height="166" MinWidth="400" MinHeight="166" FontFamily="Segoe UI" Foreground="{DynamicResource ShellText}">
+ RequestedThemeVariant="Dark" Title="Anchor Up" Icon="avares://EveWindowArranger.Desktop/Assets/eve-window-arranger.ico" Width="584" Height="166" MinWidth="584" MinHeight="166" FontFamily="Segoe UI" Foreground="{DynamicResource ShellText}">
  <Window.Resources>
   <SolidColorBrush x:Key="ShellText" Color="#F2EFEB"/>
   <SolidColorBrush x:Key="ChipBackground" Color="#392F28"/>
@@ -121,13 +121,14 @@
    <Grid x:Name="ClientsPane" Margin="16,0" RowDefinitions="24,22,11,38,*,1,10,28,13">
     <TextBlock x:Name="CountText" Grid.Row="1" FontSize="16" AutomationProperties.AutomationId="ClientCount"/>
     <Grid Grid.Row="3" ColumnDefinitions="*,10,*">
-     <Button x:Name="ArrangeAll" Classes="action primary" Content="Arrange all clients" Command="{Binding ArrangeAllCommand}" AutomationProperties.AutomationId="ArrangeAll" AutomationProperties.HelpText="Review assignments and fit in Windows if arrangement is unavailable." ToolTip.ShowOnDisabled="True" ToolTip.Tip="Review assignments and fit in Windows if arrangement is unavailable."/>
-     <Button Grid.Column="2" Classes="action" Content="Arrange new clients" Command="{Binding ArrangeNewCommand}" AutomationProperties.AutomationId="ArrangeNew" AutomationProperties.HelpText="Review assignments and fit in Windows if arrangement is unavailable." ToolTip.ShowOnDisabled="True" ToolTip.Tip="Review assignments and fit in Windows if arrangement is unavailable."/>
+     <Button x:Name="ArrangeAll" Classes="action primary" Content="Arrange all clients" Command="{Binding ArrangeAllCommand}" AutomationProperties.AutomationId="ArrangeAll" AutomationProperties.HelpText="{Binding ArrangeAllHelp}" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding ArrangeAllHelp}"/>
+     <Button Grid.Column="2" Classes="action" Content="Arrange new clients" Command="{Binding ArrangeNewCommand}" AutomationProperties.AutomationId="ArrangeNew" AutomationProperties.HelpText="{Binding ArrangeNewHelp}" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding ArrangeNewHelp}"/>
     </Grid>
     <Border Grid.Row="5" Background="{DynamicResource ShellDivider}"/>
     <Grid Grid.Row="7" ColumnDefinitions="*,8,Auto,Auto"><TextBlock Classes="feedback" Classes.error="{Binding PrivateFeedbackIsError}" Text="{Binding PrivateFeedback}" FontSize="13.3333" VerticalAlignment="Center" AutomationProperties.AutomationId="ArrangeStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
      <Button Grid.Column="3" x:Name="Details" Classes="footer" Content="Details" Height="28" AutomationProperties.AutomationId="ClientDetails"/>
-     <Button Grid.Column="2" x:Name="Cancel" Classes="footer" HorizontalAlignment="Left" Width="70" Height="28" FontSize="13.3333" Content="Cancel" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="CancelArrangement"/>
+     <Button Grid.Column="2" x:Name="Cancel" Classes="footer" HorizontalAlignment="Left" Width="70" Height="28" FontSize="13.3333" Content="Cancel" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="CancelArrangement"
+             AutomationProperties.HelpText="{Binding CancelHelp}" ToolTip.Tip="{Binding CancelHelp}"/>
     </Grid>
    </Grid>
    <Grid x:Name="WindowsPane" IsEnabled="{Binding !OverviewBusy}" IsVisible="False" Margin="16,0" RowDefinitions="60,*,32,Auto">

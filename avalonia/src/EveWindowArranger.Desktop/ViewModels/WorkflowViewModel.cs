@@ -352,6 +352,21 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
 
     private bool CanArrange() => !IsBusy && _request is not null && Preview?.Status == LayoutStatus.Ready;
 
+    public string ArrangeAllHelp => ArrangementHelp(
+        "Arrange every open EVE client, including previously arranged clients.", _savedPreferences.ArrangeAll);
+    public string ArrangeNewHelp => ArrangementHelp(
+        "Arrange unhandled EVE clients while preserving existing window positions.", _savedPreferences.ArrangeNew);
+    public string CancelHelp => "Stop arranging remaining clients. Windows already moved stay in place.";
+
+    private string ArrangementHelp(string description, ShortcutChord? shortcut)
+    {
+        if (IsBusy) return "Already arranging clients.";
+        if (!CanArrange()) return _blocked ?? "Choose a display for each layout position in Windows.";
+        if (shortcut is null) return description;
+        var status = Registrations?.Unavailable(shortcut) == true ? " (unavailable)" : "";
+        return $"{description}{Environment.NewLine}{DescribeShortcut(shortcut)}{status}";
+    }
+
     [RelayCommand(CanExecute = nameof(CanArrange))]
     private Task ArrangeAllAsync() => ArrangeAsync(ArrangeMode.All);
 
@@ -692,6 +707,8 @@ public sealed partial class WorkflowViewModel : ObservableObject, IDisposable
     private void UpdateActions()
     {
         OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(ArrangeAllHelp));
+        OnPropertyChanged(nameof(ArrangeNewHelp));
         AssignDisplayCommand.NotifyCanExecuteChanged();
         ArrangeAllCommand.NotifyCanExecuteChanged();
         ArrangeNewCommand.NotifyCanExecuteChanged();

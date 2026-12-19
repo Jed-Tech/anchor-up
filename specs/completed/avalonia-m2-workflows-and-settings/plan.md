@@ -1,5 +1,8 @@
 # Implementation Plan - avalonia-m2-workflows-and-settings
 
+Completed 2026-12-18. The [specification](avalonia-m2-workflows-and-settings_spec.md)
+and [design bundle](ember-designer/selected-design/README.md) record the final behavior.
+
 ## Approach
 
 Wire Milestone 1's projection and placement engine into the existing `PrivateWindow`
@@ -14,7 +17,7 @@ tests can deterministically exercise every fault and rollback path.
 - [x] Design and render Windows overview, monitor editor, and Settings views alongside
   the merged Clients view. Review with Jeff across 1, 2, and 4 monitors, mixed
   portrait/landscape, 32-outline density, and small work areas; record the chosen
-  logical baseline dimensions and automatic sizing limits in `spec.md` (`5.1q`).
+  logical baseline dimensions and automatic sizing limits in §5.1q of the specification.
   All four views selected (see `ember-designer/selected-design/`); automatic
   sizing limits + small-work-area behaviour approved by Jeff 2026-12-18 as
   §5.1q (`sizing-limits.html`, README decision 19) — task closed.
@@ -38,8 +41,8 @@ tests can deterministically exercise every fault and rollback path.
   Windows (shared numbers for mirrors, disabled monitors included).
   Verified 2026-12-18 with Headless (59 passed, 0 failed, 0 skipped) and Windows
   (141 passed, 0 failed, 2 opt-in tests skipped). Native checks used off-screen
-  synthetic bounds for overlay styles and disposal. Verify visible placement,
-  mixed DPI, focus and click-through with Jeff in Task 6.
+  synthetic bounds for overlay styles and disposal. Task 6 records the VM
+  recheck of visible overlays, focus and click-through.
 
 ### 4. Single-monitor draft editor & preview (`Desktop`)
 - [x] Connect `EditMonitorRequested` to the full-window editor (rail hidden per §5.1c),
@@ -53,8 +56,8 @@ tests can deterministically exercise every fault and rollback path.
   reset scopes trigger accurately.
   Verified 2026-12-18 with Contracts (211 passed, 0 failed, 0 skipped) and
   Headless (75 passed, 0 failed, 0 skipped). Reviewed rendered landscape,
-  portrait, disconnected and compact views. Task 5's dirty-exit prompt will
-  use the tested `CanSaveEditor`, `SaveEditorAsync` and `CancelEditor` paths.
+  portrait, disconnected and compact views. The dirty-exit prompt uses the
+  tested `CanSaveEditor`, `SaveEditorAsync` and `CancelEditor` paths.
 
 ### 5. Clients workflow, Windows shell, hotkeys & diagnostics (`Desktop` + `Windows`)
 - [x] Wire Settings and About into the rail. Surface recovery notices at startup,
@@ -83,19 +86,30 @@ tests can deterministically exercise every fault and rollback path.
   and IDs through Avalonia automation peers for 29 controls. Reviewed rendered
   light and dark high-contrast palettes and fixed unreadable labels and fields.
   Simulated 100% → 150% → 200% → 100% scaling preserved draft and physical
-  outlines. Confirm native UI Automation, monitor transitions and Windows
-  contrast themes at the live checkpoint.
+  outlines. These simulated checks do not establish native UI Automation,
+  physical mixed-DPI transitions or Windows contrast theme coverage.
   Follow-up to the VM review of `cde6ce6` on 2026-12-18, applied on top of
   `d49634e`. Reviewed rendered dropdowns, focus rings, recorder feedback,
   reset dialogs and editor spacing. Hid the empty Unavailable section and
   distinguished all-off from disconnected monitors. Checked native Identify
   colors and window styles on synthetic off-screen displays. Headless passed
   90 with no skips, Windows passed 141 with the same two opt-in skips, and
-  neither suite had failures. Live VM recheck remains open.
-- [ ] **Real-time Windows verification with Jeff:** Walk through first-run defaults,
+  neither suite had failures. The VM recheck on `f19c331` passed all nine
+  items and the smoke check. The additional slider hover fix passed Headless.
+  Jeff's sizing amendment to §5.1q replaces manual axis locks with one
+  session preference and four view sizing rules. Headless passed 93 with
+  no failures or skips, including tab changes after resizing, width-only
+  edits and temporary work-area limits.
+- [x] **Real-time Windows verification with Jeff:** Walk through first-run defaults,
   monitor editing & Identify overlays, disconnect/unavailable handling, settings
   recovery/resets, tray/hotkeys/startup/single-instance, and all 6 invocation paths
   on fixtures (and on live EVE only with Jeff's explicit authorization).
+  Jeff reported completing his testing on 2026-12-18. The live saved-layout
+  restart check moves to the [M3 deployed application walkthrough](../../active/avalonia-m3-windows-release/plan.md).
+  Keep automated save/reload coverage in M2. No live EVE results are claimed here.
+- [x] Update Clients tooltips and accessibility help after Jeff's walkthrough.
+  Explain each action, show saved shortcuts and conflicts, and give the reason
+  when arrangement is disabled. Headless passed 93 with 0 failures and 0 skips.
 
 ## Sub-Agent Delegation Notes
 
@@ -105,6 +119,16 @@ tests can deterministically exercise every fault and rollback path.
 - **Good tasks for Muse Ember 1.1 Max 300K workers:** Headless UI interaction/keyboard
   test matrices, fault-injection storage tests once the store contract is written,
   and XAML layout scaffolding once the visual pattern is approved in Task 1.
+
+## Validation scope and release follow-ups
+
+The final tooltip edits passed Headless. Contracts and Windows counts above
+are from their respective milestone runs. Jeff's walkthrough is recorded as
+reported, without inferring per-device results or live client placement.
+The [M3 plan](../../active/avalonia-m3-windows-release/plan.md) covers packaged
+restart persistence, the deployed Release memory and idle CPU baseline with
+and without an editor draft, and separately authorized live EVE verification.
+Close continues to hide the running window and preserve the current view.
 
 ## Risks
 

@@ -11,7 +11,9 @@ namespace EveWindowArranger.Desktop.Views;
 
 public sealed partial class PrivateWindow
 {
-    private bool _manualWidth, _manualHeight, _sizing, _closed;
+    private bool _sizing, _closed;
+    private Size _preferredSize;
+    private Size _lastApplied = new(584, 166);
     private Size _diagramSize;
     private readonly DispatcherTimer _reviewClock = new() { Interval = TimeSpan.FromMinutes(1) };
 
@@ -19,7 +21,7 @@ public sealed partial class PrivateWindow
 
     private void OpenEditor(MonitorTile tile)
     {
-        _editor = new MonitorEditor(_model, ClientSize.Width);
+        _editor = new MonitorEditor(_model);
         _editor.LayoutChanged += SizeForPage;
         NavigationShell.IsVisible = false;
         EditorHost.Children.Add(_editor);
@@ -72,9 +74,13 @@ public sealed partial class PrivateWindow
         Resized += (_, e) =>
         {
             if (_sizing || e.Reason != WindowResizeReason.User || WindowState != Avalonia.Controls.WindowState.Normal) return;
-            _manualWidth |= Math.Abs(e.ClientSize.Width - _lastAutomatic.Width) > 0.5;
-            _manualHeight |= Math.Abs(e.ClientSize.Height - _lastAutomatic.Height) > 0.5;
-            UnavailableScroll.MaxHeight = Math.Max(0, e.ClientSize.Height - 135);
+            RememberUserSize(e.ClientSize);
+            SizeForPage();
+        };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty && WindowState == Avalonia.Controls.WindowState.Normal)
+                Dispatcher.UIThread.Post(SizeForPage);
         };
         ScalingChanged += (_, _) => Dispatcher.UIThread.Post(SizeForPage);
         PositionChanged += (_, _) => { if (!_sizing && IsVisible) Dispatcher.UIThread.Post(SizeForPage); };
@@ -216,7 +222,45 @@ public sealed partial class PrivateWindow
         return button;
     }
 
-    private Size _lastAutomatic = new(584, 166);
+    // A width-only drag in a tall view must not make that height the user's preference.
+    internal void RememberUserSize(Size size)
+    {
+        _preferredSize = new(
+            Math.Abs(size.Width - _lastApplied.Width) > 0.5 ? size.Width : _preferredSize.Width,
+            Math.Abs(size.Height - _lastApplied.Height) > 0.5 ? size.Height : _preferredSize.Height);
+    }
+
+    internal void ApplyViewSize(Size available)
+    {
+        // The editor inherits the overview width. Resolve it first so preview
+        // height and wrapped unavailable rows use the actual content width.
+        var width = _page == 1 ? Math.Max(584, _diagramSize.Width + 132) : 584;
+        var minWidth = Math.Min(width, Math.Min(1120, available.Width));
+        var actualWidth = Math.Clamp(_preferredSize.Width, minWidth, available.Width);
+        var height = _editor is not null ? _editor.DesiredHeight(actualWidth) : _page switch
+        {
+            1 => OverviewHeight(actualWidth),
+            2 => 433,
+            _ => 166 // Clients and About
+        };
+        var minHeight = Math.Min(height, Math.Min(800, available.Height));
+        var actualHeight = Math.Clamp(_preferredSize.Height, minHeight, available.Height);
+
+        MinWidth = minWidth;
+        MinHeight = minHeight;
+        Width = actualWidth;
+        Height = actualHeight;
+        _lastApplied = new(actualWidth, actualHeight);
+        UnavailableScroll.MaxHeight = Math.Max(0, actualHeight - 135);
+    }
+
+    private double OverviewHeight(double width)
+    {
+        var height = Math.Max(166, _diagramSize.Height + 155);
+        if (!UnavailableScroll.IsVisible) return height;
+        UnavailableList.Measure(new Size(Math.Max(1, width - 132), double.PositiveInfinity));
+        return height + UnavailableList.DesiredSize.Height;
+    }
 
     private void SizeForPage()
     {
@@ -231,25 +275,7 @@ public sealed partial class PrivateWindow
             var frameH = Math.Max(0, frame.Height - ClientSize.Height);
             var maxW = screen is null ? 1120 : Math.Max(1, Math.Floor(screen.WorkingArea.Width / scale - frameW));
             var maxH = screen is null ? 800 : Math.Max(1, Math.Floor(screen.WorkingArea.Height / scale - frameH));
-            MinWidth = Math.Min(400, maxW);
-            MinHeight = Math.Min(166, maxH);
-            var w = _page == 1 ? Math.Max(584, _diagramSize.Width + 132) : 584;
-            var h = _page == 1 ? Math.Max(166, _diagramSize.Height + 155) : _page == 2 ? 433 : 166;
-            if (_editor is not null)
-            {
-                var desired = _editor.AutomaticSize;
-                w = desired.Width;
-                h = desired.Height;
-            }
-            else if (_page == 1 && UnavailableScroll.IsVisible)
-            {
-                UnavailableList.Measure(new Size(Math.Max(1, Math.Min(w, maxW) - 132), double.PositiveInfinity));
-                h += UnavailableList.DesiredSize.Height;
-            }
-            Width = Math.Min(maxW, _manualWidth ? ClientSize.Width : Math.Min(w, 1120));
-            Height = Math.Min(maxH, _manualHeight ? ClientSize.Height : Math.Min(h, 800));
-            _lastAutomatic = new(Width, Height);
-            UnavailableScroll.MaxHeight = Math.Max(0, Height - 135);
+            ApplyViewSize(new Size(maxW, maxH));
             if (screen is null) return;
             var area = screen.WorkingArea;
             var x = Math.Clamp(Position.X, area.X, Math.Max(area.X, area.Right - (int)Math.Ceiling((Width + frameW) * scale)));

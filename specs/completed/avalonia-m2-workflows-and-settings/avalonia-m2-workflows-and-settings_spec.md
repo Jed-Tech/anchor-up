@@ -1,4 +1,7 @@
-# avalonia-m2-workflows-and-settings - Intent and Specifications
+# Avalonia M2 — Workflows and Settings
+
+Completed 2026-12-18. See the [execution record](plan.md) for validation scope
+and the [selected design](ember-designer/selected-design/README.md) for visual decisions.
 
 ## Summary
 
@@ -17,7 +20,7 @@ disconnects, failed writes, and restarts without silently changing behavior.
 
 ## Scope
 
-- Extend the warm-industrial `PrivateWindow` shell (Clients / Windows / Settings).
+- Extend the warm-industrial `PrivateWindow` shell (Clients / Windows / Settings / About).
 - **Windows tab:** Physical monitor diagram, immediate Arrangement order dropdown,
   collapsed `Unavailable monitors (N)` review/forget section (including 180-day
   cleanup), 3-second non-interactive `Identify monitors` overlays, and a dedicated
@@ -25,7 +28,10 @@ disconnects, failed writes, and restarts without silently changing behavior.
   `# of clients` stepper, and live preview.
 - **Clients tab:** Wire real Arrange All / Arrange New / Cancel commands, show
   actionable status (`No monitors enabled` vs. missing/busy/released/partial failure),
-  and report per-client results without moving windows incidentally.
+  and report per-client results without moving windows incidentally. Tooltips and
+  accessibility help explain All, New and Cancel. Enabled arrangement buttons
+  show the saved shortcut when set, marking conflicts unavailable. Disabled
+  buttons explain the current block.
 - **Settings tab & persistence:** Schema-2 JSON storage at
   `%LOCALAPPDATA%\AnchorUp-EVE\settings.json` with backup rotation, corruption/entry
   repair, unsupported-version handling, independent monitor vs. app resets, tray
@@ -72,7 +78,7 @@ disconnects, failed writes, and restarts without silently changing behavior.
 ## Settled Product Decisions
 
 ### Windows tab, editor & overlays (5.1)
-- **5.1a–b Overview diagram:** Warm-industrial Clients / Windows / Settings shell.
+- **5.1a–b Overview diagram:** Warm-industrial Clients / Windows / Settings / About shell.
   Diagram shows physical monitor locations, monitor number, name, simplified preset
   lines, and an Arrangement order dropdown (`Off`, `1st`, `2nd`, ...). Physical
   location never implies fill priority (priority is set only by the dropdown). Monitor
@@ -97,18 +103,14 @@ disconnects, failed writes, and restarts without silently changing behavior.
 - **5.1d–e Window sizing:** Keep Clients compact; size default Windows overview for
   two side-by-side monitors (showing only actual monitors, preserving aspect ratios),
   growing up to fixed logical limits bounded by work area with per-axis scrollbars.
-  Preserve manual user resizing/maximization. All M2 windows share one default
-  width, 584px — the tabbed main window (shrunk from the M1 `WorkflowWindow`
-  840px default), the Windows overview and its single-monitor editor, and the
-  arrange dialog (already 584px) — so switching views or opening the dialog
-  never changes the window width; the overview may still grow past 584px only
-  under the limits above for wide monitor layouts. Other exact logical
-  dimensions (heights, growth limits) are chosen in Task 1 visual review
-  (`5.1q`, approved by Jeff 2026-12-18).
+  Preserve the user's preferred size and maximization (§5.1q). The shared
+  baseline width is 584 logical pixels. Switching views can change either
+  dimension to accommodate the current view and the user's session preference.
 - **5.1f–n Editor controls & preview:** Single preset dropdown with miniature
   illustrations (default `Halves (Left/Right)`). Paired physical-pixel slider + numeric
-  input for each adjustable axis. One `Reset size` button restores natural dimensions;
-  switching to a different preset applies its natural dimensions automatically while
+  input for each adjustable axis. `Reset size` appears only for adjustable
+  presets and restores natural dimensions. Full has no sizing controls.
+  Switching to a different preset applies its natural dimensions automatically while
   preserving hidden axes, count, and priority. Minus/count/plus stepper (1–16, default
   4) for tiled presets only (`# of clients` or `# of clients per column` with `2N`
   total). Unnumbered outlines for every intended position + concise accessible fill-order
@@ -126,31 +128,29 @@ disconnects, failed writes, and restarts without silently changing behavior.
 - **5.1q Automatic sizing limits & small work areas (approved by Jeff 2026-12-18;
   visual: `ember-designer/selected-design/sizing-limits.html`):** "Work area" is
   the monitor's usable rectangle excluding the taskbar and other app bars (a
-  maximized window fills it). All dimensions are logical client px (mock-measured,
-  excl. OS title bar; implementer verifies the Avalonia Width/Height mapping at
-  100% and 200% scaling). Windows-overview desired size = diagram bounds plus
+  maximized window fills it). Dimensions are logical client pixels excluding
+  the OS title bar. Windows-overview desired size = diagram bounds plus
   fixed chrome (132px wide: 100px rail + 2×16px main padding; 155px tall: 60px
   header + 10px diagram padding + reserved status line + collapsed Unavailable
-  row). Automatic size per axis = `min(desired, fixed ceiling, work area)`, with
-  fixed ceilings **1120 × 800** (1120px = 132 + three capped 320px tiles + gaps;
-  four capped tiles across scroll) and a **584px width floor** (the settled
-  two-up default) unless the work area itself is narrower. Per-view automatic
-  baselines: Clients 584 × 166, Windows 584 × 278 for two 16:9 monitors growing
-  with the diagram, Settings 584 × 433 constant (`5.5b–d`), About 584 × 166; the
-  editor inherits the current window width (584 by default) and the arrange
-  dialog keeps its 584 default under the same rules. On a small work area the
-  automatic size clamps to that work area (monitor the window is on) and the
-  window is positioned fully inside it; this is recomputed on display changes
-  and moves between monitors, but a manual size is only ever clamped, never
-  grown back automatically. Tiles/frames never shrink: past ceiling or work
-  area the diagram scrolls per axis (`5.1d–e`), shrinking its viewport before
-  any other overview chrome (expanding Unavailable grows an automatic axis up
-  to the same bounds first). Manual resizing/maximization wins per axis for
-  the window's lifetime — automatic growth (monitor-set changes, tab switches,
-  wide layouts, disconnect banner, Unavailable expansion) never overrides a
-  manual axis, panes scroll inside instead, and single-instance restore keeps
-  the size (`5.3–5.4a`); automatic axes recompute per view, anchored top-left
-  and nudged fully on-screen if growth would cross the work-area edge. Editor:
+  row). Each view declares its desired size. Clients and About share 584 × 166,
+  Settings uses 584 × 433, Windows uses the diagram plus chrome (at least
+  584 × 166, normally 584 × 278 for two landscape displays), and the editor
+  inherits the Windows width and calculates height from its preview and controls.
+  The arrange dialog keeps its 584 default.
+
+  Per axis, the view minimum is the desired dimension capped by the automatic
+  ceiling (1120 × 800) and the available work area. The window uses the larger
+  of this minimum and the user's preferred dimension, limited by the work area.
+  Dragging can exceed the automatic ceiling. Only dimensions the user resizes
+  update the one session preference. View switches, diagram changes, expanding
+  Unavailable, the disconnect banner and temporary work-area limits never
+  overwrite it. Returning to a smaller view restores the preferred size when
+  space permits. Maximization takes precedence until restored. Single-instance
+  activation preserves the preference.
+
+  Recompute on display changes and moves between monitors. Keep the top-left
+  anchored and nudge fully on-screen when needed. Tiles never shrink. The diagram
+  scrolls per axis beyond the available space. Editor:
   the preview stage keeps the monitor's true aspect, fills the content width
   (landscape) or caps at 452px tall (portrait), flexes down to the height
   budget with a **180px floor** — below that the editor middle (stage +
@@ -158,9 +158,8 @@ disconnects, failed writes, and restarts without silently changing behavior.
   disconnect banner is pinned under the header and grows an automatic height
   by ~50px when bounds allow; size rows reserve one uniform height for
   adjustable and fixed axes and the stepper row is always reserved, so preset
-  switches never resize the window. Hard minimums **400 × 166** (166 = Clients
-  baseline), yielding to a narrower work area so the window stays fully
-  visible; below 584px wide the Settings/Editor panes scroll horizontally
+  switches never resize the window. On work areas narrower than 584px,
+  the Settings/Editor panes scroll horizontally
   rather than restacking (no new layout variants in M2).
 
 ### Storage, recovery & standalone product (5.2–5.4)
@@ -240,7 +239,7 @@ disconnects, failed writes, and restarts without silently changing behavior.
   monitors.
 - **5.7c–f Missing & unavailable monitors:** Skip Missing on command snapshots without
   rewriting saved order; show only connected monitors in diagram and a collapsed
-  `Unavailable monitors (N)` section underneath for review/forget. Show contiguous
+  `Unavailable monitors (N)` section underneath only when entries exist. Show contiguous
   visible ranks (`1st`, `2nd`, ...) and reorder only connected slots so missing entries
   keep their saved positions (A, B, C with B missing → reorder A/C saves C, B, A).
 - **5.7g–i Disconnect history, new surfaces & 180-day cleanup:** Disconnect/reconnect
@@ -262,5 +261,6 @@ disconnects, failed writes, and restarts without silently changing behavior.
   explanation text, logs path, or open-logs-folder button in the UI, plus an
   `Open Settings Folder` button beside the checkbox in the Logging section
   of the Settings tab.
-  Rotate logs automatically, strip character names/account info at all levels, and
+  Write to `logs\anchor-up.log` under the settings directory, rotating to
+  `anchor-up.log.1` at 512 KiB. Strip character names/account info at all levels and
   never upload telemetry or logs.

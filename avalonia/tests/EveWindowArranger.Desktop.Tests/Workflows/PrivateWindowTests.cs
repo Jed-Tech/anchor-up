@@ -169,6 +169,8 @@ public class PrivateWindowTests
         var settings = Find<ToggleButton>(window, "SettingsTab");
         var all = Find<Button>(window, "ArrangeAll");
         var next = Find<Button>(window, "ArrangeNew");
+        Assert.Equal("Arrange unhandled EVE clients while preserving existing window positions.", ToolTip.GetTip(next));
+        Assert.Equal(AutomationProperties.GetHelpText(next), ToolTip.GetTip(next));
         Assert.True(clients.Focus());
         foreach (var expected in new Control[] { windows, settings, Find<Button>(window, "AboutTab"), all, next })
         {
@@ -294,6 +296,9 @@ public class PrivateWindowTests
         f.Window.Focus(); Key(f.Window, PhysicalKey.Enter);
         Assert.Equal(1, f.Engine.Starts);
         var cancel = Find<Button>(f.Window, "CancelArrangement");
+        Assert.Equal("Already arranging clients.", ToolTip.GetTip(f.Window.ArrangeAll));
+        Assert.Equal("Stop arranging remaining clients. Windows already moved stay in place.", ToolTip.GetTip(cancel));
+        Assert.Equal(AutomationProperties.GetHelpText(cancel), ToolTip.GetTip(cancel));
         Assert.True(cancel.Focus()); Key(f.Window, PhysicalKey.Enter);
         await running.WaitAsync(TimeSpan.FromSeconds(3));
         Dispatcher.UIThread.RunJobs();
@@ -385,6 +390,28 @@ public class PrivateWindowTests
     }
 
     [AvaloniaFact]
+    public void EditorSliderTracksStayBrassOnPointerHover()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        Click(window, window.WindowsTab);
+        Click(window, Find<Button>(window, "EditMonitor1"));
+        Find<ComboBox>(window, "EditorPreset").SelectedIndex = 7;
+        Dispatcher.UIThread.RunJobs();
+        foreach (var id in new[] { "WidthSlider", "HeightSlider" })
+        {
+            var slider = Find<Slider>(window, id);
+            var point = slider.TranslatePoint(new Point(slider.Bounds.Width / 4, slider.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(slider.IsPointerOver);
+            var filled = slider.GetVisualDescendants().OfType<RepeatButton>().Single(b => b.Name == "PART_DecreaseButton");
+            var track = filled.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "TrackBackground");
+            Assert.Equal(Color.Parse("#D4A15E"), Assert.IsAssignableFrom<ISolidColorBrush>(track.Background).Color);
+        }
+    }
+
+    [AvaloniaFact]
     public void EditorSynchronizesControlsWithoutChangingTheWindowOrStartingArrangement()
     {
         using var f = new Fixture();
@@ -441,6 +468,51 @@ public class PrivateWindowTests
     }
 
     [AvaloniaFact]
+    public void PreferredSizeSurvivesViewMinimumsAndSingleAxisResizing()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        window.RememberUserSize(new Size(650, 200));
+        Click(window, window.WindowsTab);
+        Assert.Equal(new Size(650, 278), window.ClientSize);
+        Assert.Equal(278, window.MinHeight);
+        Click(window, Find<Button>(window, "EditMonitor1"));
+        Assert.Equal(new Size(650, 725), window.ClientSize);
+        Assert.Equal(725, window.MinHeight);
+        Click(window, Find<Button>(window, "CancelMonitor"));
+        Assert.Equal(new Size(650, 278), window.ClientSize);
+        Click(window, window.SettingsTab);
+        Assert.Equal(new Size(650, 433), window.ClientSize);
+        Assert.Equal(433, window.MinHeight);
+        window.RememberUserSize(new Size(700, 433));
+        Click(window, window.AboutTab);
+        Assert.Equal(new Size(700, 200), window.ClientSize);
+        Click(window, window.ClientsTab);
+        Assert.Equal(new Size(700, 200), window.ClientSize);
+        Assert.Equal(166, window.MinHeight);
+        Assert.Equal(0, f.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public void WorkAreaTemporarilyClampsViewAndLargerUserPreference()
+    {
+        using var f = new Fixture();
+        var window = f.Window;
+        Click(window, window.SettingsTab);
+        window.RememberUserSize(new Size(1200, 850));
+        window.ApplyViewSize(new Size(510, 360));
+        Assert.Equal(510, window.MinWidth);
+        Assert.Equal(360, window.MinHeight);
+        Assert.Equal(510, window.Width);
+        Assert.Equal(360, window.Height);
+        window.ApplyViewSize(new Size(1920, 1080));
+        Assert.Equal(584, window.MinWidth);
+        Assert.Equal(433, window.MinHeight);
+        Assert.Equal(1200, window.Width);
+        Assert.Equal(850, window.Height);
+    }
+
+    [AvaloniaFact]
     public void PortraitEditorLocksOnDisconnectAndScrollsWithFooterPinned()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -472,7 +544,7 @@ public class PrivateWindowTests
                          editor.HeightAxis.Pixels, editor.Reset, editor.Plus, editor.Minus })
                 Assert.False(control.IsEffectivelyEnabled);
             Assert.True(editor.Cancel.IsEffectivelyEnabled);
-            window.Height = 400;
+            window.ApplyViewSize(new Size(584, 400));
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(180, editor.Stage.Height);
             Assert.True(editor.Middle.Extent.Height > editor.Middle.Viewport.Height);

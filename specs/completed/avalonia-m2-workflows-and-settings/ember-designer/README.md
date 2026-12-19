@@ -1,7 +1,7 @@
 # Windows overview — Ember Designer variations
 
 Three alternative monitor-card designs for the Windows overview, created in
-`specs/active/avalonia-m2-workflows-and-settings/ember-designer/` from
+`specs/completed/avalonia-m2-workflows-and-settings/ember-designer/` from
 [windows-overview.html](../windows-overview.html). Open
 [archive/index.html](archive/index.html) to compare the archived
 variations side by side, or open any file standalone. All are self-contained, simulated-data only, and preserve the
@@ -44,7 +44,7 @@ tiles remain as alternatives.
 
 **Variation 8** ([variation-8-topstrip-edit.html](variation-8-topstrip-edit.html))
 is variation 5 with learnings from Grok's
-[`05-edit-caption.html`](../grok-4.6-high-designer/05-edit-caption.html)
+[`05-edit-caption.html`](../grok-4.6-high-designer/window-overview/05-edit-caption.html)
 folded in — kept from Grok: the centred pencil “Edit” hint fading in on
 hover/focus (teaches the click target without permanent chrome), the
 “Order” micro-label appearing beside the pill, window title-bar bands at

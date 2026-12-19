@@ -30,16 +30,14 @@ public sealed partial class MonitorEditor : UserControl
 
     private readonly MonitorDraft _draft = null!;
     private readonly WorkflowViewModel _model = null!;
-    private readonly double _initialWidth;
     internal event Action? LayoutChanged;
 
     public MonitorEditor() => InitializeComponent();
 
-    internal MonitorEditor(WorkflowViewModel model, double width) : this()
+    internal MonitorEditor(WorkflowViewModel model) : this()
     {
         _model = model;
         _draft = model.Editor!;
-        _initialWidth = width;
         Preview.Draft = _draft;
         WidthAxis.Attach(_draft, true);
         HeightAxis.Attach(_draft, false);
@@ -126,8 +124,8 @@ public sealed partial class MonitorEditor : UserControl
 
     private double Aspect => _draft.Display.Bounds.Width / _draft.Display.Bounds.Height;
     private double PreferredHeight(double width) => Math.Min(width / Aspect, Aspect < 1 ? 452 : double.PositiveInfinity);
-    internal Size AutomaticSize => new(_initialWidth,
-        Math.Ceiling(64 + 63 + ControlsHeight + PreferredHeight(Math.Max(584, _initialWidth) - 32) + (_draft.Connected ? 0 : 50)));
+    internal double DesiredHeight(double width) =>
+        Math.Ceiling(64 + 63 + ControlsHeight + PreferredHeight(Math.Max(584, width) - 32) + (_draft.Connected ? 0 : 50));
 
     // Preset + stage margins + two axis rows + the reserved stepper row.
     private const double ControlsHeight = 68 + 34 + 104 + 44;

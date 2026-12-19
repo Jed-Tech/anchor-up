@@ -110,6 +110,14 @@ public sealed class SettingsWorkflowTests
     {
         using var f = new Fixture(conflict: true);
         var w = f.Window;
+        const string description = "Arrange every open EVE client, including previously arranged clients.";
+        void CheckHelp(string expected)
+        {
+            Assert.Equal(expected, ToolTip.GetTip(w.ArrangeAll));
+            Assert.Equal(expected, Avalonia.Automation.AutomationProperties.GetHelpText(w.ArrangeAll));
+        }
+        CheckHelp(description + Environment.NewLine + "Ctrl+Alt+A (unavailable)");
+        Assert.EndsWith(Environment.NewLine + "Ctrl+Alt+N", f.Model.ArrangeNewHelp);
         f.Click(w.SettingsTab);
         Assert.Equal(433, w.Height);
         Assert.Contains("Unavailable", w.NoteAll.Text);
@@ -129,13 +137,16 @@ public sealed class SettingsWorkflowTests
         f.Click(w.RecordAll);
         f.Key(PhysicalKey.F7);
         Assert.Equal(F7, f.Model.Draft.Preferences.ArrangeAll);
+        CheckHelp(description + Environment.NewLine + "F7");
         Assert.False(w.Recording);
         f.Click(w.ClearAll);
         Assert.Null(f.Model.Draft.Preferences.ArrangeAll);
+        CheckHelp(description);
         Assert.Equal("↺", w.ClearAll.Content);
         Assert.Null((await f.Store.LoadAsync(f.Root, TestContext.Current.CancellationToken)).Settings!.Preferences.ArrangeAll);
         f.System.Conflict = null;
         f.Click(w.ClearAll);
+        CheckHelp(description + Environment.NewLine + "Ctrl+Alt+A");
         Assert.Equal(Defaults.ArrangeAll, f.Model.Draft.Preferences.ArrangeAll);
         Assert.Equal(433, w.Height);
         f.Click(w.AboutTab);
@@ -380,6 +391,7 @@ public sealed class SettingsWorkflowTests
         {
             using var f = new Fixture(new([missing with { Enabled = enabled }], Defaults));
             Assert.Contains(enabled ? "connected" : "No monitors enabled", f.Model.PrivateFeedback);
+            Assert.Equal(f.Model.PrivateFeedback, ToolTip.GetTip(f.Window.ArrangeAll));
             f.Click(f.Window.WindowsTab);
             Assert.True(f.Window.UnavailableSection.IsVisible);
             Assert.Equal(enabled ? "No enabled monitor is connected." : "No monitors enabled.", f.Window.OverviewStatus.Text);

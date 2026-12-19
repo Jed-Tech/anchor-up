@@ -1,6 +1,8 @@
 <Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       x:Class="EveWindowArranger.Desktop.Views.EditorAxis" Height="52" ColumnDefinitions="86,*,92" ColumnSpacing="10">
  <Grid.Resources>
+  <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#D4A15E"/>
+  <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#D4A15E"/>
   <SolidColorBrush x:Key="SliderThumbBackground" Color="#D4A15E"/>
   <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#E6B879"/>
   <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#B88B51"/>
