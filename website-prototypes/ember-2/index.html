@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up — put your EVE windows where you left them</title>
+<meta name="description" content="Anchor Up is a free Windows utility that arranges multiple EVE Online clients across your monitors when you click Arrange all clients or press Ctrl+Alt+F12.">
+<link rel="icon" href="assets/eve-window-arranger.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="doc-header">
+  <div class="doc-wrap header-inner">
+    <a class="brand" href="#top">
+      <img src="assets/eve-window-arranger.png" alt="" width="30" height="30">
+      <span><strong>Anchor Up</strong> <span class="brand-sub">EVE Window Arranger</span></span>
+    </a>
+    <a class="btn btn-small-dark" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="top" class="doc-wrap">
+  <section class="intro">
+    <h1>Stop dragging EVE windows every time you log in.</h1>
+    <p class="lede">If you run more than one EVE client on more than one monitor, you already know this part. Each client opens somewhere on the desktop. You spend a few minutes pulling them into shape before you can fly. Anchor Up does that step for you.</p>
+    <p>You pick your screens and the order they should fill. From then on, pressing <strong>Arrange all clients</strong> (Ctrl+Alt+F12) puts each windowed client back in its slot. Pressing <strong>Arrange new clients</strong> (Ctrl+Alt+F11) places only the ones that are out of position, so an alt you just logged in lands where it belongs and everything else stays as it is.</p>
+    <p>Nothing moves on its own. Anchor Up waits until you click a button, use a hotkey, or left-click its tray icon.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download Anchor Up for Windows</a>
+      <span class="cta-note">Portable ZIP from the releases page. Free under GPL-3.0.</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="chore-heading">
+    <h2 id="chore-heading">The chore, as it stands</h2>
+    <p>Close EVE at the end of a session and Windows forgets nothing, but it also guarantees nothing. Next session the clients open in a pile, often on the wrong screen, sometimes stacked so that only a title bar shows. You drag, resize, and nudge until the fleet matches the picture in your head. Log in a replacement after a disconnect and you do a smaller version of the same job.</p>
+    <p>Anchor Up replaces the dragging. You set the layout once: which screens, in which order, with the client you launch first taking the first slot each time. After that the arrangement is a button press. You can also give each screen its own layout if, say, your main and scout share one screen while haulers spread across another. Open more clients than a screen has slots for and the extras stack in the same places.</p>
+  </section>
+
+  <section aria-labelledby="panel-heading">
+    <h2 id="panel-heading">What the panel looks like</h2>
+    <p>The Clients page keeps to three things: how many clients are open, the two arrange buttons, and a status line. Closing the panel parks Anchor Up in the system tray by the clock. From there you can arrange by left-click, or open Arrange Clients, Control Panel, or Exit from the right-click menu.</p>
+
+    <figure class="mock-figure">
+      <div class="mock-panel" aria-hidden="true">
+        <div class="mock-sidebar">
+          <span class="mock-nav active">Clients</span>
+          <span class="mock-nav">Windows</span>
+          <span class="mock-nav">Settings</span>
+        </div>
+        <div class="mock-main">
+          <p class="mock-count">4 EVE clients open.</p>
+          <div class="mock-buttons">
+            <span class="mock-btn mock-primary">Arrange all clients</span>
+            <span class="mock-btn mock-secondary">Arrange new clients</span>
+          </div>
+          <div class="mock-footer">
+            <span class="mock-status">Ready.</span>
+            <span class="mock-hide">Hide to tray</span>
+          </div>
+        </div>
+      </div>
+      <figcaption>The Clients page, drawn as a picture. The buttons in the picture do nothing; the buttons in the app move windows when you click them. Hotkeys: Ctrl+Alt+F12 for all clients, Ctrl+Alt+F11 for new clients only.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Which button does what</caption>
+        <thead>
+          <tr><th scope="col">Action</th><th scope="col">Hotkey</th><th scope="col">What moves</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Arrange all clients</th>
+            <td>Ctrl+Alt+F12</td>
+            <td>Every client goes to its assigned slot, in launch order. Good after log-in or a messy crash.</td>
+          </tr>
+          <tr>
+            <th scope="row">Arrange new clients</th>
+            <td>Ctrl+Alt+F11</td>
+            <td>Only clients that are not in position yet. Windows you moved, resized, or minimized yourself are left alone.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="aside">Pick Arrange all when you want the known-good layout back. Pick Arrange new when you have just logged in another alt and do not want the rest of the fleet disturbed.</p>
+  </section>
+
+  <section aria-labelledby="start-heading">
+    <h2 id="start-heading">Setting it up</h2>
+    <ol class="steps">
+      <li><strong>Switch your clients to windowed mode in EVE.</strong> Anchor Up cannot move a fullscreen client, so fullscreen clients are skipped.</li>
+      <li><strong>Extract the ZIP and run the exe.</strong> The file is <code>AnchorUp-0.9.0-win-x64.zip</code>. There is no installer to step through and no separate .NET download.</li>
+      <li><strong>Choose your screens.</strong> Open the Windows page, click <strong>Monitors…</strong>, then <strong>Identify displays</strong>. Select the screens you fly on in the order you want them filled, then click <strong>Save</strong>. Redo this only if your monitor setup changes.</li>
+      <li><strong>Log in as you normally would.</strong> Launch order matters: the first client you launch takes the first slot.</li>
+      <li><strong>Arrange.</strong> Click <strong>Arrange all clients</strong> on the Clients page, or press Ctrl+Alt+F12. After that, day-to-day use is the tray icon and the two hotkeys.</li>
+    </ol>
+    <p>If a client seems to have been missed, wait until it has fully loaded into space and press Arrange new clients again. If the screens fill in the wrong order, go back to step 3 and save the order again.</p>
+  </section>
+
+  <section aria-labelledby="limits-heading" class="limits">
+    <h2 id="limits-heading">Limits, stated plainly</h2>
+    <ul>
+      <li><strong>Windows and windowed mode only.</strong> Each client you want placed needs to run in a window. Fullscreen clients are skipped.</li>
+      <li><strong>The download is unsigned.</strong> Windows SmartScreen may warn about the publisher the first time you run it. That warning comes from the missing signature, not from an installer.</li>
+      <li><strong>It moves windows, nothing else.</strong> Anchor Up does not log you in, launch clients, or change EVE settings. Arrange new clients leaves windows you moved or minimized where they are.</li>
+      <li><strong>Free and open source.</strong> Anchor Up is released under GPL-3.0. It is a community project and is not affiliated with CCP Games.</li>
+    </ul>
+  </section>
+
+  <section class="closing-box">
+    <h2>One click instead of ten drags</h2>
+    <p>Set the screens once. Log in in your usual order. Press Ctrl+Alt+F12 and fly. When ranks grow mid-session, Ctrl+Alt+F11 puts the newcomer in place without touching the rest.</p>
+    <a class="btn btn-primary" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download Anchor Up</a>
+    <p class="cta-note">Releases page on GitHub. Extract the ZIP, run the exe, pick your screens.</p>
+  </section>
+</main>
+
+<footer class="doc-footer">
+  <div class="doc-wrap footer-inner">
+    <span>Anchor Up — EVE Window Arranger</span>
+    <span>Community project, GPL-3.0. Not affiliated with CCP Games.</span>
+  </div>
+</footer>
+</body>
+</html>

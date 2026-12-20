@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor Up — EVE Window Arranger</title>
+<meta name="description" content="Anchor Up arranges your EVE Online windows across the monitors you picked, in the order you picked them. Free and open source for Windows.">
+<link rel="icon" href="assets/eve-window-arranger.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Anchor Up home">
+      <img src="assets/eve-window-arranger.png" alt="" width="34" height="34">
+      <span class="brand-text">
+        <span class="brand-name">Anchor Up</span>
+        <span class="brand-sub">EVE Window Arranger</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#start">Get started</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <a class="btn btn-nav" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>Every client<br>in position.</h1>
+        <p class="lede">Anchor Up is a small Windows utility for pilots who fly more than one EVE client. You tell it which screens to use and in which order. You log in as usual. Then you click <strong>Arrange all clients</strong> and each window goes to the slot you picked for it.</p>
+        <p class="hero-note">Nothing moves until you click. Leave Anchor Up in the tray next to the clock and drive the whole thing from the hotkeys.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-large" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download for Windows</a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
+        </div>
+        <p class="fine-print">Free and open source under GPL-3.0. Portable ZIP. No installer.</p>
+        <ul class="quick-facts">
+          <li><span class="fact-key">Ctrl+Alt+F12</span> arranges every client</li>
+          <li><span class="fact-key">Ctrl+Alt+F11</span> arranges only the new ones</li>
+          <li><span class="fact-key">Windows only</span> for windowed EVE clients</li>
+        </ul>
+      </div>
+
+      <figure class="diagram-card" aria-labelledby="diagram-title">
+        <figcaption class="diagram-head">
+          <span id="diagram-title">Two screens, four clients</span>
+          <button type="button" class="btn btn-small" id="replayBtn">Replay placement</button>
+        </figcaption>
+        <div class="stage" id="stage">
+          <div class="monitors" aria-hidden="true">
+            <div class="monitor">
+              <span class="monitor-label">Screen 1</span>
+              <span class="stand"></span>
+            </div>
+            <div class="monitor">
+              <span class="monitor-label">Screen 2</span>
+              <span class="stand"></span>
+            </div>
+          </div>
+          <div class="client c1" aria-hidden="true"><span class="client-bar">Client 1</span><span class="client-body ship"></span></div>
+          <div class="client c2" aria-hidden="true"><span class="client-bar">Client 2</span><span class="client-body stars-a"></span></div>
+          <div class="client c3" aria-hidden="true"><span class="client-bar">Client 3</span><span class="client-body stars-b"></span></div>
+          <div class="client c4" aria-hidden="true"><span class="client-bar">Client 4</span><span class="client-body ship"></span></div>
+        </div>
+        <p class="diagram-status" id="diagramStatus" role="status">Client 1 was launched first, so it takes the first slot on Screen 1. Client 3 starts Screen 2. Order follows launch order.</p>
+        <p class="diagram-caption">Illustration. In the app the windows jump straight to their slots when you press the button.</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <h2>The routine it takes off your plate</h2>
+      <div class="two-col">
+        <div>
+          <p>You know the log-in. Each EVE client opens wherever Windows left it. You drag one to the left monitor, resize another, hunt for the third behind the first two, and arrange the pile by hand. Close the game and the whole setup resets for next time.</p>
+          <p>Anchor Up remembers the screens you picked and the order you picked them in. One click puts every client back in its slot, the same way you left it. If you launch a fifth alt midway through a session, <strong>Arrange new clients</strong> places that one and leaves the rest alone.</p>
+        </div>
+        <div>
+          <p>Each screen can carry its own layout. A main with a scout tucked beside it on Screen 1. Haulers spread across Screen 2. If you open more clients than a screen has slots for, the extras stack in the same spots until you close something.</p>
+          <p>The client you launched first goes first. That is the whole rule. Keep the same launch order each session and the setup comes back the same way.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="wrap">
+      <h2>Two buttons. That is most of it.</h2>
+      <p class="section-intro">Both buttons live on the Clients page, in the tray menu, and on the hotkeys above. Pick by what you want moved.</p>
+      <div class="action-grid">
+        <article class="action-card primary-card">
+          <h3>Arrange all clients</h3>
+          <p class="hotkey">Ctrl+Alt+F12</p>
+          <p>Puts every client in its assigned slot. Use it after log-in, or when a crash and a relaunch have scrambled the desktop.</p>
+          <p class="action-warn">This one moves windows you shifted on purpose, too. If a window sits somewhere odd because you dragged it there during a fight, Arrange all will put it back.</p>
+        </article>
+        <article class="action-card">
+          <h3>Arrange new clients</h3>
+          <p class="hotkey">Ctrl+Alt+F11</p>
+          <p>Places only the clients that are not in their slots yet. Log in another alt and it lands where it belongs while the rest of the fleet stays put.</p>
+          <p class="action-warn">Windows you moved, resized, or minimized yourself stay where you left them. Arrange new clients skips them.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <h2>Get started</h2>
+      <ol class="steps">
+        <li>
+          <h3>Set your clients to windowed mode</h3>
+          <p>In EVE, switch each client you want anchored from fullscreen to windowed. Anchor Up skips fullscreen clients entirely, so a fullscreen main will stay where it opened.</p>
+        </li>
+        <li>
+          <h3>Pick your screens once</h3>
+          <p>Run <code>EveWindowArranger.exe</code>. On the Windows page click <strong>Monitors…</strong>, then <strong>Identify displays</strong>. Click the screens you use, in the order you want clients to fill them, and press <strong>Save</strong>. You only do this when your monitor setup changes.</p>
+        </li>
+        <li>
+          <h3>Log in</h3>
+          <p>Launch your clients in your usual order. The first one you launch takes the first slot. Windows can open in a heap; it does not matter yet.</p>
+        </li>
+        <li>
+          <h3>Arrange</h3>
+          <p>Click <strong>Arrange all clients</strong> on the Clients page, or press Ctrl+Alt+F12. Each client moves to its slot across your picked screens.</p>
+        </li>
+        <li>
+          <h3>Leave it in the tray</h3>
+          <p>Close the panel and Anchor Up parks next to the clock. Left-click runs your chosen action (Arrange all clients by default). Right-click gives you Arrange Clients, Control Panel, or Exit. Day to day, the hotkeys are the fastest way in.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="limits">
+    <div class="wrap">
+      <h2>What to know before you download</h2>
+      <div class="limits-grid">
+        <article>
+          <h3>Windowed clients only</h3>
+          <p>Anchor Up works on windowed EVE clients on Windows. Fullscreen clients are skipped and stay where you left them.</p>
+        </article>
+        <article>
+          <h3>The ZIP is unsigned</h3>
+          <p>The download is a portable ZIP (<code>AnchorUp-0.9.0-win-x64.zip</code>). Extract it and run the exe. There is no installer and no separate .NET download. Because the build is unsigned, Windows SmartScreen may warn about the publisher on first run.</p>
+        </article>
+        <article>
+          <h3>Free, open source, community built</h3>
+          <p>Anchor Up is free under GPL-3.0. It is a community project. It is not affiliated with CCP Games, and it does not touch the EVE client itself. It only moves windows on your desktop when you tell it to.</p>
+        </article>
+        <article>
+          <h3>Wait for space</h3>
+          <p>If a client does not move, it may still be loading. Wait until it is fully in space, then press Arrange new clients again. If screens come up in the wrong order, repeat the Monitors step and re-save the order.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap closing-inner">
+      <img src="assets/eve-window-arranger.png" alt="" width="56" height="56">
+      <h2>Log in. Click once. Fly.</h2>
+      <p>Download the ZIP, extract it, pick your screens, and arrange your fleet. The first setup takes a couple of minutes. Every session after that is one click.</p>
+      <a class="btn btn-primary btn-large" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download Anchor Up</a>
+      <p class="fine-print">Windows only · GPL-3.0 · Unsigned download, SmartScreen may warn</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>Anchor Up — EVE Window Arranger</span>
+    <span>Community project. Not affiliated with CCP Games.</span>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
