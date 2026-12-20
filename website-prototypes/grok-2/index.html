@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download Anchor Up</title>
+  <meta name="description" content="Download Anchor Up, a free Windows utility that arranges multiple EVE Online clients across the monitors you pick.">
+  <link rel="icon" href="assets/eve-window-arranger.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <img src="assets/eve-window-arranger.png" width="32" height="32" alt="">
+    <div>
+      <p class="name">Anchor Up</p>
+      <p class="tag">EVE Window Arranger</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Anchor Up arranges your EVE clients</h1>
+      <p>A free Windows utility for people who fly more than one EVE Online client. You pick the screens and the order. A hotkey puts each window in its slot and sizes it to the layout you saved.</p>
+      <p class="safety">It moves EVE windows on the desktop. It does not log in, send keystrokes or mouse input, or change EVE settings.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download</a>
+        <a class="src" href="https://github.com/Jed-Tech/anchor-up">Source on GitHub</a>
+      </div>
+      <p class="meta">64-bit Windows. Portable ZIP. No installer and no separate .NET download.</p>
+      <p class="meta">The ZIP is unsigned. Windows may warn about the publisher. Get it only from the releases page.</p>
+      <p class="meta">You pick screens once. First setup is about a couple of minutes.</p>
+      <figure class="shot shot-app">
+        <img src="assets/screenshots/app-clients.png" width="800" height="280" alt="Placeholder for a screenshot of the full Anchor Up window on the Clients page, including the title bar, client count, Arrange all clients, Arrange new clients, and Ready.">
+        <figcaption>app-clients.png. Full Anchor Up window, including the title bar. Clients page with the live count, both arrange buttons, and Ready. Capture at 100% Windows scaling. Minimum 600×220. No character names required.</figcaption>
+      </figure>
+    </section>
+
+    <section class="demo-block" aria-label="Illustration of windows jumping into a layout">
+      <div class="stage" id="stage">
+        <div class="demo-win gun" data-slot="0">
+          <span class="bar">Client 1</span>
+          <span class="fill"></span>
+        </div>
+        <div class="demo-win red" data-slot="1">
+          <span class="bar">Client 2</span>
+          <span class="fill"></span>
+        </div>
+        <div class="demo-win bronze" data-slot="2">
+          <span class="bar">Client 3</span>
+          <span class="fill"></span>
+        </div>
+        <div class="demo-win olive" data-slot="3">
+          <span class="bar">Client 4</span>
+          <span class="fill"></span>
+        </div>
+        <div class="demo-win mid" data-slot="4">
+          <span class="bar">Client 5</span>
+          <span class="fill"></span>
+        </div>
+      </div>
+      <div class="demo-row">
+        <p>Illustration. Five clients, four slots, the extra one stacks. The app jumps windows to their slots and sizes them. They do not slide.</p>
+        <button type="button" class="replay" id="replay">Replay</button>
+      </div>
+      <figure class="shot shot-arranged">
+        <img src="assets/screenshots/arranged-windows.png" width="1280" height="720" alt="Placeholder for a 16:9 screenshot of EVE Online clients sitting in their monitor slots after Arrange all.">
+        <figcaption>arranged-windows.png. Real desktop capture goes here: clients in their slots after Arrange all, 16:9. Capture at 100% Windows scaling. Minimum 1280×720. Own account only; no chat windows or member lists.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Two actions</h2>
+      <p><strong>Arrange all clients</strong> (Ctrl+Alt+F12) puts every client back in its slot and sizes it to the layout you saved. The one you launched first goes first, so the setup comes back the way you left it.</p>
+      <p><strong>Arrange new clients</strong> (Ctrl+Alt+F11) places only the clients that are not in position yet. An alt you just logged in, or a replacement after a crash. Windows you moved, resized, or minimized stay put.</p>
+    </section>
+
+    <section>
+      <h2>Once, then the tray</h2>
+      <p>Screens are picked once. First setup is about a couple of minutes.</p>
+      <ol>
+        <li>Set the clients you want anchored to windowed mode in EVE.</li>
+        <li>Run Anchor Up. On the Windows page, click Monitors…, then Identify displays. Pick screens and order, then Save.</li>
+        <li>Log in, then click Arrange all clients (or Ctrl+Alt+F12).</li>
+      </ol>
+      <div class="tray-row">
+        <p>Day to day, close the panel. It waits in the tray next to the clock. Left-click runs the action you chose in Settings (Arrange all clients unless you changed it). Right-click for Arrange Clients, Control Panel, or Exit.</p>
+        <figure class="shot shot-tray">
+          <img src="assets/screenshots/tray-icon.png" width="480" height="120" alt="Placeholder for a small crop of the Windows taskbar corner showing the Anchor Up tray icon next to the clock.">
+          <figcaption>tray-icon.png. Small crop of the taskbar corner with the Anchor Up icon by the clock. 100% Windows scaling. Minimum 240×64. No notification text needed.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="faq">
+      <h2>Before you download</h2>
+
+      <details>
+        <summary>Does it move windows by itself?</summary>
+        <p>No. Nothing moves until you click Arrange all clients, press Ctrl+Alt+F12, or use the tray action you picked. Then the windows jump to their slots. They do not slide across the desktop.</p>
+      </details>
+      <details>
+        <summary>Does arranging resize the clients?</summary>
+        <p>Yes. Arrange all moves each client to its slot and sizes it to the layout you saved for that screen. Arrange new leaves windows you already moved, resized, or minimized.</p>
+      </details>
+      <details>
+        <summary>Do clients need to be windowed?</summary>
+        <p>Yes. Set windowed mode in EVE first. Fullscreen clients are skipped and stay where they are.</p>
+      </details>
+      <details>
+        <summary>What if I have more clients than slots?</summary>
+        <p>Each screen has its own layout. Extra clients stack in the same spots.</p>
+      </details>
+      <details>
+        <summary>Why might Windows warn me?</summary>
+        <p>The ZIP is unsigned, so SmartScreen may warn about the publisher. Get the file from the GitHub releases page. There is no installer and no separate .NET download.</p>
+      </details>
+      <details>
+        <summary>Is this an official CCP tool?</summary>
+        <p>No. Anchor Up is a community project under GPL-3.0 and is not affiliated with CCP Games. Windows only, 64-bit.</p>
+      </details>
+    </section>
+
+    <section class="bottom-cta">
+      <h2>Latest release</h2>
+      <p>Same link as above. Open the latest GitHub release, grab the ZIP, extract, run.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download</a>
+        <a class="src" href="https://github.com/Jed-Tech/anchor-up">Source on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Anchor Up · EVE Window Arranger · GPL-3.0</p>
+    <p>Not affiliated with CCP Games.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
