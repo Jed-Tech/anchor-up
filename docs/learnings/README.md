@@ -26,5 +26,6 @@ in [the README](../../README.md), implementation in
 ## Windows distribution
 
 - [Velopack installation and update notifications](velopack.md) covers the
-  proposed beta experience, integration risks, and prototype checks.
+  proposed beta experience, integration risks, prototype checks, and
+  2026-12-20 live Windows measurements.
 
