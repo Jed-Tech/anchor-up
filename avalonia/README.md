@@ -99,7 +99,10 @@ The first launch starts fresh if that directory has no settings.
 Keep `%LOCALAPPDATA%\AnchorUp-EVE\` reserved for application installation.
 Setup may replace everything in that installation directory. There is no
 migration from development builds. Uninstall through Windows Settings → Apps.
-User data stays available for reinstall. For setup issues, check
+Uninstall removes the sign-in entry but keeps your settings and saved layouts.
+If **Start Anchor Up with Windows** was enabled, the first launch after
+reinstall enables it again. Turn it off in Settings before uninstalling if
+you want it to stay off. For setup issues, check
 `%LOCALAPPDATA%\velopack\velopack.log` and `velopack_AnchorUp-EVE.log`.
 
 ## Toolchain safety

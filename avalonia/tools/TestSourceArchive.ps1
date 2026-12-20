@@ -79,16 +79,24 @@ try {
 
     $run1 = Join-Path $isoRoot 'run1'
     $run2 = Join-Path $isoRoot 'run2'
-    $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $run1
-    if ($LASTEXITCODE -ne 0) { throw "First build failed ($LASTEXITCODE)." }
+    $savedParameters = $env:GIT_CONFIG_PARAMETERS
+    try {
+        foreach ($dir in $run1, $run2) {
+            $mode = if ($dir -eq $run1) { 'true' } else { 'false' }
+            $env:GIT_CONFIG_PARAMETERS = "$savedParameters 'core.autocrlf=$mode'".Trim()
+            if ((Invoke-GitText @('config','--get','core.autocrlf')) -ne $mode) { throw 'Git override failed.' }
+            $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $dir
+            if ($LASTEXITCODE -ne 0) { throw "Archive failed with core.autocrlf=$mode." }
+        }
+    } finally {
+        $env:GIT_CONFIG_PARAMETERS = $savedParameters
+    }
     $summary1 = Get-Content -LiteralPath (Join-Path $run1 'summary.json') -Raw | ConvertFrom-Json
-    $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $run2
-    if ($LASTEXITCODE -ne 0) { throw "Second build failed ($LASTEXITCODE)." }
     $summary2 = Get-Content -LiteralPath (Join-Path $run2 'summary.json') -Raw | ConvertFrom-Json
 
     $headAfter = Invoke-GitText @('rev-parse', 'HEAD')
     $statusAfter = Invoke-GitText @('status', '--porcelain=v1', '--untracked-files=normal')
-    Add-Check 'Reproducible ZIP bytes across two runs' `
+    Add-Check 'Reproducible ZIP bytes with core.autocrlf true and false' `
         ($summary1.Sha256 -eq $summary2.Sha256 -and $summary1.ArchiveBytes -eq $summary2.ArchiveBytes) `
         "$($summary1.Sha256)"
     Add-Check 'No Git writes (HEAD and status unchanged)' `

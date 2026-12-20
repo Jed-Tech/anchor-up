@@ -92,7 +92,8 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   notices and document redistribution, dated changes, and source obligations.
   Show `Copyright © 2026 Jed-Tech`, attribution, license, warranty disclaimer,
   and access to notices in About.
-- [ ] Verify About and both notice links interactively in the packaged app.
+- [x] Verify About and both notice links interactively in the packaged app.
+  Server 2022 scenario A opened both installed files at 0.9.0.
 
 ### 3. Packaging and release preparation
 
@@ -210,28 +211,32 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [ ] Distinguish those results from M3 package checks and physical Windows 10
   results in the release notes. Record the VM build if available. Leave Windows
   11 hardware, GPU and physical mixed-DPI gaps explicit without blocking release.
-- [ ] Extract the source archive into a clean workspace, rebuild with documented
+- [x] Extract the rehearsal source archive into a clean workspace, rebuild with documented
   prerequisites, and compare the rebuilt unsigned payload against the retained
   pre-signing manifest. Compare exact ZIP, full package and Setup SHA-256
-  across two clean builds with the production flags. Compare internal
+  across two clean builds with the production flags.
+- [ ] Repeat with final Corresponding Source and compare internal
   `assets.win.json` by membership because array order varied. The prototype's
   repeatability pair used a renamed assembly and omitted the runtime flag.
   Verify installed About and both notice links under `current\`.
 - [ ] Download the candidate from the selected Actions run and verify its
   checksum before compiled-package checks. Record the run URL with the results.
-- [ ] On a clean standard-user VM without system .NET, verify x64 Setup
+- [x] On a clean standard-user VM without system .NET, verify x64 Setup
   needs no UAC or runtime download. Check interactive progress and visible
   Clients launch, silent install without launch, Start menu only, correct
   shortcut under `current\`, Windows Apps entry/version and no default Run
   value. Record Setup bytes, installed total, `current\` and `packages\`
-  before and after upgrade. Check the old cached full package is retired.
-- [ ] Exercise 0.9.0 → 0.9.1 with disposable data and a local test version.
+  before upgrade. Check the old cached full package is retired.
+- [x] Record installed, current and cache bytes after upgrade.
+- [x] Exercise 0.9.0 → 0.9.1 with disposable data and a local test version.
   Test closed, tray-hidden and unsaved editor states, Update/Downgrade
-  prompts and cancellation. Setup can kill the process, lose drafts and
-  leave stale tray icons. Verify saved layouts and schema-2 recovery survive,
-  interactive relaunch shows Clients, and opt-in stub sign-in remains quiet.
-  Verify shortcut repair, interrupted Setup retry, uninstall removal of app,
-  shortcut, Apps entry and Run value, then reinstall with retained data/logs.
+  prompts and cancellation. Verify saved layouts, visible interactive
+  relaunch, quiet stub sign-in and interrupted Setup retry.
+- [x] Verify interactive and silent uninstall, removal of the installation,
+  shortcut, Apps entry and Run value, and restoration of the saved layout
+  and retained sign-in preference on launch after reinstall.
+- [ ] Check tray overflow for stale icons, shortcut repair, schema-2 backup
+  recovery and retained logs explicitly on the final candidate.
 - [ ] Verify a browser-downloaded Setup with Mark of the Web on consumer
   Windows. Record SmartScreen, unknown publisher and Defender behavior
   and any Windows 11 24H2 gaps. The local Server 2022 prototype had no
@@ -284,6 +289,47 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### Disposable VM rehearsal at 73ca425
+
+Grok Build reported Windows Server 2022 Datacenter 21H2 x64 build 20348.6019,
+standard user, Medium integrity, no global .NET. Tests used uninstall and
+restored fixture data between cases because snapshots were unavailable.
+SDK 10.0.405, self-contained runtime 10.0.16, Velopack 1.2.161. No consumer
+Windows installer coverage follows from this run. The agent reported a
+clean checkout and removal of test installations, data, logs and registry entries.
+
+The Windows 10 checkout, Server checkout and Server source rebuild produced
+the same 58,940,863-byte unsigned Setup. The local review record confirms
+the VM hashes for the following outputs.
+
+| Artifact | SHA-256 |
+|---|---|
+| Setup | `3F71674C29B678F510AD424FA12005327DBF964F3A440D86B88F209DD1A8ABC9` |
+| Full package | `655794FC498AEDAFD0085994682F99893B47DE550B66A8F3E06192C13B37C90D` |
+| Payload ZIP | `B2A2E80EE5C766C3484B615940DB2BACB08D0F639484BB9A5B7AEEBBA78F0A12` |
+| Payload manifest | `7837308B41F5B0C7D394B88E01DA265DD0171FA370F6391523B2E3EF5084C11B` |
+
+At the same SHA, Git archive with core.autocrlf=true produced 461,748
+bytes locally. False produced the VM's 459,880 bytes. Pin conversion off
+and core.eol=lf for the archive command. Both modes then matched SHA-256
+`CEF557F876D5BB1177BBCC5820AA182671668021C9FF0854640565AF85D668D9`
+in the 13-check regression suite. Recheck on the next committed revision.
+
+| Case | Evidence and remaining work |
+|---|---|
+| A–D | Passed interactive and silent install, Start menu only, Apps entry, schema 2 and backup retention, opt-in stable stub, quiet startup and single-window restore. Initial installed tree 167,391,068 bytes, current 110,271,901, cache 51,411,391. |
+| E | Failure handling and opt-in persistence passed. GitHub check failed in 529 ms, navigation took 21 ms. Successful live notification, slow response during arrangement and network trace remain unverified. |
+| F, H, J | Update cancellation, interactive and silent upgrade, old cache retirement, downgrade cancellation and completion, saved layout and interrupted Setup retry passed. 0.9.1 was a local fixture only. |
+| G | Passed on follow-up. A bounded UI Automation lookup confirmed the unsaved badge before Update. Setup killed 0.9.0 and launched one visible 0.9.1 process. The horizontal tile draft was lost. The saved Corners layout (1014×718, count 4) survived. Keep the save and tray Exit warning. |
+| I | Passed on follow-up. Confirming OK in Anchor Up Uninstall returned exit 0. The installation, Start menu shortcut, Apps entry and Run value were removed. Settings retained Corners and the enabled sign-in preference. First launch after silent 0.9.1 reinstall restored the layout and the quoted stable launcher command with --startup. |
+| K | Blocked. Local unsigned Setup lacked Zone.Identifier. Defender enabled. SmartScreen remains open for a genuine consumer Windows download. |
+
+The 0.9.1 fixture occupied 167,391,076 bytes after upgrade. The launcher
+used 483,840 bytes, Update.exe 5,223,936, current 110,271,901 and packages
+51,411,399. Only the 0.9.1 full package and an empty lock remained in cache.
+The follow-up used the same detached revision and Server 2022 standard-user
+environment. Grok Build reported complete cleanup and a clean Git checkout.
 
 ### 2026-12-20 Velopack rehearsal on Windows 10 19045
 
