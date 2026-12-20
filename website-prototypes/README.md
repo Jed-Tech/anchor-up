@@ -95,6 +95,23 @@ Two prototypes from the same designer must look and read like different
 pages, not reskins. Different hero, different structure, different voice
 within the copy rules.
 
+## Status
+
+Four prototypes sit on this branch: `ember-1/`, `ember-2/`, `grok-1/`, and
+`grok-2/`. Each page has screenshot slots in its own `assets/screenshots/`
+folder, with the same filenames everywhere: `app-clients.png` (Anchor Up
+window, at least 1200×420, title bar included), `tray-icon.png` (taskbar
+corner crop, at least 640×160), and `arranged-windows.png` (clients in
+slots, at least 1280×720). One set of real captures, shot to each page's
+figcaption instructions at 100% Windows scaling, replaces the placeholder
+in every folder. No chat text or personal details in the arranged shot.
+
+Known blocker: every Download button links to
+`https://github.com/Jed-Tech/anchor-up/releases/latest`, which returned 404
+when checked on 2026-12-20 because no release is published yet. Publish a
+release with the Windows ZIP before announcing the page or enabling Pages
+for public traffic, or the buttons will dead-end.
+
 ## Preview
 
 Open any prototype's `index.html` in a browser. To preview on GitHub Pages,
