@@ -106,6 +106,32 @@ public sealed class SettingsWorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task ReleaseChecksAreOptInAndOfferOnlyAReleaseLink()
+    {
+        using var f = new Fixture();
+        var w = f.Window;
+        var calls = 0;
+        w.CheckReleases = () =>
+        {
+            calls++;
+            return Task.FromResult(new ReleaseCheck("Version 1.0.0 is available.", new(1, 0, 0)));
+        };
+        await w.CheckUpdatesAsync(startup: true);
+        Assert.Equal(0, calls);
+        f.Click(w.SettingsTab);
+        w.SettingsPane.ScrollToEnd();
+        f.Click(w.CheckUpdates);
+        Assert.True(w.ViewRelease.IsVisible);
+        Assert.Equal(1, calls);
+        Assert.False(f.Model.Draft.Preferences.CheckForUpdatesOnStartup);
+        f.Click(w.StartupCheck);
+        Assert.True(f.Model.Draft.Preferences.CheckForUpdatesOnStartup);
+        await w.CheckUpdatesAsync(startup: true);
+        Assert.Equal(2, calls);
+        Assert.Equal(0, f.Engine.Starts);
+    }
+
+    [AvaloniaFact]
     public async Task RecorderConsumesRegisteredChordsAndMaintainsFixedHeight()
     {
         using var f = new Fixture(conflict: true);

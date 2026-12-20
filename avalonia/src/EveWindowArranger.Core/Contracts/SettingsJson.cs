@@ -99,12 +99,17 @@ public static class SettingsJson
 
     private static AppPreferences ReadPreferences(JsonElement item)
     {
-        CheckObject(item, "preferences", "arrangeAll", "arrangeNew", "trayAction", "startWithWindows", "detailedLogging");
+        CheckObject(item, "preferences", "arrangeAll", "arrangeNew", "trayAction", "startWithWindows",
+            "detailedLogging", "checkForUpdatesOnStartup");
         var all = ReadChord(Field(item, "arrangeAll"));
         var next = ReadChord(Field(item, "arrangeNew"));
         if (all is not null && all == next)
             throw new JsonException("preferences: shortcuts must be distinct.");
-        return new(all, next, Named<TrayAction>(item, "trayAction"), Boolean(item, "startWithWindows"), Boolean(item, "detailedLogging"));
+        return new(all, next, Named<TrayAction>(item, "trayAction"), Boolean(item, "startWithWindows"), Boolean(item, "detailedLogging"))
+        {
+            CheckForUpdatesOnStartup = item.TryGetProperty("checkForUpdatesOnStartup", out _) &&
+                Boolean(item, "checkForUpdatesOnStartup")
+        };
     }
 
     private static ShortcutChord? ReadChord(JsonElement item)
@@ -211,6 +216,8 @@ public static class SettingsJson
             ["trayAction"] = preferences.TrayAction.ToString(), ["startWithWindows"] = preferences.StartWithWindows,
             ["detailedLogging"] = preferences.DetailedLogging
         };
+        // Preserve the original schema-2 representation unless the user opts in.
+        if (preferences.CheckForUpdatesOnStartup) root["preferences"]!["checkForUpdatesOnStartup"] = true;
         return root.ToJsonString();
     }
 

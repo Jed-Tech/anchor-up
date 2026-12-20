@@ -1,6 +1,7 @@
 using Avalonia;
 using EveWindowArranger.Desktop.Composition;
 using EveWindowArranger.Desktop.Platform;
+using Velopack;
 
 namespace EveWindowArranger.Desktop;
 
@@ -11,6 +12,13 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            VelopackApp.Build().SetAutoApplyOnStartup(false)
+                .OnBeforeUninstallFastCallback(_ => StartupRegistration.Uninstall())
+                .Run();
+        }
+
         if (OperatingSystem.IsWindows() && !args.Contains("--data-root") && !args.Contains(WorkflowFixtureComposition.Switch)
 #if DEBUG
             && !args.Contains(WorkflowFixtureComposition.NativeSwitch)

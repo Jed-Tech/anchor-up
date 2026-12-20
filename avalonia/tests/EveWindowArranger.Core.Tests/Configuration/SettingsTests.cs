@@ -36,6 +36,19 @@ public sealed class SettingsTests : IDisposable
         """;
 
     [Fact]
+    public void StartupUpdateChecksRequireExplicitConsent()
+    {
+        var original = SettingsJson.Read(Example).Settings!;
+        Assert.False(original.Preferences.CheckForUpdatesOnStartup);
+        var enabled = original with { Preferences = original.Preferences with { CheckForUpdatesOnStartup = true } };
+        var json = SettingsJson.Write(enabled);
+        Assert.True(SettingsJson.Read(json).Settings!.Preferences.CheckForUpdatesOnStartup);
+        Assert.Null(SettingsJson.Read(json.Replace("\"checkForUpdatesOnStartup\":true",
+            "\"checkForUpdatesOnStartup\":1")).Settings);
+        Assert.DoesNotContain("checkForUpdatesOnStartup", SettingsJson.Write(original));
+    }
+
+    [Fact]
     public void PreservesOrderedIntentAndExplicitlyClearedShortcuts()
     {
         var result = SettingsJson.Read(Example);

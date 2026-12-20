@@ -17,17 +17,21 @@ Windows hardware.
 
 - Reserve `%LOCALAPPDATA%\AnchorUp-EVE\` for installation. Store settings,
   backups, recovery files and logs in `%LOCALAPPDATA%\AnchorUp-EVE-Data\`.
-  Start fresh there and preserve schema-2 behavior across subsequent launches.
-- Prefer a per-user Velopack install with update notifications, pending the
-  [independent prototype](../../../docs/learnings/velopack.md). Offer a manual
-  check and optional startup check with disclosed GitHub access. Report
-  failures separately from no update. Offer a release link for newer eligible
-  versions and leave downloads, installation and restart under user control.
-
+  Start fresh without migration. Preserve schema-2 settings, saved layouts
+  and recovery across upgrades, uninstall and reinstall.
+- Target one self-contained, per-user Windows x64 Velopack Setup EXE.
+  Interactive installation opens Clients and creates a Start menu shortcut
+  and a Windows uninstall entry. No elevation, separate .NET install,
+  Desktop shortcut or automatic sign-in registration is required.
+- In Settings, offer **Check for updates** and opt-in **Check on startup**.
+  Disclose access to public GitHub release metadata. Keep checks nonblocking
+  and distinguish failures from a successful check that finds no update.
+  Show the newer version and a user-initiated **View release** link.
+  Leave downloads, installation and restart under user control.
 - Separate build and launch commands for Release and Debug from the repo root.
   Each launch uses fresh temporary settings.
-- One application version shared by the build, About screen, distribution
-  filenames, GitHub release title and tag.
+- One application version shared by the build, About screen, installer metadata,
+  versioned artifacts, GitHub release title and tag.
 - A repeatable GitHub Releases workflow with release notes, verified Windows
   downloads, and checksums. Prepare a draft for review before publication.
 - Reproducible Windows x64 distribution with matching Corresponding Source,
@@ -62,7 +66,9 @@ Windows hardware.
 - Never touch live EVE clients without Jeff's explicit permission.
 - Keep compiled desktop smoke tests serialized and isolated from Jeff's real settings.
 - Never publish or replace an installed copy automatically.
-- Leave existing directories untouched. Confirm destructive cleanup with Jeff.
+- Setup can replace the whole installation directory. Use disposable profiles
+  for lifecycle tests. Confirm with Jeff before overwriting or cleaning up
+  existing files on his computer or changing his startup registration.
 
 ## Success Criteria
 
@@ -81,9 +87,19 @@ Windows hardware.
   and preserve applicable notices. About shows copyright, attribution, and
   license information. Missing source, notices, or unresolved dependency
   compatibility blocks release.
-- Final distribution format, signing, and Windows 11 coverage are settled with Jeff.
-- Final Windows x64 package builds reproducibly via `./avalonia/tools/BuildWindowsPackage.ps1`
-  with verified `SHA256SUMS.txt` and zero AutoHotkey/test/dev artifacts.
+- Reproduce the unsigned Setup and its self-contained payload from the same
+  source with the pinned tools. Verify Setup SHA-256 and the payload's
+  `SHA256SUMS.txt`. Exclude AutoHotkey, test and development artifacts.
+- Verify standard-user installation, interrupted Setup recovery, upgrade,
+  uninstall and reinstall. Opt-in sign-in uses the stable `Anchor Up.exe`
+  launcher with `--startup`, stays tray-only across upgrades and leaves no
+  app-owned Run value after uninstall. Installed About links open both notices.
+- Settings and release notes warn that Setup can force-close even a tray
+  instance and discard unsaved edits. Save, finish arrangements and choose
+  **Exit** from the tray before running Setup. Closing the window only hides it.
+- Checks select the highest eligible published version across GitHub release
+  pages, ignore drafts, include prereleases for beta users and offer stable
+  releases to both audiences. Never fetch assets or apply updates automatically.
 - All automated suites and compiled smoke/workflow checks pass, and real-time Windows
   verification with Jeff confirms startup, workflows, tray/hotkeys, log privacy, and
   (with explicit permission) real EVE placement.
@@ -113,10 +129,13 @@ Windows hardware.
 - `just release` starts GitHub Actions for a pushed commit. Actions builds and
   packages on Windows, then creates a draft from the same artifacts after
   verification and approval. Tagging and publication remain separate decisions.
-- Keep the self-contained Windows x64 ZIP as the reference build. Review the
-  prototype and installer size against 30 MB with Jeff before adoption.
-  Defer production integration, installer automation and final validation.
-
+- The [live prototype](../../../docs/learnings/velopack-prototype-learnings.md)
+  measured a 58.99 MB Setup and 167.46 MB installed including its package cache.
+  Jeff accepted this size above the 30 MB review threshold for the unsigned
+  0.9.0 beta. Adopt Velopack and remeasure the final build.
+  Keep the self-contained ZIP as an internal reproducibility baseline.
+  Velopack 1.2.161 handles installation. Notifications use paginated GitHub
+  Releases JSON without an update feed or in-app updater.
 - Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
   guidance. Revisit SignPath eligibility after a public release.
 - Accept prior Grok Build Windows 11 VM testing for general functionality.

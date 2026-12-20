@@ -59,6 +59,8 @@ function Set-PanelVisible([bool]$Show) {
 function Measure-State($Page,$Cycles,$Visible) {
     $seconds=if ($Smoke) {2} else {60}
     Write-Host "$Page cycles=$Cycles visible=$Visible"
+    "Measuring $Page cycles=$Cycles visible=$Visible at $([DateTime]::UtcNow.ToString('o'))" |
+        Add-Content -LiteralPath "$($run.Path)/progress.log"
     if (!$Smoke) {Start-Sleep -Seconds 30}
     $app.Refresh()
     $cpu=$app.TotalProcessorTime.TotalSeconds
@@ -150,6 +152,10 @@ try {
             }
         }
     }
+} catch {
+    "Failed at $([DateTime]::UtcNow.ToString('o')): $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))" |
+        Add-Content -LiteralPath "$($run.Path)/progress.log"
+    throw
 } finally {
     if ($privateWs) {$privateWs.Dispose()}
     if ($app) {Stop-OwnedProcess $app; $app.Dispose()}
@@ -158,3 +164,4 @@ try {
 }
 & "$PSScriptRoot/ReadReleaseMeasurement.ps1" -RunPath $run.Path |
     Set-Content -LiteralPath (Join-Path $run.Path 'summary.json') -Encoding utf8
+"Complete at $([DateTime]::UtcNow.ToString('o'))" | Add-Content -LiteralPath "$($run.Path)/progress.log"

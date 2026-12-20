@@ -55,34 +55,55 @@ Source as required. Third-party components retain their respective terms.
 
 ## Windows beta rehearsal
 
-Run `./avalonia/tools/BuildWindowsPackage.ps1` to produce a self-contained
-Windows x64 ZIP. The summary lists its path, SHA-256 hash and per-file manifest.
-The local rehearsal is unsigned. Windows may show an unknown publisher or
-SmartScreen warning. Verify the download source and compare the output of
-`Get-FileHash -Algorithm SHA256 .\AnchorUp-0.9.0-win-x64.zip` against the
-trusted release checksum before extracting. Stop if the hash differs or the
-source is unclear. Leave Windows security protections enabled.
+Use `just release dry-run` from the repository root for a local rehearsal.
+It builds Setup from the working tree and archives committed project sources.
+Dirty results cannot demonstrate a matching rebuild. The review folder is
+internal until dependency source coverage is complete.
 
-### Running the portable ZIP on Windows x64
+Once the workflow is on GitHub, `just release` dispatches a Windows candidate
+for a clean checkout matching pushed main. This requires an authenticated
+GitHub CLI with Actions dispatch permission. It does not create a draft,
+tag or public release.
 
-1. Right-click the verified ZIP in File Explorer and choose **Extract All**.
-   Pick a folder you intend to keep, such as `Documents\Anchor Up`.
-2. Open the extracted folder and double-click **EveWindowArranger.Desktop.exe**.
-   No installer or separate .NET download is needed. Leave the other files
-   beside the executable. The current folder build needs its DLLs and JSON
-   files. The second executable, `createdump.exe`, is a .NET diagnostic tool.
-3. For easier access, right-click the app and choose **Send to → Desktop
-   (create shortcut)**. On Windows 11, choose **Show more options** first
-   if needed.
-4. Closing the window normally hides it in the system tray. Right-click
-   the tray icon and choose **Open Anchor Up App** to return or **Exit**
-   to quit. Check the hidden icons menu if necessary.
+On Windows x64, build the internal self-contained ZIP first. The installer
+script verifies that ZIP, provisions the pinned local Velopack CLI if needed,
+and creates unsigned Setup and a SHA-256 file without installing or publishing.
+
+```powershell
+$build = ./avalonia/tools/BuildWindowsPackage.ps1 -TimeoutSeconds 300 | ConvertFrom-Json
+if ($build.Outcome -ne 'Passed') { throw $build.Reason }
+$summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
+./avalonia/tools/BuildWindowsInstaller.ps1 -Summary $summary
+```
+
+### Installing and updating the Windows beta
+
+1. Once published, download `AnchorUp-EVE-win-Setup.exe` and its checksum
+   from the [official releases](https://github.com/Jed-Tech/anchor-up/releases).
+   Compare `Get-FileHash -Algorithm SHA256 .\AnchorUp-EVE-win-Setup.exe`
+   with the published SHA-256. Stop if they differ or the source is unclear.
+   The beta is unsigned. Windows may warn about an unknown publisher or
+   SmartScreen reputation. Keep Windows security protections enabled.
+2. **Before an upgrade, save edits, finish arrangements and choose Exit
+   from the tray.** Closing the window only hides it. Setup can force-close
+   the app and discard unsaved edits. Check the hidden icons menu if needed.
+3. Run Setup as your own user. Expect Anchor Up to open on Clients. Use
+   the Start menu to launch it again. Sign-in launch is optional in Settings.
+4. **Settings → Check for updates** reads public GitHub releases. **Check
+   on startup** is off by default. A dot beside Settings indicates a newer
+   version. Choose **View release** to open GitHub and download Setup yourself.
+   Beta users see beta and stable releases. A failed check can be retried later.
 
 Settings are stored separately in `%LOCALAPPDATA%\AnchorUp-EVE-Data\settings.json`.
 The first launch starts fresh if that directory has no settings.
 Keep `%LOCALAPPDATA%\AnchorUp-EVE\` reserved for application installation.
-For an update, exit through the tray and extract the new ZIP into a fresh
-folder. Update shortcuts if the app path changes.
+Setup may replace everything in that installation directory. There is no
+migration from development builds. Uninstall through Windows Settings → Apps.
+Uninstall removes the sign-in entry but keeps your settings and saved layouts.
+If **Start Anchor Up with Windows** was enabled, the first launch after
+reinstall enables it again. Turn it off in Settings before uninstalling if
+you want it to stay off. For setup issues, check
+`%LOCALAPPDATA%\velopack\velopack.log` and `velopack_AnchorUp-EVE.log`.
 
 ## Toolchain safety
 

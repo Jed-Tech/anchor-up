@@ -42,6 +42,12 @@
         "resolved": "8.4.2",
         "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
       },
+      "Velopack": {
+        "type": "Direct",
+        "requested": "[1.2.161, 1.2.161]",
+        "resolved": "1.2.161",
+        "contentHash": "OpHNacIumnkhaaX3ZlQ/TCR4YPOJvud2/PAOoWb6o+mIrLwIVA275I5wAgt4q/1O2VrJeDwR1qFQyqzG4lUArg=="
+      },
       "Avalonia.Angle.Windows.Natives": {
         "type": "Transitive",
         "resolved": "2.1.27548.20260419",
@@ -198,7 +204,7 @@
       "evewindowarranger.windows": {
         "type": "Project",
         "dependencies": {
-          "EveWindowArranger.Core": "[1.0.0, )"
+          "EveWindowArranger.Core": "[0.9.0, )"
         }
       }
     },

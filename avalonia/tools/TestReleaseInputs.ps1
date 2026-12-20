@@ -62,7 +62,7 @@ $reviewed += @(
     'Avalonia.Angle.Windows.Natives/2.1.27548.20260419','CommunityToolkit.Mvvm/8.4.2',
     'SkiaSharp/3.119.4','SkiaSharp.NativeAssets.Win32/3.119.4','MicroCom.Runtime/0.11.7',
     'HarfBuzzSharp/8.3.1.3','HarfBuzzSharp.NativeAssets.Win32/8.3.1.3','Tmds.DBus.Protocol/0.94.1',
-    'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16',
+    'Velopack/1.2.161','runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16',
     "EveWindowArranger.Core/$version","EveWindowArranger.Windows/$version","EveWindowArranger.Desktop/$version"
 )
 if (Compare-Object $reviewed $deps.libraries.PSObject.Properties.Name) { throw 'Dependency inventory changed. Review licenses.' }

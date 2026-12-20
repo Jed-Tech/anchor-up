@@ -65,7 +65,12 @@ function New-RebuildNotes {
         "       `$env:SourceRevisionId = '$Commit'",
         '       just build',
         '   or the Windows package rehearsal:',
-        '       ./avalonia/tools/BuildWindowsPackage.ps1'
+        '       $build = ./avalonia/tools/BuildWindowsPackage.ps1 -TimeoutSeconds 300 | ConvertFrom-Json',
+        '       if ($build.Outcome -ne "Passed") { throw $build.Reason }',
+        '       $summary = Join-Path (Split-Path $build.Manifest) "summary.json"',
+        '4. If this revision includes the installer tool, build unsigned Setup:',
+        '       ./avalonia/tools/BuildWindowsInstaller.ps1 -Summary $summary',
+        '   Compare the ZIP, full package and Setup SHA-256 with the review record.'
     )
     return ([string]::Join("`n", $lines) + "`n")
 }
@@ -112,7 +117,9 @@ try {
     [void][IO.Directory]::CreateDirectory($staging)
 
     $headZip = Join-Path $staging 'head.zip'
-    $archiveArgs = @('archive', '--format=zip', "--output=$headZip", $commit, '--') + $PathSpecs
+    # Git archive otherwise applies the operator's checkout line-ending policy.
+    $archiveArgs = @('-c', 'core.autocrlf=false', '-c', 'core.eol=lf',
+        'archive', '--format=zip', "--output=$headZip", $commit, '--') + $PathSpecs
     $null = Invoke-Git $archiveArgs
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem

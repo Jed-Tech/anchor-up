@@ -19,6 +19,23 @@ public sealed partial class PrivateWindow
     internal bool Recording => _recordAll.HasValue;
     internal bool ModalOpen => Modal.IsVisible;
     private AppPreferences Preferences => _model.Draft.Preferences;
+    private string? _releaseUrl;
+    internal Func<Task<ReleaseCheck>> CheckReleases { get; set; } = () =>
+        ReleaseCheck.RunAsync(Version.Parse(typeof(PrivateWindow).Assembly.GetName().Version!.ToString(3)));
+
+    internal async Task CheckUpdatesAsync(bool startup)
+    {
+        if ((startup && !Preferences.CheckForUpdatesOnStartup) || !CheckUpdates.IsEnabled) return;
+        CheckUpdates.IsEnabled = false;
+        ViewRelease.IsVisible = false;
+        UpdateStatus.Text = "Checking GitHub…";
+        var result = await CheckReleases();
+        UpdateStatus.Text = result.Message;
+        _releaseUrl = result.ReleaseUrl;
+        ViewRelease.IsVisible = _releaseUrl is not null;
+        SettingsTab.Content = _releaseUrl is null ? "Settings" : "Settings •";
+        CheckUpdates.IsEnabled = true;
+    }
 
     private void InitializeSettings()
     {
@@ -30,6 +47,9 @@ public sealed partial class PrivateWindow
         };
         Logging.Click += async (_, _) => await Apply(Preferences with { DetailedLogging = Logging.IsChecked == true });
         Startup.Click += async (_, _) => await Apply(Preferences with { StartWithWindows = Startup.IsChecked == true });
+        StartupCheck.Click += async (_, _) => await Apply(Preferences with { CheckForUpdatesOnStartup = StartupCheck.IsChecked == true });
+        CheckUpdates.Click += async (_, _) => await CheckUpdatesAsync(false);
+        ViewRelease.Click += (_, _) => { if (_releaseUrl is not null) OpenExternal(_releaseUrl, false); };
         RecordAll.Click += (_, _) => Record(true);
         RecordNew.Click += (_, _) => Record(false);
         RecordAll.LostFocus += (_, _) => { if (_recordAll == true) StopRecording(); };
@@ -116,6 +136,8 @@ public sealed partial class PrivateWindow
             TrayChoice.SelectedIndex = Array.IndexOf(Actions, p.TrayAction);
             Logging.IsChecked = p.DetailedLogging;
             Startup.IsChecked = p.StartWithWindows;
+            StartupCheck.IsChecked = p.CheckForUpdatesOnStartup;
+            StartupCheck.IsEnabled = _model.CanChangePreferences;
             Details.IsVisible = _model.Observations.Length != 0;
             foreach (var control in new Control[] { TrayChoice, Logging, Startup, LayoutsReset, AppReset, RecordAll, RecordNew, ClearAll, ClearNew })
                 control.IsEnabled = _model.CanChangePreferences;
