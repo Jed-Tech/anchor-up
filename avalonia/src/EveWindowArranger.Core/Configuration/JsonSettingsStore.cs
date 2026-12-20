@@ -8,7 +8,7 @@ public sealed class JsonSettingsStore : ISettingsStore
 {
     public const string FileName = "settings.json";
     public static string DefaultRoot => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnchorUp-EVE");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AnchorUp-EVE-Data");
 
     // A load can write during recovery. Serialize the entire read/decide/publish sequence
     // across store instances in the single-instance desktop process.

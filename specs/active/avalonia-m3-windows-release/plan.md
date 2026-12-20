@@ -7,6 +7,12 @@ the exact Windows build that will be offered on GitHub.
 
 ## Approach
 
+Keep the self-contained ZIP as a baseline. Work on paths, baseline checks,
+license evidence, local release rehearsal and documentation independently.
+Grok Build owns the [Velopack prototype](../../../docs/learnings/velopack.md).
+After its results, review adoption with Jeff before production integration,
+installer-specific automation, update UI or final distribution verification.
+
 Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 `just release` dispatches GitHub Actions for a specific pushed commit. Build
 on a clean Windows runner and use the same download for local verification,
@@ -17,6 +23,8 @@ draft review, and publication.
 Use the pinned SDK with `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false`. Serialize desktop
 checks and isolate test settings. Require Jeff's explicit approval before touching
 live EVE, creating a remote draft, tagging, or publishing.
+Ask Jeff before running any desktop or focus checks. Background builds and
+offline verification can proceed independently.
 
 ## Local packaging evidence
 
@@ -30,6 +38,10 @@ live EVE, creating a remote draft, tagging, or publishing.
 ## Tasks
 
 ### 1. Local build and launch
+
+- [x] Use `%LOCALAPPDATA%\AnchorUp-EVE-Data\` immediately for all user data.
+  Reserve `%LOCALAPPDATA%\AnchorUp-EVE\` for installation. Start fresh, keep
+  schema-2 save and recovery, and confirm before any destructive cleanup.
 
 - [x] Add a root `justfile`. Use `avalonia/tools/Dotnet.ps1` for locked restore
   and build with `--no-restore`. Build Release with `just build` and Debug with
@@ -58,9 +70,12 @@ live EVE, creating a remote draft, tagging, or publishing.
   `2.0.0`. Reject malformed input without writing. Document how to select a
   bump, review the diff, rebuild, and check About. Verify no automatic Git
   operations or publication occur.
-- [ ] Verify `0.9.0` across the executable, About, package, and release title.
+- [x] Verify `0.9.0` across the executable, About, package, and release title.
   Check the proposed tag `v0.9.0`. Set GitHub's `prerelease` flag for versions
   below `1.0.0` and verify the rule in the dry run.
+  Offline TestReleaseInputs.ps1 verified 225 entries, tag, title, prerelease,
+  license hashes and dependency locks. Wrong tag, bad checksum, incorrect
+  manifest size and stale notices failed as expected. Remote checks remain deferred.
 - [x] Jeff chose an unsigned beta with checksums and Windows warning guidance.
   [SignPath terms](https://signpath.org/terms.html) require an existing release,
   reputation, MFA and manual approval. The Foundation is the publisher.
@@ -91,12 +106,7 @@ live EVE, creating a remote draft, tagging, or publishing.
   All 225 archive entries matched their hashes. ZIP SHA-256
   `91697285A282E8C77CCDD9CD063E08096153B794F1877A410BD0A1E8CAF2B715`.
   This is local rehearsal evidence from the uncommitted workspace.
-- [ ] Measure the final ZIP, extracted folder, and executable separately.
-  If the ZIP exceeds 30 MB (30,000,000 bytes), review alternatives with Jeff
-  before settling the format. Compare a self-contained single-file publish
-  for direct download. Report its actual size, verify it runs alone without
-  installed .NET or adjacent dependencies, and account for license notices.
-  Keep the ZIP unless Jeff chooses another format.
+- [x] Measure the ZIP and compare single-file and folder distribution.
   Initial unsigned size rehearsal excluding PDBs, before final notices:
   self-contained ZIP 47,309,089 bytes (109,847,853 extracted), framework-dependent
   ZIP 11,612,699 bytes (29,430,117 extracted). The current 225-file ZIP
@@ -116,13 +126,10 @@ live EVE, creating a remote draft, tagging, or publishing.
   32 MiB dictionary, sorted file contents) measured 33,939,123 bytes for
   the 225-file payload and 42,414,354 bytes for the single-file build plus
   notices. These exclude setup code and metadata. Both exceed 30 MB.
-  Proposed alternative pending Jeff's decision: [Inno Setup](https://jrsoftware.org/isinfo.php)
-  with one per-user offline setup EXE wrapping the full payload. Use a stable
-  app ID and install path, a Start menu shortcut, optional desktop shortcut,
-  and no automatic startup. Test upgrade with a running tray instance and
-  unsaved edits, opt-in startup cleanup on uninstall, settings preservation,
-  and the final installer size on a disposable Windows VM. The unsigned beta
-  can still trigger Windows warnings. No installer was built or installed.
+- [ ] After prototype review, decide on Velopack with notifications. Verify
+  the stable launcher, shortcuts, sign-in opt-in, data retention and size.
+  Test manual and optional startup checks, offline errors, beta-to-stable
+  selection and release links. No automatic download, apply or restart.
 - [ ] Implement `just release` using GitHub CLI to dispatch GitHub Actions.
   Check that the intended commit and version are pushed, pass the expected
   SHA and version, and report the workflow run link. Support a local dry run
@@ -201,6 +208,24 @@ live EVE, creating a remote draft, tagging, or publishing.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### 2026-12-20 baseline work from 4b775ab plus local edits
+
+- Contracts 212/0/0, Headless 93/0/0, Windows 140/1/2, NativeFixtures 0/0/1
+  and NativeAdaptiveFixtures 1/0/0 (passed/failed/skipped). The off-screen
+  Identify test twice lacked WS_EX_TOPMOST. NativeFixtures timed out waiting
+  for operator approval. Retain the assertions and resume with Jeff.
+- MeasureRelease.ps1 smoke exercised eight states including an unsaved draft.
+  Neither interrupted full run counts. ReadReleaseMeasurement.ps1 rejects
+  partial samples. Require a reserved desktop and explicit focus approval.
+- TestSourceArchive.ps1 passed 13 checks. The local rehearsal archives HEAD
+  only. Include assets and the fixture script, and review dependency source
+  coverage before preparing a real release.
+- **Open VM investigation requested by Jeff.** Different checkout roots
+  exposed embedded local paths. With packaged debug symbols disabled, 224 of
+  225 payload hashes matched. The desktop DLL still differs at offsets
+  136–139 and 303144–303159. Keep the exact ZIP hash gate open pending the
+  Grok Build investigation. No installer integration is involved.
 
 Headless run `headless-64f189bcda264444bd5bc6b45185a874` passed 93
 with zero failures or skips, including About version and notices checks. GNU GPLv3

@@ -12,6 +12,13 @@ public sealed class SettingsTests : IDisposable
         Environment.GetEnvironmentVariable("EVE_FOUNDATION_TEST_ROOT") ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"));
     private readonly JsonSettingsStore _store = new();
 
+    [Fact]
+    public void UserDataLivesOutsideTheInstallationDirectory()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        Assert.Equal(Path.Combine(local, "AnchorUp-EVE-Data"), JsonSettingsStore.DefaultRoot);
+    }
+
     private const string Example = """
         {
           "schemaVersion":2,

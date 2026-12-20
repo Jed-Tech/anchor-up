@@ -78,7 +78,9 @@ source is unclear. Leave Windows security protections enabled.
    the tray icon and choose **Open Anchor Up App** to return or **Exit**
    to quit. Check the hidden icons menu if necessary.
 
-Settings are stored separately in `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`.
+Settings are stored separately in `%LOCALAPPDATA%\AnchorUp-EVE-Data\settings.json`.
+The first launch starts fresh if that directory has no settings.
+Keep `%LOCALAPPDATA%\AnchorUp-EVE\` reserved for application installation.
 For an update, exit through the tray and extract the new ZIP into a fresh
 folder. Update shortcuts if the app path changes.
 

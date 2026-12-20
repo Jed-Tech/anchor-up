@@ -10,6 +10,9 @@
   <PropertyGroup Condition="'$(AnchorUpWindowsX64Package)' == 'true'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
+    <!-- Embedded PDBs can carry the local checkout path through Source Link. -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
     <NuGetLockFilePath>$(MSBuildProjectDirectory)/packages.win-x64.lock.json</NuGetLockFilePath>
     <PathMap Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)=/_/build,$(MSBuildThisFileDirectory)=/_/src/</PathMap>
   </PropertyGroup>

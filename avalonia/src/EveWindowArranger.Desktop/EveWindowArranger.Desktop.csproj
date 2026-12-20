@@ -4,7 +4,6 @@
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <Copyright>Copyright © 2026 Jed-Tech</Copyright>
     <OutputType>WinExe</OutputType>
-    <DebugType Condition="'$(AnchorUpWindowsX64Package)' == 'true'">embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -29,9 +29,8 @@ rate-limited check must leave the app usable. Distinguish a failed check
 from a successful check that found no update. Avoid blocking startup or
 interrupting an arrangement with a modal prompt.
 
-This is a product preference for review in [M3](../../specs/active/avalonia-m3-windows-release/plan.md).
-The active spec and plan still need to incorporate the installer and notification
-scope before implementation. Automatic updating remains deferred.
+The [M3 plan](../../specs/active/avalonia-m3-windows-release/plan.md) records
+this preference pending Grok Build's prototype. Automatic updating remains deferred.
 
 ## Why investigate Velopack
 
@@ -68,19 +67,9 @@ applications. Keep **Anchor Up** as the display name. The agreed layout is
     settings.json            User settings and saved layouts
 ```
 
-**Migrate existing data before running Setup.** Development builds currently
-store user data in `%LOCALAPPDATA%\AnchorUp-EVE\`, the future install directory.
-The [installer](https://github.com/velopack/velopack/blob/1.2.161/src/bins/src/commands/install.rs)
-can replace that entire directory, and the
-[uninstaller](https://github.com/velopack/velopack/blob/1.2.161/src/bins/src/commands/uninstall.rs)
-removes its contents. Waiting until the installed app's first launch risks
-losing saved layouts.
-
-Before the first installation, back up existing settings, recovery files and
-logs outside the install tree. Verify the migrated data in `AnchorUp-EVE-Data`
-before allowing Setup to proceed. If the destination already contains data,
-preserve both copies until conflicts are resolved. The application must use
-the new data path going forward.
+Start fresh in `AnchorUp-EVE-Data` and keep schema-2 settings, recovery files
+and logs there. Setup and uninstall can replace the installation tree.
+Leave existing files alone and confirm any destructive cleanup with Jeff.
 
 Keep the package ID stable across upgrades. Point opt-in
 Windows sign-in registration at the stable launcher and verify that it
@@ -147,9 +136,8 @@ isolated from live EVE clients and personal settings.
   do not establish Velopack's size. Review against the 30 MB threshold.
 - Verify standard-user installation, splash, shortcuts, first launch,
   license links, Windows warnings, and absence of automatic sign-in registration.
-- Test migration from the development data path before Setup, including an
-  occupied destination and an interrupted migration. Verify that saved layouts
-  survive installation, upgrade, uninstall, and reinstall.
+- Verify that layouts saved in the data directory survive upgrade, uninstall
+  and reinstall.
 - Exercise a simulated 0.9.0 to 0.9.1 upgrade with the app closed, hidden to
   tray, and holding unsaved edits. Check saved layouts and quiet sign-in launch.
 - Test offline, rate-limited, malformed, draft, older, beta, and stable release

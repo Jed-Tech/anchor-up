@@ -15,6 +15,15 @@ Windows hardware.
 
 ## Scope
 
+- Reserve `%LOCALAPPDATA%\AnchorUp-EVE\` for installation. Store settings,
+  backups, recovery files and logs in `%LOCALAPPDATA%\AnchorUp-EVE-Data\`.
+  Start fresh there and preserve schema-2 behavior across subsequent launches.
+- Prefer a per-user Velopack install with update notifications, pending the
+  [independent prototype](../../../docs/learnings/velopack.md). Offer a manual
+  check and optional startup check with disclosed GitHub access. Report
+  failures separately from no update. Offer a release link for newer eligible
+  versions and leave downloads, installation and restart under user control.
+
 - Separate build and launch commands for Release and Debug from the repo root.
   Each launch uses fresh temporary settings.
 - One application version shared by the build, About screen, distribution
@@ -53,6 +62,7 @@ Windows hardware.
 - Never touch live EVE clients without Jeff's explicit permission.
 - Keep compiled desktop smoke tests serialized and isolated from Jeff's real settings.
 - Never publish or replace an installed copy automatically.
+- Leave existing directories untouched. Confirm destructive cleanup with Jeff.
 
 ## Success Criteria
 
@@ -103,10 +113,9 @@ Windows hardware.
 - `just release` starts GitHub Actions for a pushed commit. Actions builds and
   packages on Windows, then creates a draft from the same artifacts after
   verification and approval. Tagging and publication remain separate decisions.
-- Prepare a portable self-contained Windows x64 ZIP first. If the final ZIP
-  exceeds 30 MB, review alternatives with Jeff before finalizing distribution.
-  Consider a direct executable download if a verified standalone build is
-  small enough for Jeff and meets license obligations.
+- Keep the self-contained Windows x64 ZIP as the reference build. Review the
+  prototype and installer size against 30 MB with Jeff before adoption.
+  Defer production integration, installer automation and final validation.
 
 - Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
   guidance. Revisit SignPath eligibility after a public release.
