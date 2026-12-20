@@ -58,6 +58,7 @@ public sealed record ShortcutChord
 public sealed record AppPreferences(ShortcutChord? ArrangeAll, ShortcutChord? ArrangeNew,
     TrayAction TrayAction, bool StartWithWindows, bool DetailedLogging)
 {
+    public bool CheckForUpdatesOnStartup { get; init; }
     private const ShortcutModifiers DefaultModifiers = ShortcutModifiers.Control | ShortcutModifiers.Alt;
     public static AppPreferences Default { get; } = new(new(DefaultModifiers, "A"), new(DefaultModifiers, "N"),
         TrayAction.ArrangeAll, false, false);

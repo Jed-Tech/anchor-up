@@ -12,10 +12,16 @@ Section 8 includes the Apache 2.0 license for Wuffs. Keep both ANGLE texts
 and the complete cross-platform Skia/HarfBuzz notices to preserve attribution.
 References to components in those notices alone do not establish inclusion.
 
-## Components in the size preview
+The M3 installer build adds a twentieth package, Velopack. Its .NET 10
+library has no additional NuGet dependencies. Section 9 preserves the MIT
+license from the commit named by the pinned NuGet package. Review the
+native launcher, Setup and Update.exe separately before release.
+
+## Components in the Windows payload
 
 | Component | Version | License evidence |
 |---|---|---|
+| Velopack | 1.2.161 | MIT, GPLv3 compatible. [Upstream license at the NuGet source revision](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/LICENSE). Preserve both copyright notices and the permission text. |
 | EveWindowArranger.Desktop / .Core / .Windows | 0.9.0 in the subsequent locked package | GPLv3 text copied from the repository to `LICENSE.txt` |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.FreeDesktop, .FreeDesktop.AtSpi, .HarfBuzz, .Native, .Remote.Protocol, .Skia, .Win32, .X11 | 12.2.1 | `.nuspec` MIT expression, “Copyright 2013-2026 © The AvaloniaUI Project”, repo commit `f82550b9…`. **No licence file in any of these 11 nupkgs** (verified) |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | Packaged `LICENSE` (BSD-style, “Copyright 2018 The ANGLE Project Authors”), commit `1c898059…` |
@@ -135,6 +141,39 @@ among others). A grep for `GPL`, `LGPL`, `GNU`, `FreeType` and
 (Unicode licence terms), distinct from Skia’s excluded ICU. The pack
 remains conditional on a self-contained final build and must be rechecked
 against that payload.
+
+### Velopack Windows binaries (1.2.161)
+
+Both NuGet manifests point to the same MIT-licensed
+[revision](https://github.com/velopack/velopack/tree/92d6a1c91716729d449034df5c50307dcce39493).
+The pinned CLI is a development dependency. Its vendor directory includes
+signing, MSI, Linux image and compression utilities. None of those standalone
+utilities appeared in the unsigned Windows full package. The vendor directory's
+`THIRD_PARTY_NOTICES.md` describes those tools. It does not inventory libraries
+linked into the Rust binaries.
+
+The local x64 rehearsal used these inputs from the pinned CLI vendor folder.
+Resource stamping and bundling change their hashes in the release.
+
+| Input | SHA-256 |
+|---|---|
+| setup_x64.exe | `B4BAC7FED188B173D36BAC27F59376DFCAC59C8DB3F830858772B244C2308CAB` |
+| stub_x64.exe | `405517CDD4FB8D106ADA4CE1FD834B583B46C3A3E2A9DA12B2D3C4B6D69999B5` |
+| update_x64.exe | `ACEFB4A2CB46CC77ED3C2364DB17F8BD2A25E2197CFEAE56CD85E88A7AC21AC5` |
+
+The full package adds `Anchor Up_ExecutionStub.exe`, `Squirrel.exe` and
+`sq.version` to the application files and drops `createdump.exe`.
+The installer script verifies each retained file and checks the embedded
+full package against the standalone one. Verify installed names, hashes
+and the uninstall hook in a disposable VM.
+
+Before distribution, reconcile the Windows release build of
+[velopack_bins](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/src/bins/Cargo.toml)
+against the [workspace lock](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/Cargo.lock).
+The manifest includes image codecs, ZIP, zstd, windows and webview2-com-sys.
+Collect applicable license texts, attribution and required source for the
+linked dependencies. The workspace includes other platforms, build tools and
+tests, so the complete lockfile alone cannot establish the shipped inventory.
 
 ### Checks remaining before distribution
 

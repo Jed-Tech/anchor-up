@@ -26,3 +26,7 @@ minor:
 # Bump the major version locally.
 major:
     @& ./avalonia/tools/Version.ps1 major
+
+# Rehearse locally with "just release dry-run", or dispatch a Windows candidate with "just release".
+release $mode="dispatch":
+    @& ./avalonia/tools/Release.ps1 -Mode $env:mode
