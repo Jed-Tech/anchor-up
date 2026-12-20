@@ -10,7 +10,7 @@ using Microsoft.Win32;
 namespace EveWindowArranger.Desktop.Platform;
 
 [SupportedOSPlatform("windows")]
-internal sealed class WindowsShell : IWorkflowShellHost, ITrayHost, ISystemBindings, IDisposable
+internal sealed class WindowsShell(bool allowStartupChanges = true) : IWorkflowShellHost, ITrayHost, ISystemBindings, IDisposable
 {
     private const uint TrayMessage = 0x8001, Hotkey = 0x0312;
     private readonly uint _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
@@ -155,6 +155,7 @@ internal sealed class WindowsShell : IWorkflowShellHost, ITrayHost, ISystemBindi
 
     public bool SetStartup(bool enabled)
     {
+        if (!allowStartupChanges) return false;
         try
         {
             const string path = @"Software\Microsoft\Windows\CurrentVersion\Run";

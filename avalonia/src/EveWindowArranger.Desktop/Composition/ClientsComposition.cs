@@ -16,10 +16,10 @@ namespace EveWindowArranger.Desktop.Composition;
 internal static class ClientsComposition
 {
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    internal static void Start(IClassicDesktopStyleApplicationLifetime desktop, bool quiet)
+    internal static void Start(IClassicDesktopStyleApplicationLifetime desktop, bool quiet, string? localRoot = null)
     {
         var displays = WindowsDisplaySource.CreateNative();
-        var root = JsonSettingsStore.DefaultRoot;
+        var root = localRoot ?? JsonSettingsStore.DefaultRoot;
         var log = new LocalDiagnostics(root);
         DisplaySnapshot snapshot;
         try { snapshot = displays.GetSnapshotAsync(CancellationToken.None).GetAwaiter().GetResult(); }
@@ -36,7 +36,7 @@ internal static class ClientsComposition
         var backend = new WindowsWindowBackend();
         var bindings = new WindowsMonitorBindingResolver();
         var engine = new ArrangementEngine(displays, backend, bindings.ResolveSaved);
-        var shell = new WindowsShell();
+        var shell = new WindowsShell(allowStartupChanges: localRoot is null);
         var model = new WorkflowViewModel(AppSettingsV2.Default, recipe, snapshot, [new("Left and right", layout)], displays, bindings,
             null, _ => [], engine, new JsonSettingsStore(), root,
             new WorkflowShellAdapter(shell)) { Registrations = new(shell) };

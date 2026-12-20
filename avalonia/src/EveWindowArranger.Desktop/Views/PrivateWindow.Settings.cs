@@ -53,6 +53,10 @@ public sealed partial class PrivateWindow
             else await _model.ReloadOverviewAsync();
         };
         Folder.Click += (_, _) => OpenExternal(_model.SettingsDirectory, true);
+        LicenseLink.Click += (_, _) => OpenExternal(Path.Combine(AppContext.BaseDirectory, "LICENSE.txt"), false);
+        var notices = Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt");
+        NoticesLink.IsVisible = File.Exists(notices);
+        NoticesLink.Click += (_, _) => OpenExternal(notices, false);
         Project.Click += (_, _) => OpenExternal("https://github.com/Jed-Tech/anchor-up#readme", false);
         Details.Click += async (_, _) => await Ask("Client results", _model.Observations, null);
         Dismiss.Click += (_, _) => _answer?.TrySetResult(0);

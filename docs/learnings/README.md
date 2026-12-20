@@ -23,3 +23,8 @@ in [the README](../../README.md), implementation in
 [the technical brief](../../TECHNICAL_BRIEF.md), and exact test scope in
 [the validation record](../../VALIDATION.md).
 
+## Windows distribution
+
+- [Velopack installation and update notifications](velopack.md) covers the
+  proposed beta experience, integration risks, and prototype checks.
+

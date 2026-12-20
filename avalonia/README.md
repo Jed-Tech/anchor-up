@@ -7,6 +7,23 @@ for private build evidence and remaining release work.
 
 ## Build and run
 
+On Windows, install `just` and provision the pinned SDK as described below.
+From the repository root, use `just build` followed by `just run` for Release,
+or `just build debug` followed by `just run debug` for Debug. Builds restore
+locked dependencies. Runs launch the existing executable without compiling.
+
+Each run opens Clients with fresh temporary settings. The process bypasses
+single-instance handling, blocks sign-in registration, and keeps the settings
+until you choose Exit from the tray. Closing to the tray keeps the command
+running. This is the real Windows backend. Arrangement can affect live clients.
+
+Use `just version` to inspect the current version. Choose `just patch` for a
+fix, `just minor` for a feature, or `just major` for an incompatible change.
+Review `git diff -- avalonia/Version.props`, rebuild, and confirm the version
+in About. Bumps edit only that file. Commit and push separately.
+
+### Manual build and SDK setup
+
 Run these commands from the repository root in PowerShell. The wrappers select
 the workspace SDK from `.tools/dotnet/` (`dotnet.exe` on Windows, `dotnet` on
 Linux) and run it with `avalonia/` as its working directory. On a fresh Windows
@@ -26,6 +43,44 @@ VMs install the same SDK 10.0.405 plus PowerShell 7 through
 
 The desktop verification wrappers use the foundation sample and pass an explicit
 per-run data root for the state evidence.
+
+## License
+
+Copyright © 2026 Jed-Tech. Anchor Up is distributed under
+[GNU GPL version 3 only](../LICENSE) (`GPL-3.0-only`), without warranty.
+Personal and commercial use, modification, and redistribution are permitted
+under the license. Preserve copyright and license notices, identify changes and
+their dates, distribute modified versions under GPLv3, and provide Corresponding
+Source as required. Third-party components retain their respective terms.
+
+## Windows beta rehearsal
+
+Run `./avalonia/tools/BuildWindowsPackage.ps1` to produce a self-contained
+Windows x64 ZIP. The summary lists its path, SHA-256 hash and per-file manifest.
+The local rehearsal is unsigned. Windows may show an unknown publisher or
+SmartScreen warning. Verify the download source and compare the output of
+`Get-FileHash -Algorithm SHA256 .\AnchorUp-0.9.0-win-x64.zip` against the
+trusted release checksum before extracting. Stop if the hash differs or the
+source is unclear. Leave Windows security protections enabled.
+
+### Running the portable ZIP on Windows x64
+
+1. Right-click the verified ZIP in File Explorer and choose **Extract All**.
+   Pick a folder you intend to keep, such as `Documents\Anchor Up`.
+2. Open the extracted folder and double-click **EveWindowArranger.Desktop.exe**.
+   No installer or separate .NET download is needed. Leave the other files
+   beside the executable. The current folder build needs its DLLs and JSON
+   files. The second executable, `createdump.exe`, is a .NET diagnostic tool.
+3. For easier access, right-click the app and choose **Send to → Desktop
+   (create shortcut)**. On Windows 11, choose **Show more options** first
+   if needed.
+4. Closing the window normally hides it in the system tray. Right-click
+   the tray icon and choose **Open Anchor Up App** to return or **Exit**
+   to quit. Check the hidden icons menu if necessary.
+
+Settings are stored separately in `%LOCALAPPDATA%\AnchorUp-EVE\settings.json`.
+For an update, exit through the tray and extract the new ZIP into a fresh
+folder. Update shortcuts if the app path changes.
 
 ## Toolchain safety
 

@@ -3,9 +3,9 @@
 ## Summary
 
 Milestone 3 of the [Avalonia roadmap](../../AVALONIA-ROADMAP.md). Follows verified
-Milestone 2. Prepares and validates the reproducible Windows x64 distribution, final
-documentation, and compiled-package checks. Publishing is a separate explicit action
-requiring Jeff's approval.
+Milestone 2. Makes local launch repeatable and prepares a versioned Windows x64
+distribution, compiled-package checks, documentation, and a GitHub release workflow.
+Publishing is a separate explicit action requiring Jeff's approval.
 
 ## Problem
 
@@ -15,16 +15,21 @@ Windows hardware.
 
 ## Scope
 
-- Reproducible Windows x64 distribution with runtime dependencies and third-party
-  license notices accounted for (19 locked packages; 18 MIT + `Avalonia.Angle.Windows.Natives`
-  packaged LICENSE).
+- Separate build and launch commands for Release and Debug from the repo root.
+  Each launch uses fresh temporary settings.
+- One application version shared by the build, About screen, distribution
+  filenames, GitHub release title and tag.
+- A repeatable GitHub Releases workflow with release notes, verified Windows
+  downloads, and checksums. Prepare a draft for review before publication.
+- Reproducible Windows x64 distribution with matching Corresponding Source,
+  the standard unmodified GPLv3 text, and preserved third-party notices.
+  Verify compatibility for all shipped dependencies, including runtime and native files.
 - Compiled-package smoke and regression verification using isolated settings and
   fixtures: adaptive first run, backup recovery, resets, restart, tray, opt-in sign-in
   launch, single-instance restore, hotkey conflict, dirty exit, and all six invocation
   paths (button, tray, hotkey × Arrange All / Arrange New).
-- Real hardware coverage report across declared Windows versions (Windows 10 22H2
-  build 19045 tested baseline; Windows 11 24H2+ x64 release-validation target,
-  unverified until tested) and monitor setups (single/multi-monitor, unequal
+- Coverage report separating Windows 10 22H2 build 19045 hardware results from
+  Windows 11 Grok Build VM results. Document monitor setups (single/multi-monitor, unequal
   resolutions, mixed scaling, portrait, negative origins, taskbar reservations,
   identical models, confirmed-mirror / Duplicate topology, disconnect/reconnect),
   explicitly recording untested gaps (such as mixed clone/extend subgroups or
@@ -51,8 +56,22 @@ Windows hardware.
 
 ## Success Criteria
 
-- Product/release decisions below are settled with Jeff (distribution format, runtime
-  bundling, license, code signing, Windows 11 coverage).
+- Both configurations build from a clean checkout with prerequisites installed.
+  Builds never launch the app or change its version.
+- Each run uses only the requested configuration and leaves build outputs and
+  normal settings untouched. If missing, it reports the matching build command
+  and exits without compiling. Settings changes are absent on the next run.
+- Changing one version value updates the app and release artifacts. A mismatched
+  tag or existing release blocks accidental publication or replacement.
+- A local rehearsal validates the complete release inputs without writing to
+  GitHub. After approval, the workflow can create a draft for the verified commit
+  with release notes identifying `GPL-3.0-only`, the binary download, equally
+  accessible Corresponding Source at no additional charge, and checksums for both.
+- The repository and release packages include the unmodified GNU GPLv3 text
+  and preserve applicable notices. About shows copyright, attribution, and
+  license information. Missing source, notices, or unresolved dependency
+  compatibility blocks release.
+- Final distribution format, signing, and Windows 11 coverage are settled with Jeff.
 - Final Windows x64 package builds reproducibly via `./avalonia/tools/BuildWindowsPackage.ps1`
   with verified `SHA256SUMS.txt` and zero AutoHotkey/test/dev artifacts.
 - All automated suites and compiled smoke/workflow checks pass, and real-time Windows
@@ -60,14 +79,37 @@ Windows hardware.
   (with explicit permission) real EVE placement.
 - Release documentation matches the final package and states any hardware/OS coverage
   limits honestly.
+- A maintainer can follow `avalonia/release-workflow.md` from local build and
+  version update through release rehearsal, verification, and approved publication.
 
-## Open Questions (for Jeff before Milestone 3 implementation)
+## Decisions
 
-- **Distribution format & runtime:** Portable self-contained x64 zip (recommended
-  first), framework-dependent zip, or installer?
-- **License:** Which license applies to Anchor Up, and what third-party notices ship
-  alongside it?
-- **Code signing:** Part of the first public release or a documented follow-up?
-- **Windows 11 coverage:** Does the first release require Windows 11 hardware testing
-  beyond Jeff's Windows 10 setup, or should Windows 11 be documented as unverified
-  until tested?
+- Anchor Up is licensed under the [GNU General Public License version 3](https://www.gnu.org/licenses/gpl-3.0.html)
+  only (SPDX `GPL-3.0-only`). Personal and commercial use, modification, and
+  redistribution are permitted under its terms. Preserve copyright and license
+  notices. Distributed modified versions must remain GPLv3-licensed, identify
+  changes and dates, and provide Corresponding Source as required by GPLv3.
+  Third-party components retain their own licenses and attribution.
+- The About screen uses the GitHub username in the copyright notice,
+  `Copyright © 2026 Jed-Tech`.
+- `just build` and `just run` target Release. `just build debug` and
+  `just run debug` target Debug.
+- `avalonia/Version.props` is the sole source of the semantic version.
+  `just version` displays it. `just patch`, `just minor`, and `just major`
+  increment the selected component and reset lower components to zero.
+  These edits stay local without automatic commits, tags, or publishing.
+- The first public beta is `0.9.0` with planned GitHub tag `v0.9.0`.
+  Mark GitHub releases before `1.0.0` as pre-releases.
+- `just release` starts GitHub Actions for a pushed commit. Actions builds and
+  packages on Windows, then creates a draft from the same artifacts after
+  verification and approval. Tagging and publication remain separate decisions.
+- Prepare a portable self-contained Windows x64 ZIP first. If the final ZIP
+  exceeds 30 MB, review alternatives with Jeff before finalizing distribution.
+  Consider a direct executable download if a verified standalone build is
+  small enough for Jeff and meets license obligations.
+
+- Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
+  guidance. Revisit SignPath eligibility after a public release.
+- Accept prior Grok Build Windows 11 VM testing for general functionality.
+  Physical Windows 11 testing is optional for the first release. Report hardware
+  gaps separately and claim specific OS builds only when documented.

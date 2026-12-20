@@ -26,7 +26,11 @@ public sealed partial class PrivateWindow : Window
     private int _page;
     private bool _countUnavailable;
     internal event Action<Failure>? Failed;
-    public PrivateWindow() => InitializeComponent();
+    public PrivateWindow()
+    {
+        InitializeComponent();
+        VersionLabel.Text = $"Version {typeof(PrivateWindow).Assembly.GetName().Version!.ToString(3)}";
+    }
     public PrivateWindow(WorkflowViewModel model, IClientCounter counter) : this()
     {
         _model = model;

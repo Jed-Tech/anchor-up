@@ -151,6 +151,7 @@ public sealed class SettingsWorkflowTests
         Assert.Equal(433, w.Height);
         f.Click(w.AboutTab);
         Assert.True(w.AboutPane.IsVisible);
+        Assert.Equal($"Version {w.GetType().Assembly.GetName().Version!.ToString(3)}", w.VersionLabel.Text);
         Assert.False(w.SettingsPane.IsVisible);
         Assert.Equal(0, f.Engine.Starts);
     }

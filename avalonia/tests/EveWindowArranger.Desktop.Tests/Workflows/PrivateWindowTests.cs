@@ -487,6 +487,8 @@ public class PrivateWindowTests
         window.RememberUserSize(new Size(700, 433));
         Click(window, window.AboutTab);
         Assert.Equal(new Size(700, 200), window.ClientSize);
+        Assert.True(window.NoticesLink.IsVisible);
+        Assert.True(window.Project.Bounds.Bottom <= window.AboutPane.Bounds.Height);
         Click(window, window.ClientsTab);
         Assert.Equal(new Size(700, 200), window.ClientSize);
         Assert.Equal(166, window.MinHeight);
