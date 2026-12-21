@@ -244,6 +244,12 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   About button as well as in Settings, and update Headless coverage for
   the new placement. The selected-design prototype About tab shows the
   target layout.
+- [ ] Remove the third-party notices **button** from About (decided
+  2026-12-21). Keep `THIRD-PARTY-NOTICES.txt` shipped in the payload
+  and install directory (and in the source archive) with its
+  release-input hash checks unchanged; only the UI shortcut to the file
+  goes. Update Headless coverage that asserts the button. The
+  selected-design prototype About tab shows the resulting layout.
 - [x] Test against mock responses for offline, 403/429, malformed JSON,
   incomplete pagination, drafts, invalid/older/equal tags, newer beta,
   stable-only users and stable 1.0.0 behind ten betas. Distinguish failure
