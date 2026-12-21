@@ -250,6 +250,23 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   release-input hash checks unchanged; only the UI shortcut to the file
   goes. Update Headless coverage that asserts the button. The
   selected-design prototype About tab shows the resulting layout.
+- [ ] Ensure About links resolve to the correct installed-app sources
+  after the About edits above: License opens the `LICENSE.txt` beside
+  the installed app (`AppContext.BaseDirectory`, i.e. Velopack
+  `current\`), and Website opens
+  `https://github.com/Jed-Tech/anchor-up#readme`. Verify from the
+  installed layout, not a repo checkout, and keep Headless coverage for
+  the License target. (Correct by construction and VM-verified at
+  `2cc76a1`; re-verify after the button move/removal.)
+- [ ] Define the Check for updates capability in the release/user docs.
+  Already built: `ReleaseCheck` (currently in Settings) does a
+  metadata-only paginated GitHub Releases check (15s timeout, locally
+  constructed URL, drafts/invalid tags skipped, prereleases only for
+  pre-1.0 installs, highest eligible newer version wins, failure vs
+  up-to-date distinguished, no asset download/apply/restart);
+  mock-tested and VM-verified. Pre-freeze work is only the placement
+  move above plus documenting this definition; no new capability is
+  required.
 - [x] Test against mock responses for offline, 403/429, malformed JSON,
   incomplete pagination, drafts, invalid/older/equal tags, newer beta,
   stable-only users and stable 1.0.0 behind ten betas. Distinguish failure
