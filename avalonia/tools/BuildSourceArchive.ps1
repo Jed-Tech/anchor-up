@@ -5,8 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 # Local rehearsal only: archives the committed HEAD tree with git archive.
 # No remotes are contacted and no Git state is written. The ZIP contains
-# committed project sources only; it is not complete dependency source
-# coverage and it is not a release asset.
+# committed project sources. Initial restore downloads pinned dependencies.
 
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $PathSpecs = @('LICENSE', 'justfile', 'avalonia', 'assets', 'tests/Fixture.ahk')
@@ -47,10 +46,10 @@ function New-RebuildNotes {
         "- Source commit: $Commit",
         '- Contents: LICENSE, justfile, assets/, tests/Fixture.ahk and avalonia/',
         '  (project sources, build scripts, documentation, tests, assets,',
-        '  lockfiles, third-party notices and the GPL-3.0-only LICENSE).',
+        '  lockfiles, third-party notices and the MPL-2.0 LICENSE).',
         '- Not included: uncommitted or untracked changes, build outputs, settings',
         '  or other private data, and dependency binaries or third-party source',
-        '  code. This archive is not complete dependency source coverage.',
+        '  code. Internet access is required to restore pinned dependencies.',
         '- Contents are the committed HEAD tree even if the working tree was dirty',
         '  when the archive was created; the dirty state is reported beside the',
         '  archive (console and summary.json), not stored inside it, so rebuilding',
@@ -206,7 +205,7 @@ try {
         IncludedPathspecs = $PathSpecs
         GeneratedEntry = $GeneratedEntry
         Contents = 'Committed files listed in IncludedPathspecs plus generated SOURCE-ARCHIVE.md'
-        Note = 'Project sources only; not complete dependency source coverage.'
+        Note = 'Project sources with online dependency restore.'
     }
     [IO.File]::WriteAllText(
         (Join-Path $OutputDirectory 'summary.json'),
@@ -219,7 +218,7 @@ try {
     Write-Output "Archive:  $archivePath"
     Write-Output "Files:    $($names.Count)   Bytes: $archiveBytes"
     Write-Output "SHA256:   $hash"
-    Write-Output 'Scope: committed project sources only; not complete dependency source coverage.'
+    Write-Output 'Scope: committed project sources with online dependency restore.'
 } finally {
     if ($staging -and (Test-Path -LiteralPath $staging)) {
         if ((Resolve-Path -LiteralPath $staging).Path -eq $staging -and

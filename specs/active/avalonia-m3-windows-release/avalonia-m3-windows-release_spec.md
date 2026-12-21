@@ -34,8 +34,8 @@ Windows hardware.
   versioned artifacts, GitHub release title and tag.
 - A repeatable GitHub Releases workflow with release notes, verified Windows
   downloads, and checksums. Prepare a draft for review before publication.
-- Reproducible Windows x64 distribution with matching Corresponding Source,
-  the standard unmodified GPLv3 text, and preserved third-party notices.
+- Reproducible Windows x64 distribution with a matching versioned source archive,
+  the standard unmodified MPL 2.0 text, and preserved third-party notices.
   Verify compatibility for all shipped dependencies, including runtime and native files.
 - Compiled-package smoke and regression verification using isolated settings and
   fixtures: adaptive first run, backup recovery, resets, restart, tray, opt-in sign-in
@@ -81,9 +81,9 @@ Windows hardware.
   tag or existing release blocks accidental publication or replacement.
 - A local rehearsal validates the complete release inputs without writing to
   GitHub. After approval, the workflow can create a draft for the verified commit
-  with release notes identifying `GPL-3.0-only`, the binary download, equally
-  accessible Corresponding Source at no additional charge, and checksums for both.
-- The repository and release packages include the unmodified GNU GPLv3 text
+  with release notes identifying `MPL-2.0`, Setup, the matching source archive with build
+  instructions at no additional charge, and SHA-256 checksums for both.
+- The repository and release packages include the unmodified MPL 2.0 text
   and preserve applicable notices. About shows copyright, attribution, and
   license information. Missing source, notices, or unresolved dependency
   compatibility blocks release.
@@ -110,12 +110,29 @@ Windows hardware.
 
 ## Decisions
 
-- Anchor Up is licensed under the [GNU General Public License version 3](https://www.gnu.org/licenses/gpl-3.0.html)
-  only (SPDX `GPL-3.0-only`). Personal and commercial use, modification, and
-  redistribution are permitted under its terms. Preserve copyright and license
-  notices. Distributed modified versions must remain GPLv3-licensed, identify
-  changes and dates, and provide Corresponding Source as required by GPLv3.
-  Third-party components retain their own licenses and attribution.
+- Adopt the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/)
+  (SPDX `MPL-2.0`) for all project-owned code and original artwork.
+  Include the legacy AutoHotkey prototype in license scope and exclude it
+  from M3 release artifacts. Respect prior GPL grants and preserve third-party
+  licenses, copyright notices and attribution.
+- Permit commercial redistribution and separate proprietary additions.
+  Make covered files, including distributed modifications, available under
+  MPL 2.0 and tell recipients where to obtain their source.
+- Verification is proportionate: preserve upstream licenses and notices
+  for official, unmodified packages and include identified missing
+  attributions. Address concrete licensing conflicts as they arise
+  instead of blocking the beta on exhaustive native-linker provenance.
+- Ship official SkiaSharp 4.159.0 alongside Avalonia 12.2.1 using
+  central transitive pinning, so no transitive 3.x SkiaSharp remains.
+  The shipped Windows `libSkiaSharp.dll` must match the reviewed hash
+  pinned in the release checks and contain no Adobe DNG SDK or piex
+  code. Retain both upstream SkiaSharp/HarfBuzzSharp notice files
+  verbatim and document excluded components in
+  `avalonia/dependency-licenses.md`.
+- Publish Setup, matching source with build instructions, and checksums on
+  GitHub Releases. Initial source builds may download pinned dependencies.
+  Mirror dependency source only where independently required. End users
+  receive a self-contained installer.
 - The About screen uses the GitHub username in the copyright notice,
   `Copyright © 2026 Jed-Tech`.
 - `just build` and `just run` target Release. `just build debug` and

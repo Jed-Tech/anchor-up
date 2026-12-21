@@ -487,6 +487,7 @@ public class PrivateWindowTests
         window.RememberUserSize(new Size(700, 433));
         Click(window, window.AboutTab);
         Assert.Equal(new Size(700, 200), window.ClientSize);
+        Assert.Equal("Mozilla Public License 2.0", window.LicenseLink.Content);
         Assert.True(window.NoticesLink.IsVisible);
         Assert.True(window.Project.Bounds.Bottom <= window.AboutPane.Bounds.Height);
         Click(window, window.ClientsTab);

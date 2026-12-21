@@ -1,6 +1,9 @@
 # M3 Windows installer verification
 
-Test the exact handoff SHA on `m3/velopack-vm-test` in Jed-Tech/anchor-up.
+Test the exact handoff SHA supplied for this run in Jed-Tech/anchor-up.
+The current candidate is `m3/licensing-decisions` at `40e3c5c`
+(2026-12-20; local and unpushed when this checklist was updated).
+Record the branch and full SHA in the report.
 Use disposable x64 Windows VMs only. Prefer consumer Windows 11 24H2 and
 Windows 10 22H2 where available. Identify Server editions separately. Use a
 standard user, no live EVE clients, no real user data and no global SDK or
@@ -14,7 +17,8 @@ workflow dispatch, tagging, commits, pushes or changes to Jeff's PC.
 1. Check out the supplied SHA in a clean clone. Verify `git rev-parse HEAD`,
    empty `git status --porcelain`, and `git ls-files --eol '*.axaml'` showing
    `w/lf`. Provision the local SDK per [the README](../../../avalonia/README.md).
-   Use Windows PowerShell 5.1 for both builds. From the repository root run
+   Use PowerShell 5.1 or PowerShell 7 for both builds and record which
+   one was used. From the repository root run
 
    ```powershell
    $ErrorActionPreference = 'Stop'
@@ -27,6 +31,11 @@ workflow dispatch, tagging, commits, pushes or changes to Jeff's PC.
    if ((Get-FileHash $pack.Setup).Hash -ne $pack.SetupSha256) { throw 'Setup mismatch' }
    ```
 
+   Also verify `libSkiaSharp.dll` in the payload `app` folder hashes to
+   the reviewed pin
+   `9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44`
+   (enforced locally by `TestReleaseInputs.ps1`). Report any mismatch
+   as a blocker; do not substitute hashes from earlier builds.
 2. Retain 0.9.0 Setup, checksum, manifest, both summaries and pack log.
    Run `./avalonia/tools/BuildSourceArchive.ps1` on the clean clone. Extract
    its rehearsal ZIP outside Git, provision the same SDK and set process-only
@@ -47,7 +56,7 @@ of the test. Wait for any active arrangement to finish before running Setup.
 
 | ID | Action and expected evidence |
 |---|---|
-| A | Install 0.9.0 interactively. Record progress, elevation, trust prompts, antivirus response, runtime prompts and exit code. Expect no UAC or runtime download, visible Clients, correct icon, version, GPLv3 and third-party links. Verify each opens the installed file. |
+| A | Install 0.9.0 interactively. Record progress, elevation, trust prompts, antivirus response, runtime prompts and exit code. Expect no UAC or runtime download, visible Clients, correct icon, version, project license (MPL 2.0 for the final candidate) and third-party links. Verify each opens the installed file. |
 | B | Verify the Start menu shortcut opens the app, no Desktop shortcut, one Apps entry and no default sign-in value. Check the stable launcher and current app paths below. Record Setup, installed tree, current and package cache bytes. |
 | C | From a fresh snapshot install with `--silent`. Expect no launch. Launch from Start, save a distinctive monitor layout and preferences, choose tray Exit, then relaunch. Verify schema 2, saved layout, backups and logs under the data root only. No migration expected. |
 | D | Enable Start with Windows. Verify the quoted stable command below. Launch that command after tray Exit. Expect tray-only startup, then one window on normal launch. Disable and verify value removal. Enable again for upgrade. |

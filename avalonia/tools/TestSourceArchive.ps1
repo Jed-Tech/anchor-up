@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $ForbiddenPattern = '(^|/)(\.git|bin|obj|\.tools|TestResults)(/|$)|(^|/)settings\.json$|(^|/)\.env(\..*)?$|\.(pfx|p12|pem|key|log|trx|user|suo)$'
-$ExpectedLicenseSha256 = '3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986'
+$ExpectedLicenseSha256 = 'FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E2C16F83A0A13863E85'
 $GeneratedEntry = 'SOURCE-ARCHIVE.md'
 $results = [Collections.Generic.List[object]]::new()
 
@@ -147,15 +147,15 @@ try {
         ($(if ($notInHead.Count) { $notInHead -join ', ' } else { 'all tracked at HEAD' }))
 
     $licenseEntry = $entries | Where-Object { $_.Name -eq 'LICENSE' }
-    Add-Check 'LICENSE bytes are the unmodified GPLv3 text' `
+    Add-Check 'LICENSE bytes are the unmodified MPL 2.0 text' `
         ((Get-EntryHash $licenseEntry) -eq $ExpectedLicenseSha256)
 
     $notesEntry = $entries | Where-Object { $_.Name -eq $GeneratedEntry }
     $notes = [Text.Encoding]::UTF8.GetString($notesEntry.Bytes)
-    Add-Check 'Rebuild notes carry version, commit, rehearsal and scope disclaimer' `
+    Add-Check 'Rebuild notes carry version, commit, rehearsal and online restore instructions' `
         ($notes.Contains($committedVersion) -and $notes.Contains($headBefore) -and
          $notes.Contains('REHEARSAL ONLY') -and
-         $notes.Contains('not complete dependency source coverage') -and
+         $notes.Contains('MPL-2.0') -and $notes.Contains('Internet access') -and
          $notes.Contains('SourceRevisionId'))
 
     $propsEntry = $entries | Where-Object { $_.Name -eq 'avalonia/Version.props' }

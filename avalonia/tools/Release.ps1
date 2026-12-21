@@ -52,6 +52,23 @@ if ($source.Dirty) {
 $build = & "$PSScriptRoot/BuildWindowsPackage.ps1" -TimeoutSeconds 300 | ConvertFrom-Json
 if ($build.Outcome -ne 'Passed') { throw $build.Reason }
 $summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
+# Compare the committed source ZIP with the payload before packing a candidate.
+if (!$source.Dirty) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead("$sourceDir/$($source.Archive)")
+    try {
+        $texts = @{ 'LICENSE' = 'LICENSE.txt'; 'avalonia/THIRD-PARTY-NOTICES.txt' = 'THIRD-PARTY-NOTICES.txt' }
+        foreach ($name in $texts.Keys) {
+            $entry = $zip.GetEntry($name)
+            if (!$entry) { throw "Missing source archive entry: $name" }
+            $stream = $entry.Open()
+            try { $hash = (Get-FileHash -InputStream $stream).Hash } finally { $stream.Dispose() }
+            if ($hash -ne (Get-FileHash (Join-Path $build.Payload $texts[$name])).Hash) {
+                throw "Source and payload differ: $name"
+            }
+        }
+    } finally { $zip.Dispose() }
+}
 $installer = & "$PSScriptRoot/BuildWindowsInstaller.ps1" -Summary $summary | ConvertFrom-Json
 $exe = Get-Item "$($build.Payload)/EveWindowArranger.Desktop.exe"
 if ($exe.VersionInfo.ProductVersion -cne "$version+$commit" -or $installer.Version -cne $version -or
@@ -63,8 +80,13 @@ Copy-Item -LiteralPath $installer.Setup,"$($installer.Setup).sha256",$build.Mani
 $notes = @"
 # Anchor Up $tag
 
-Internal rehearsal for $commit. Do not publish. Dependency source review remains open.
-The project source archive alone is incomplete for GPL-3.0-only distribution.
+Internal rehearsal for $commit. Do not publish.
+
+Copyright (c) 2026 Jed-Tech. Anchor Up is available under MPL-2.0.
+Download $($source.Archive) alongside Setup for the matching source and build
+instructions. The first build downloads pinned dependencies. Verify both
+downloads against the accompanying SHA-256 files. Third-party terms apply
+as described in avalonia/THIRD-PARTY-NOTICES.txt.
 
 Windows x64 Setup is unsigned. Verify its SHA-256 against the official release.
 Windows may display SmartScreen or unknown publisher warnings. Keep protections enabled.
