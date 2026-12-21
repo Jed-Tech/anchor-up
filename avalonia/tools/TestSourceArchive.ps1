@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $ForbiddenPattern = '(^|/)(\.git|bin|obj|\.tools|TestResults)(/|$)|(^|/)settings\.json$|(^|/)\.env(\..*)?$|\.(pfx|p12|pem|key|log|trx|user|suo)$'
-$ExpectedLicenseSha256 = '3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986'
+$ExpectedLicenseSha256 = 'FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E2C16F83A0A13863E85'
 $GeneratedEntry = 'SOURCE-ARCHIVE.md'
 $results = [Collections.Generic.List[object]]::new()
 
@@ -79,16 +79,24 @@ try {
 
     $run1 = Join-Path $isoRoot 'run1'
     $run2 = Join-Path $isoRoot 'run2'
-    $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $run1
-    if ($LASTEXITCODE -ne 0) { throw "First build failed ($LASTEXITCODE)." }
+    $savedParameters = $env:GIT_CONFIG_PARAMETERS
+    try {
+        foreach ($dir in $run1, $run2) {
+            $mode = if ($dir -eq $run1) { 'true' } else { 'false' }
+            $env:GIT_CONFIG_PARAMETERS = "$savedParameters 'core.autocrlf=$mode'".Trim()
+            if ((Invoke-GitText @('config','--get','core.autocrlf')) -ne $mode) { throw 'Git override failed.' }
+            $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $dir
+            if ($LASTEXITCODE -ne 0) { throw "Archive failed with core.autocrlf=$mode." }
+        }
+    } finally {
+        $env:GIT_CONFIG_PARAMETERS = $savedParameters
+    }
     $summary1 = Get-Content -LiteralPath (Join-Path $run1 'summary.json') -Raw | ConvertFrom-Json
-    $null = & "$PSScriptRoot/BuildSourceArchive.ps1" -OutputDirectory $run2
-    if ($LASTEXITCODE -ne 0) { throw "Second build failed ($LASTEXITCODE)." }
     $summary2 = Get-Content -LiteralPath (Join-Path $run2 'summary.json') -Raw | ConvertFrom-Json
 
     $headAfter = Invoke-GitText @('rev-parse', 'HEAD')
     $statusAfter = Invoke-GitText @('status', '--porcelain=v1', '--untracked-files=normal')
-    Add-Check 'Reproducible ZIP bytes across two runs' `
+    Add-Check 'Reproducible ZIP bytes with core.autocrlf true and false' `
         ($summary1.Sha256 -eq $summary2.Sha256 -and $summary1.ArchiveBytes -eq $summary2.ArchiveBytes) `
         "$($summary1.Sha256)"
     Add-Check 'No Git writes (HEAD and status unchanged)' `
@@ -139,15 +147,15 @@ try {
         ($(if ($notInHead.Count) { $notInHead -join ', ' } else { 'all tracked at HEAD' }))
 
     $licenseEntry = $entries | Where-Object { $_.Name -eq 'LICENSE' }
-    Add-Check 'LICENSE bytes are the unmodified GPLv3 text' `
+    Add-Check 'LICENSE bytes are the unmodified MPL 2.0 text' `
         ((Get-EntryHash $licenseEntry) -eq $ExpectedLicenseSha256)
 
     $notesEntry = $entries | Where-Object { $_.Name -eq $GeneratedEntry }
     $notes = [Text.Encoding]::UTF8.GetString($notesEntry.Bytes)
-    Add-Check 'Rebuild notes carry version, commit, rehearsal and scope disclaimer' `
+    Add-Check 'Rebuild notes carry version, commit, rehearsal and online restore instructions' `
         ($notes.Contains($committedVersion) -and $notes.Contains($headBefore) -and
          $notes.Contains('REHEARSAL ONLY') -and
-         $notes.Contains('not complete dependency source coverage') -and
+         $notes.Contains('MPL-2.0') -and $notes.Contains('Internet access') -and
          $notes.Contains('SourceRevisionId'))
 
     $propsEntry = $entries | Where-Object { $_.Name -eq 'avalonia/Version.props' }

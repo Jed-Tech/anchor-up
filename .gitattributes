@@ -1,2 +1,4 @@
 /LICENSE -text
 /avalonia/THIRD-PARTY-NOTICES.txt -text
+# Avalonia resource compilation is sensitive to AXAML line endings.
+/avalonia/**/*.axaml text eol=lf

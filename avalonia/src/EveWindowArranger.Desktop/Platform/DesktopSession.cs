@@ -49,13 +49,19 @@ internal sealed class DesktopSession(PrivateWindow view, WorkflowViewModel model
         };
         tray.Exit += RequestExit;
         model.ActivateShellCommand.Execute(null);
-        _ = model.StartOverviewAsync();
+        _ = LoadPreferencesAndCheckAsync();
         if (!tray.HasTray)
         {
             log.Error(Failure.Tray);
             model.PrivateFeedback = "Tray unavailable. Close to exit.";
         }
         return !quiet || !tray.HasTray;
+    }
+
+    private async Task LoadPreferencesAndCheckAsync()
+    {
+        await model.StartOverviewAsync();
+        if (!_exiting) await view.CheckUpdatesAsync(startup: true);
     }
 
     private async void RequestExit()

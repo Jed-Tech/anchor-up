@@ -1,0 +1,50 @@
+name: Windows candidate
+run-name: Anchor Up v${{ inputs.version }} at ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Expected main commit SHA
+        type: string
+        required: true
+      version:
+        description: Expected numeric application version
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main' && github.sha == inputs.commit
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Provision pinned Windows SDK
+        shell: powershell
+        run: |
+          $sdk = (Get-Content avalonia/global.json -Raw | ConvertFrom-Json).sdk.version
+          if ($sdk -ne '10.0.405') { throw 'Review the SDK pin and checksum together.' }
+          $zip = "$env:RUNNER_TEMP/sdk.zip"
+          Invoke-WebRequest "https://builds.dotnet.microsoft.com/dotnet/Sdk/$sdk/dotnet-sdk-$sdk-win-x64.zip" -OutFile $zip -UseBasicParsing
+          if ((Get-FileHash $zip -Algorithm SHA512).Hash -ne '0F6F74B00A3A610520F722AE54EF00FDD5039DF797EAE23F42ED705A0D7D156759CA4AEDBF888F5039D60D75E9A547E330E03E3F73A567A06C519FB09237C282') {
+            throw 'SDK hash mismatch.'
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$env:GITHUB_WORKSPACE/.tools/dotnet")
+      - name: Rehearse unsigned release
+        id: candidate
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: ./avalonia/tools/Release.ps1 -Mode runner -ExpectedCommit $env:GITHUB_SHA -ExpectedVersion $env:EXPECTED_VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anchor-up-review-${{ github.sha }}
+          path: ${{ steps.candidate.outputs.review }}
+          if-no-files-found: error

@@ -157,8 +157,8 @@
      </ScrollViewer>
     </Grid>
    </Grid>
-   <ScrollViewer x:Name="SettingsPane" IsVisible="False" HorizontalScrollBarVisibility="Auto">
-    <Grid Margin="16,6" Width="452" HorizontalAlignment="Left" RowDefinitions="31,50,50,1,34,52,38,1,31,38,1,30,36,24">
+   <ScrollViewer x:Name="SettingsPane" IsVisible="False" HorizontalScrollBarVisibility="Disabled">
+    <Grid Margin="16,6" MaxWidth="452" RowDefinitions="31,50,50,1,34,52,38,1,31,38,1,30,36,24,Auto">
      <TextBlock Classes="section" Text="Global shortcuts"/>
      <Grid Grid.Row="1" ColumnDefinitions="168,*,6,34" RowDefinitions="30,20">
       <TextBlock Text="Arrange all" VerticalAlignment="Center"/>
@@ -197,6 +197,20 @@
       <TextBlock Classes="helper" Text="{Binding SettingsFeedback}" ToolTip.Tip="{Binding SettingsFeedback}" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="SettingsStatus" AutomationProperties.LiveSetting="Polite"/>
       <Button x:Name="Recover" Grid.Column="1" Padding="6,0" MinHeight="22" Classes="footer" AutomationProperties.AutomationId="Recover"/>
      </Grid>
+     <StackPanel Grid.Row="14" Spacing="5" Margin="0,4,0,10">
+      <Border Height="1" Background="{DynamicResource ShellDivider}"/>
+      <TextBlock Classes="section" Text="Updates"/>
+      <TextBlock Classes="helper" TextWrapping="Wrap" Text="Checks read public releases from GitHub. You choose when to download and install."/>
+      <Grid ColumnDefinitions="*,Auto">
+       <CheckBox x:Name="StartupCheck" Content="Check on startup" AutomationProperties.AutomationId="StartupCheck"/>
+       <Button Grid.Column="1" Classes="footer" x:Name="CheckUpdates" Content="Check for updates" AutomationProperties.AutomationId="CheckUpdates"/>
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+       <TextBlock x:Name="UpdateStatus" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+       <Button Grid.Column="1" Classes="footer" x:Name="ViewRelease" Content="View release" IsVisible="False" AutomationProperties.AutomationId="ViewRelease"/>
+      </Grid>
+      <TextBlock Classes="helper" TextWrapping="Wrap" Text="Before running Setup, save edits, finish arrangements and choose Exit from the tray. Closing the window only hides it. Setup can discard unsaved edits."/>
+     </StackPanel>
     </Grid>
    </ScrollViewer>
    <StackPanel x:Name="AboutPane" IsVisible="False" Margin="16,10" Spacing="6" VerticalAlignment="Center">
@@ -204,9 +218,9 @@
      <TextBlock x:Name="VersionLabel" FontSize="16" AutomationProperties.AutomationId="Version"/>
      <TextBlock Grid.Column="1" Text="Copyright © 2026 Jed-Tech" VerticalAlignment="Center"/>
     </Grid>
-    <TextBlock Text="GPL-3.0-only • Provided without warranty." Foreground="{DynamicResource ShellSecondaryText}"/>
+    <TextBlock Text="MPL-2.0 • Provided without warranty." Foreground="{DynamicResource ShellSecondaryText}"/>
     <StackPanel Orientation="Horizontal" Spacing="8">
-     <Button x:Name="LicenseLink" Content="GNU GPLv3"/>
+     <Button x:Name="LicenseLink" Content="Mozilla Public License 2.0"/>
      <Button x:Name="NoticesLink" Content="Third-party notices" IsVisible="False"/>
     </StackPanel>
     <Button x:Name="Project" Background="Transparent" Foreground="{DynamicResource ShellBrightBorder}" Padding="0" AutomationProperties.AutomationId="ProjectLink"><TextBlock TextDecorations="Underline" Text="github.com/Jed-Tech/anchor-up"/></Button>

@@ -4,6 +4,11 @@
 
 # Anchor Up
 
+Copyright © 2026 Jed-Tech. Project-owned code, including the legacy AutoHotkey
+prototype, and original app artwork are covered by the [Mozilla Public License
+2.0](LICENSE) (`MPL-2.0`). Third-party material retains its own terms.
+Earlier GPL grants remain valid. The prototype is excluded from Windows releases.
+
 If you fly more than one EVE client, you know the routine. Log in, drag
 every window into place, and do it again next session. Anchor Up anchors
 your windows for you.

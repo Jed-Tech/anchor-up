@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using EveWindowArranger.Core.Contracts;
 using EveWindowArranger.Windows.Displays;
-using Microsoft.Win32;
 
 namespace EveWindowArranger.Desktop.Platform;
 
@@ -153,29 +152,7 @@ internal sealed class WindowsShell(bool allowStartupChanges = true) : IWorkflowS
         return id == 0 || UnregisterHotKey(_icon.Window, id) && _keys.Remove(id);
     }
 
-    public bool SetStartup(bool enabled)
-    {
-        if (!allowStartupChanges) return false;
-        try
-        {
-            const string path = @"Software\Microsoft\Windows\CurrentVersion\Run";
-            const string name = "AnchorUp-EVE";
-            using var key = Registry.CurrentUser.OpenSubKey(path, writable: true);
-            if (key is null) return !enabled;
-            if (!enabled) key.DeleteValue(name, false);
-            else
-            {
-                var executable = Environment.ProcessPath;
-                if (string.IsNullOrWhiteSpace(executable)) return false;
-                var command = $"\"{executable}\"";
-                if (Path.GetFileName(executable).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-                    command += $" \"{typeof(WindowsShell).Assembly.Location}\"";
-                key.SetValue(name, command + " --startup");
-            }
-            return true;
-        }
-        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException) { return false; }
-    }
+    public bool SetStartup(bool enabled) => allowStartupChanges && StartupRegistration.Set(enabled);
 
     public void Dispose()
     {

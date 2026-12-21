@@ -17,21 +17,28 @@ Windows hardware.
 
 - Reserve `%LOCALAPPDATA%\AnchorUp-EVE\` for installation. Store settings,
   backups, recovery files and logs in `%LOCALAPPDATA%\AnchorUp-EVE-Data\`.
-  Start fresh there and preserve schema-2 behavior across subsequent launches.
-- Prefer a per-user Velopack install with update notifications, pending the
-  [independent prototype](../../../docs/learnings/velopack.md). Offer a manual
-  check and optional startup check with disclosed GitHub access. Report
-  failures separately from no update. Offer a release link for newer eligible
-  versions and leave downloads, installation and restart under user control.
-
+  Start fresh without migration. Preserve schema-2 settings, saved layouts
+  and recovery across upgrades, uninstall and reinstall.
+- Target one self-contained, per-user Windows x64 Velopack Setup EXE.
+  Interactive installation opens Clients and creates a Start menu shortcut
+  and a Windows uninstall entry. No elevation, separate .NET install,
+  Desktop shortcut or automatic sign-in registration is required.
+- In About, offer **Check for updates** to the right of the version.
+  In Settings, offer the opt-in **Check on startup** preference.
+  Disclose access to public GitHub release metadata where the manual
+  check is offered and before the startup check is enabled. Keep checks
+  nonblocking and distinguish failures from a successful check that
+  finds no update.
+  Show the newer version and a user-initiated **View release** link.
+  Leave downloads, installation and restart under user control.
 - Separate build and launch commands for Release and Debug from the repo root.
   Each launch uses fresh temporary settings.
-- One application version shared by the build, About screen, distribution
-  filenames, GitHub release title and tag.
+- One application version shared by the build, About screen, installer metadata,
+  versioned artifacts, GitHub release title and tag.
 - A repeatable GitHub Releases workflow with release notes, verified Windows
   downloads, and checksums. Prepare a draft for review before publication.
-- Reproducible Windows x64 distribution with matching Corresponding Source,
-  the standard unmodified GPLv3 text, and preserved third-party notices.
+- Reproducible Windows x64 distribution with a matching versioned source archive,
+  the standard unmodified MPL 2.0 text, and preserved third-party notices.
   Verify compatibility for all shipped dependencies, including runtime and native files.
 - Compiled-package smoke and regression verification using isolated settings and
   fixtures: adaptive first run, backup recovery, resets, restart, tray, opt-in sign-in
@@ -62,7 +69,9 @@ Windows hardware.
 - Never touch live EVE clients without Jeff's explicit permission.
 - Keep compiled desktop smoke tests serialized and isolated from Jeff's real settings.
 - Never publish or replace an installed copy automatically.
-- Leave existing directories untouched. Confirm destructive cleanup with Jeff.
+- Setup can replace the whole installation directory. Use disposable profiles
+  for lifecycle tests. Confirm with Jeff before overwriting or cleaning up
+  existing files on his computer or changing his startup registration.
 
 ## Success Criteria
 
@@ -75,15 +84,25 @@ Windows hardware.
   tag or existing release blocks accidental publication or replacement.
 - A local rehearsal validates the complete release inputs without writing to
   GitHub. After approval, the workflow can create a draft for the verified commit
-  with release notes identifying `GPL-3.0-only`, the binary download, equally
-  accessible Corresponding Source at no additional charge, and checksums for both.
-- The repository and release packages include the unmodified GNU GPLv3 text
+  with release notes identifying `MPL-2.0`, Setup, the matching source archive with build
+  instructions at no additional charge, and SHA-256 checksums for both.
+- The repository and release packages include the unmodified MPL 2.0 text
   and preserve applicable notices. About shows copyright, attribution, and
   license information. Missing source, notices, or unresolved dependency
   compatibility blocks release.
-- Final distribution format, signing, and Windows 11 coverage are settled with Jeff.
-- Final Windows x64 package builds reproducibly via `./avalonia/tools/BuildWindowsPackage.ps1`
-  with verified `SHA256SUMS.txt` and zero AutoHotkey/test/dev artifacts.
+- Reproduce the unsigned Setup and its self-contained payload from the same
+  source with the pinned tools. Verify Setup SHA-256 and the payload's
+  `SHA256SUMS.txt`. Exclude AutoHotkey, test and development artifacts.
+- Verify standard-user installation, interrupted Setup recovery, upgrade,
+  uninstall and reinstall. Opt-in sign-in uses the stable `Anchor Up.exe`
+  launcher with `--startup`, stays tray-only across upgrades and leaves no
+  app-owned Run value after uninstall. Installed About links open both notices.
+- Settings and release notes warn that Setup can force-close even a tray
+  instance and discard unsaved edits. Save, finish arrangements and choose
+  **Exit** from the tray before running Setup. Closing the window only hides it.
+- Checks select the highest eligible published version across GitHub release
+  pages, ignore drafts, include prereleases for beta users and offer stable
+  releases to both audiences. Never fetch assets or apply updates automatically.
 - All automated suites and compiled smoke/workflow checks pass, and real-time Windows
   verification with Jeff confirms startup, workflows, tray/hotkeys, log privacy, and
   (with explicit permission) real EVE placement.
@@ -94,12 +113,29 @@ Windows hardware.
 
 ## Decisions
 
-- Anchor Up is licensed under the [GNU General Public License version 3](https://www.gnu.org/licenses/gpl-3.0.html)
-  only (SPDX `GPL-3.0-only`). Personal and commercial use, modification, and
-  redistribution are permitted under its terms. Preserve copyright and license
-  notices. Distributed modified versions must remain GPLv3-licensed, identify
-  changes and dates, and provide Corresponding Source as required by GPLv3.
-  Third-party components retain their own licenses and attribution.
+- Adopt the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/)
+  (SPDX `MPL-2.0`) for all project-owned code and original artwork.
+  Include the legacy AutoHotkey prototype in license scope and exclude it
+  from M3 release artifacts. Respect prior GPL grants and preserve third-party
+  licenses, copyright notices and attribution.
+- Permit commercial redistribution and separate proprietary additions.
+  Make covered files, including distributed modifications, available under
+  MPL 2.0 and tell recipients where to obtain their source.
+- Verification is proportionate: preserve upstream licenses and notices
+  for official, unmodified packages and include identified missing
+  attributions. Address concrete licensing conflicts as they arise
+  instead of blocking the beta on exhaustive native-linker provenance.
+- Ship official SkiaSharp 4.159.0 alongside Avalonia 12.2.1 using
+  central transitive pinning, so no transitive 3.x SkiaSharp remains.
+  The shipped Windows `libSkiaSharp.dll` must match the reviewed hash
+  pinned in the release checks and contain no Adobe DNG SDK or piex
+  code. Retain both upstream SkiaSharp/HarfBuzzSharp notice files
+  verbatim and document excluded components in
+  `avalonia/dependency-licenses.md`.
+- Publish Setup, matching source with build instructions, and checksums on
+  GitHub Releases. Initial source builds may download pinned dependencies.
+  Mirror dependency source only where independently required. End users
+  receive a self-contained installer.
 - The About screen uses the GitHub username in the copyright notice,
   `Copyright © 2026 Jed-Tech`.
 - `just build` and `just run` target Release. `just build debug` and
@@ -113,10 +149,13 @@ Windows hardware.
 - `just release` starts GitHub Actions for a pushed commit. Actions builds and
   packages on Windows, then creates a draft from the same artifacts after
   verification and approval. Tagging and publication remain separate decisions.
-- Keep the self-contained Windows x64 ZIP as the reference build. Review the
-  prototype and installer size against 30 MB with Jeff before adoption.
-  Defer production integration, installer automation and final validation.
-
+- The [live prototype](../../../docs/learnings/velopack-prototype-learnings.md)
+  measured a 58.99 MB Setup and 167.46 MB installed including its package cache.
+  Jeff accepted this size above the 30 MB review threshold for the unsigned
+  0.9.0 beta. Adopt Velopack and remeasure the final build.
+  Keep the self-contained ZIP as an internal reproducibility baseline.
+  Velopack 1.2.161 handles installation. Notifications use paginated GitHub
+  Releases JSON without an update feed or in-app updater.
 - Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
   guidance. Revisit SignPath eligibility after a public release.
 - Accept prior Grok Build Windows 11 VM testing for general functionality.

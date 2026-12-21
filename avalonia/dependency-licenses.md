@@ -5,25 +5,31 @@ The 2026-12-19 Windows x64 preview included 19 NuGet packages plus the
 symbols, build tools, tests and native assets for other platforms. Recheck
 the final ZIP against its dependency manifest before approving distribution.
 
-[Third-party notices](THIRD-PARTY-NOTICES.txt) preserve the seven package
+[Third-party notices](THIRD-PARTY-NOTICES.txt) preserve the eight package
 texts listed below. Sections 1, 5 and 6 include the pinned upstream licenses
 for Avalonia, MicroCom and Tmds.DBus, including their copyright holders.
 Section 8 includes the Apache 2.0 license for Wuffs. Keep both ANGLE texts
 and the complete cross-platform Skia/HarfBuzz notices to preserve attribution.
 References to components in those notices alone do not establish inclusion.
 
-## Components in the size preview
+The M3 installer build adds a twentieth package, Velopack. Its .NET 10
+library has no additional NuGet dependencies. Section 9 preserves the MIT
+license from the commit named by the pinned NuGet package. Review the
+native launcher, Setup and Update.exe separately before release.
+
+## Components in the Windows payload
 
 | Component | Version | License evidence |
 |---|---|---|
-| EveWindowArranger.Desktop / .Core / .Windows | 0.9.0 in the subsequent locked package | GPLv3 text copied from the repository to `LICENSE.txt` |
+| Velopack | 1.2.161 | MIT. [Upstream license at the NuGet source revision](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/LICENSE). Preserve both copyright notices and the permission text. |
+| EveWindowArranger.Desktop / .Core / .Windows | 0.9.0 in the subsequent locked package | MPL 2.0 text copied from the repository to `LICENSE.txt` |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.FreeDesktop, .FreeDesktop.AtSpi, .HarfBuzz, .Native, .Remote.Protocol, .Skia, .Win32, .X11 | 12.2.1 | `.nuspec` MIT expression, “Copyright 2013-2026 © The AvaloniaUI Project”, repo commit `f82550b9…`. **No licence file in any of these 11 nupkgs** (verified) |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | Packaged `LICENSE` (BSD-style, “Copyright 2018 The ANGLE Project Authors”), commit `1c898059…` |
 | CommunityToolkit.Mvvm | 8.4.2 | `License.md` (MIT, © .NET Foundation and Contributors) + `ThirdPartyNotices.txt`, commit `35dfe7b1…` |
-| SkiaSharp / HarfBuzzSharp (+ `.NativeAssets.Win32`) | 3.119.4 / 8.3.1.3 | Identical MIT `LICENSE.txt` (Xamarin/Microsoft) + identical 139,775-byte `THIRD-PARTY-NOTICES.txt` with 21 embedded components |
+| SkiaSharp / HarfBuzzSharp (+ `.NativeAssets.Win32`) | 4.159.0 / 8.3.1.3 | Shared MIT license and separate unmodified native notices |
 | MicroCom.Runtime | 0.11.7 | `.nuspec` MIT expression only, “Copyright 2021 © Nikita Tsukanov”, commit `cd2fa3c8…`; no licence file in package |
 | Tmds.DBus.Protocol | 0.94.1 | `.nuspec` MIT expression only, copyright “Tom Deseyn”, commit `b4a7fed0…`; no licence file in package |
-| **CONDITIONAL** Microsoft.NETCore.App.Runtime.win-x64 | 10.0.16 | Runtime-pack `LICENSE.TXT` (MIT, © .NET Foundation and Contributors) + `THIRD-PARTY-NOTICES.TXT` (83,209 B, 47 sections incl. Unicode/ICU/Brotli/MsQuic/mimalloc). No “GPL” string anywhere in that file (grep) |
+| Microsoft.NETCore.App.Runtime.win-x64 | 10.0.16 | Runtime-pack `LICENSE.TXT` (MIT, © .NET Foundation and Contributors) + `THIRD-PARTY-NOTICES.TXT` (83,209 B, 47 sections incl. Unicode/ICU/Brotli/MsQuic/mimalloc). No “GPL” string anywhere in that file (grep) |
 
 ## Verbatim sources
 
@@ -32,28 +38,20 @@ References to components in those notices alone do not establish inclusion.
 | `.tools/avalonia/packages/avalonia.angle.windows.natives/2.1.27548.20260419/LICENSE` | 1,675 | 54AFF7276217DF9F6B5181613999D208C9E40D2B1D51BF55217837E6871A4A63 | §2 |
 | `.tools/avalonia/packages/communitytoolkit.mvvm/8.4.2/License.md` | 1,158 | 651997EF19DBB9ECB8DD660DBC86444A65AF21F18CFE08DAA69BF201CD5CFDFC | §3.1 |
 | `.tools/avalonia/packages/communitytoolkit.mvvm/8.4.2/ThirdPartyNotices.txt` | 8,600 | 7774F8B0AB66BFB47EC154CE24A2D6D574FEBC44A74D940B8A037D1C56756163 | §3.2 |
-| `.tools/avalonia/packages/skiasharp/3.119.4/LICENSE.txt` (= HarfBuzzSharp's, hash-equal) | 1,129 | 89101E35A8C66FD4D6DFFC1763259161D35CB564C169714EC227A768C89F2938 | §4.1 |
-| `.tools/avalonia/packages/skiasharp.nativeassets.win32/3.119.4/THIRD-PARTY-NOTICES.txt` (= HarfBuzzSharp win32's, hash-equal; reproduced once) | 139,775 | 21504C46C4C58AA64C1055BD2DCBC5F9A136B4B8C412ED3CC6740E22C5B127F5 | §4.2 |
-| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT` | 1,139 | D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B | §7.1 (conditional) |
-| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT` | 83,209 | 30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20 | §7.2 (conditional) |
+| `.tools/avalonia/packages/skiasharp/4.159.0/LICENSE.txt` (= HarfBuzzSharp's, hash-equal) | 1,129 | 89101E35A8C66FD4D6DFFC1763259161D35CB564C169714EC227A768C89F2938 | §4.1 |
+| `.tools/avalonia/packages/skiasharp.nativeassets.win32/4.159.0/THIRD-PARTY-NOTICES.txt` | 112,187 | 243F2276BDE636931B1CF8517FB11C0451BE857996FBE1A2C690A3C7D39502AC | §4.2 |
+| `.tools/avalonia/packages/harfbuzzsharp.nativeassets.win32/8.3.1.3/THIRD-PARTY-NOTICES.txt` | 139,775 | 21504C46C4C58AA64C1055BD2DCBC5F9A136B4B8C412ED3CC6740E22C5B127F5 | §4.2 |
+| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT` | 1,139 | D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B | §7.1 |
+| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT` | 83,209 | 30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20 | §7.2 |
 
-## Resolution of the open checks (2026-12-20)
-
-The three questions left open on 2026-12-19 — GIF options, FreeType terms
-and libmicrohttpd inclusion — are resolved below from the exact package
-versions, their pinned upstream sources and build flags, and the local
-win-x64 binaries in `.tools/avalonia/packages/`. Binary string counts are
-corroboration only; the upstream build configuration is the primary
-evidence. This review made no legal determination beyond recording what
-each licence text says and which code the evidence shows is present.
+## Windows dependency evidence
 
 ### Exact-version source pinning
 
 | Package | Version | Upstream source at the pinned commit |
 |---|---|---|
-| SkiaSharp / SkiaSharp.NativeAssets.Win32 | 3.119.4 | [dotnet/SkiaSharp@f568ac94](https://github.com/dotnet/SkiaSharp/commit/f568ac94dd768ef9a2f593537cfde2dd0d348ef5) (branch `release/3.119.4`, per `.nuspec`); Windows cake script: [native/windows/build.cake](https://github.com/dotnet/SkiaSharp/blob/f568ac94dd768ef9a2f593537cfde2dd0d348ef5/native/windows/build.cake) |
-| ↳ Skia itself (SkiaSharp submodule pin) | milestone 119 | [mono/skia@7dbfc07d](https://github.com/mono/skia/tree/7dbfc07dd33181f84e0958afb7ee805c6c769f0b) (the `externals/skia` submodule SHA at the commit above); flags in [gn/skia.gni](https://github.com/mono/skia/blob/7dbfc07dd33181f84e0958afb7ee805c6c769f0b/gn/skia.gni) and [BUILD.gn](https://github.com/mono/skia/blob/7dbfc07dd33181f84e0958afb7ee805c6c769f0b/BUILD.gn); dependency pins in [DEPS](https://github.com/mono/skia/blob/7dbfc07dd33181f84e0958afb7ee805c6c769f0b/DEPS) |
-| HarfBuzzSharp (+ `.NativeAssets.Win32`) | 8.3.1.3 | [dotnet/SkiaSharp@2888c73](https://github.com/dotnet/SkiaSharp/commit/2888c737ad016d584c74525e2d35db5097ea8576) (branch `release/3.119.2`, per `.nuspec`); the HarfBuzz C++ tree is the same Skia `third_party/externals/harfbuzz` pin, [harfbuzz@2b3631a](https://github.com/harfbuzz/harfbuzz/tree/2b3631a866b3077d9d675caa4ec9010b342b5a7c), “Old MIT” per [#COPYING](https://github.com/harfbuzz/harfbuzz/blob/2b3631a866b3077d9d675caa4ec9010b342b5a7c/COPYING); Windows build compiles `harfbuzz-subset.cc` via `libHarfBuzzSharp.vcxproj` in the same SkiaSharp commit |
+| SkiaSharp / SkiaSharp.NativeAssets.Win32 | 4.159.0 | [Windows build at the NuGet revision](https://github.com/dotnet/SkiaSharp/blob/ba5e49b756852a9038d9cec881b4f02f90a954f9/native/windows/build.cake) |
+| HarfBuzzSharp (+ `.NativeAssets.Win32`) | 8.3.1.3 | [dotnet/SkiaSharp@2888c73](https://github.com/dotnet/SkiaSharp/commit/2888c737ad016d584c74525e2d35db5097ea8576) (branch `release/3.119.2`, per `.nuspec`); the HarfBuzz C++ tree uses this revision’s `third_party/externals/harfbuzz` pin, [harfbuzz@2b3631a](https://github.com/harfbuzz/harfbuzz/tree/2b3631a866b3077d9d675caa4ec9010b342b5a7c), “Old MIT” per [#COPYING](https://github.com/harfbuzz/harfbuzz/blob/2b3631a866b3077d9d675caa4ec9010b342b5a7c/COPYING); Windows build compiles `harfbuzz-subset.cc` via `libHarfBuzzSharp.vcxproj` in the same SkiaSharp commit |
 | Avalonia (11 packages) | 12.2.1 | [AvaloniaUI/Avalonia@f82550b9](https://github.com/AvaloniaUI/Avalonia/commit/f82550b9cd828c89a362de308cf57e433b6f147f); upstream licence file is [licence.md](https://github.com/AvaloniaUI/Avalonia/blob/f82550b9cd828c89a362de308cf57e433b6f147f/licence.md) (MIT, © AvaloniaUI OÜ) — no licence file ships inside these nupkgs |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | [AvaloniaUI/angle@1c898059](https://github.com/AvaloniaUI/angle/tree/1c89805903c1482166356d3b950d474973180e61) (per `.nuspec`); packaged `LICENSE` is §2 above |
 | MicroCom.Runtime | 0.11.7 | [kekekeks/MicroCom@cd2fa3c8](https://github.com/kekekeks/MicroCom/blob/cd2fa3c89525fbe7b46bd13f9ec8c77bd829e815/LICENSE) (MIT, © Nikita Tsukanov; no licence file in package) |
@@ -61,7 +59,27 @@ each licence text says and which code the evidence shows is present.
 | CommunityToolkit.Mvvm | 8.4.2 | [CommunityToolkit/dotnet@35dfe7b1](https://github.com/CommunityToolkit/dotnet/tree/35dfe7b12da0e64384bfaec7ebc0883196a89f9f) |
 | Microsoft.NETCore.App.Runtime.win-x64 | 10.0.16 | [dotnet/dotnet@70751fcf](https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80) from the runtime pack manifest. MIT and runtime notices in §7. |
 
-### What the win-x64 SkiaSharp binary actually contains
+### SkiaSharp 4.159.0 on Windows x64
+
+The official Windows recipe disables both `skia_use_dng_sdk` and
+`skia_use_piex`. The reviewed 13,272,416-byte DLL has SHA-256
+`9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44`.
+The release check requires this exact DLL. Review the pin alongside any upgrade.
+
+On Server 2022, the VM found matching bytes from NuGet through the installed
+and loaded module. DNG and piex markers present in the 3.119.4 control were
+absent in 4.159.0. PNG, JPEG and WebP decoding passed. No suitable DNG
+sample was available to test decoder rejection. The XMP namespace in JPEG
+metadata is unrelated to the DNG SDK.
+
+Preserve both upstream notice files in full. SkiaSharp removed the
+libmicrohttpd section but still lists DNG and piex. HarfBuzzSharp retains
+its broader notices. These cross-platform notices do not establish linkage.
+
+### Historical control only — SkiaSharp 3.119.4
+
+The following analysis applies to [the old Windows build](https://github.com/dotnet/SkiaSharp/blob/f568ac94dd768ef9a2f593537cfde2dd0d348ef5/native/windows/build.cake)
+and [Skia milestone 119](https://github.com/mono/skia/tree/7dbfc07dd33181f84e0958afb7ee805c6c769f0b).
 
 Windows build (`native/windows/build.cake` at the pinned commit) passes
 `target_os='win'`, `skia_enable_fontmgr_win_gdi=false`,
@@ -126,35 +144,86 @@ different builds. Both must be preserved in the shipped notices. The
 shipped runtime file is Avalonia’s `av_libglesv2.dll` (win-x64,
 5,394,096 B; ANGLE/Microsoft strings present). Neither text is copyleft.
 
-### .NET runtime pack (conditional, confirmed)
+### .NET runtime pack (self-contained Windows builds)
 
 Local `THIRD-PARTY-NOTICES.TXT` (10.0.16) contains 47 “License notice for”
 sections (Unicode data, ICU, zlib-ng, Brotli, MsQuic, mimalloc, fmtlib,
 among others). A grep for `GPL`, `LGPL`, `GNU`, `FreeType` and
 `microhttpd` returns no hits (2026-12-20). This is the runtime’s own ICU
-(Unicode licence terms), distinct from Skia’s excluded ICU. The pack
-remains conditional on a self-contained final build and must be rechecked
-against that payload.
+(Unicode licence terms), distinct from Skia’s excluded ICU. The self-contained build includes this pack. Recheck the final payload.
+
+### Velopack Windows binaries (1.2.161)
+
+Both NuGet manifests point to the same MIT-licensed
+[revision](https://github.com/velopack/velopack/tree/92d6a1c91716729d449034df5c50307dcce39493).
+The pinned CLI is a development dependency. Its vendor directory includes
+signing, MSI, Linux image and compression utilities. None of those standalone
+utilities appeared in the unsigned Windows full package. The vendor directory's
+`THIRD_PARTY_NOTICES.md` describes those tools. It does not inventory libraries
+linked into the Rust binaries.
+
+The local x64 rehearsal used these inputs from the pinned CLI vendor folder.
+Resource stamping and bundling change their hashes in the release.
+
+| Input | SHA-256 |
+|---|---|
+| setup_x64.exe | `B4BAC7FED188B173D36BAC27F59376DFCAC59C8DB3F830858772B244C2308CAB` |
+| stub_x64.exe | `405517CDD4FB8D106ADA4CE1FD834B583B46C3A3E2A9DA12B2D3C4B6D69999B5` |
+| update_x64.exe | `ACEFB4A2CB46CC77ED3C2364DB17F8BD2A25E2197CFEAE56CD85E88A7AC21AC5` |
+
+The full package adds `Anchor Up_ExecutionStub.exe`, `Squirrel.exe` and
+`sq.version` to the application files and drops `createdump.exe`.
+The installer script verifies each retained file and checks the embedded
+full package against the standalone one. Verify installed names, hashes
+and the uninstall hook in a disposable VM.
+
+Before distribution, reconcile the Windows release build of
+[velopack_bins](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/src/bins/Cargo.toml)
+against the [workspace lock](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/Cargo.lock).
+The manifest includes image codecs, ZIP, zstd, windows and webview2-com-sys.
+Collect applicable license texts, attribution and required source for the
+linked dependencies. The workspace includes other platforms, build tools and
+tests, so the complete lockfile alone cannot establish the shipped inventory.
+
+### M3 notice review
+
+The 0.9.0 rehearsal included 20 NuGet dependencies plus the .NET 10.0.16
+runtime. The original package texts matched seven inputs before the SkiaSharp upgrade. The four separate
+upstream license texts in sections 1, 5, 6 and 9 match after line ending
+normalization. The apphost code matches the template in SDK 10.0.405.
+
+- Section 10 reproduces the [WebView2 SDK license](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47).
+  Velopack Setup and Update use its static loader through webview2-com-sys
+  0.39.1. The rehearsal bundled no browser runtime and requested no WebView2
+  prerequisite. Recheck the package manifest when changing installer options.
+- Section 11 supplements the two ANGLE notices with texts from the
+  [Windows build](https://github.com/AvaloniaUI/angle/blob/1c89805903c1482166356d3b950d474973180e61/.github/workflows/build.yml)
+  and its [pinned dependencies](https://github.com/AvaloniaUI/angle/blob/1c89805903c1482166356d3b950d474973180e61/DEPS).
+  DLL evidence includes Abseil, libc++ and ASTC encoder markers.
+- Section 12 groups identical texts from the Rust packages by file name.
+  The inventory covers 81 crates observed in the native binaries and
+  conservatively includes 120 more potential build inputs. For fs_at 0.2.1
+  use the declared author and the standard Apache 2.0 text. Preserve the
+  notices for bundled code. This is not an exact linker inventory.
+- Both official Velopack release packages match all common NuGet entries
+  byte for byte. NuGet adds a signature. Keep official packages unmodified.
+  The precise Visual Studio static CRT redistribution basis remains
+  unconfirmed. Seek clarification if required before public distribution.
 
 ### Checks remaining before distribution
 
 - Recheck the **final distribution** against its dependency manifest: only win-x64
   natives present (`libSkiaSharp.dll`, `libHarfBuzzSharp.dll`,
   `av_libglesv2.dll`, runtime-pack files if self-contained), exact
-  versions as pinned above, GPLv3 `LICENSE.txt`, both ANGLE texts and
+  versions as pinned above, MPL 2.0 `LICENSE.txt`, both ANGLE texts and
   every §4.2/§7 notice for included components retained. `deps.json`
   lists all RIDs; the publish must filter to win-x64. The previews are
   unsuitable for distribution.
-- Confirm the upstream release pipeline built with the committed cake
-  defaults (`ADDITIONAL_GN_ARGS` is taken from the environment/argument
-  by `scripts/cake/shared.cake`); string evidence above corroborates the
-  defaults for the questioned components, but the package alone cannot
-  prove no extra GN args were passed.
-- Assemble the source archive: project GPLv3 sources plus the pinned
-  upstream sources linked above for every included native/managed
-  component as required. The project archive includes the icon and its
+- Verify the reviewed Skia DLL hash and both native notice files in the final package.
+- Publish matching MPL-covered sources and build instructions with Setup.
+  Include third-party sources where their own terms require it. The project archive includes the icon and its
   editable SVG under `assets/`, alongside the XAML resources.
-- If a self-contained build is chosen, repeat the runtime-pack check
+- Repeat the runtime-pack check
   against that payload; if a future build targets a non-Windows
   platform, reopen the FreeType FTL/GPL election and the libmicrohttpd
   question for that platform’s build flags.
