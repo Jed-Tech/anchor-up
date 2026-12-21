@@ -1,6 +1,9 @@
 # M3 Windows installer verification
 
-Test the exact handoff SHA on `m3/velopack-vm-test` in Jed-Tech/anchor-up.
+Test the exact handoff SHA supplied for this run in Jed-Tech/anchor-up.
+The current candidate is `m3/licensing-decisions` at `40e3c5c`
+(2026-12-20; local and unpushed when this checklist was updated).
+Record the branch and full SHA in the report.
 Use disposable x64 Windows VMs only. Prefer consumer Windows 11 24H2 and
 Windows 10 22H2 where available. Identify Server editions separately. Use a
 standard user, no live EVE clients, no real user data and no global SDK or
@@ -14,7 +17,8 @@ workflow dispatch, tagging, commits, pushes or changes to Jeff's PC.
 1. Check out the supplied SHA in a clean clone. Verify `git rev-parse HEAD`,
    empty `git status --porcelain`, and `git ls-files --eol '*.axaml'` showing
    `w/lf`. Provision the local SDK per [the README](../../../avalonia/README.md).
-   Use Windows PowerShell 5.1 for both builds. From the repository root run
+   Use PowerShell 5.1 or PowerShell 7 for both builds and record which
+   one was used. From the repository root run
 
    ```powershell
    $ErrorActionPreference = 'Stop'
@@ -27,6 +31,11 @@ workflow dispatch, tagging, commits, pushes or changes to Jeff's PC.
    if ((Get-FileHash $pack.Setup).Hash -ne $pack.SetupSha256) { throw 'Setup mismatch' }
    ```
 
+   Also verify `libSkiaSharp.dll` in the payload `app` folder hashes to
+   the reviewed pin
+   `9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44`
+   (enforced locally by `TestReleaseInputs.ps1`). Report any mismatch
+   as a blocker; do not substitute hashes from earlier builds.
 2. Retain 0.9.0 Setup, checksum, manifest, both summaries and pack log.
    Run `./avalonia/tools/BuildSourceArchive.ps1` on the clean clone. Extract
    its rehearsal ZIP outside Git, provision the same SDK and set process-only

@@ -118,6 +118,17 @@ Windows hardware.
 - Permit commercial redistribution and separate proprietary additions.
   Make covered files, including distributed modifications, available under
   MPL 2.0 and tell recipients where to obtain their source.
+- Verification is proportionate: preserve upstream licenses and notices
+  for official, unmodified packages and include identified missing
+  attributions. Address concrete licensing conflicts as they arise
+  instead of blocking the beta on exhaustive native-linker provenance.
+- Ship official SkiaSharp 4.159.0 alongside Avalonia 12.2.1 using
+  central transitive pinning, so no transitive 3.x SkiaSharp remains.
+  The shipped Windows `libSkiaSharp.dll` must match the reviewed hash
+  pinned in the release checks and contain no Adobe DNG SDK or piex
+  code. Retain both upstream SkiaSharp/HarfBuzzSharp notice files
+  verbatim and document excluded components in
+  `avalonia/dependency-licenses.md`.
 - Publish Setup, matching source with build instructions, and checksums on
   GitHub Releases. Initial source builds may download pinned dependencies.
   Mirror dependency source only where independently required. End users

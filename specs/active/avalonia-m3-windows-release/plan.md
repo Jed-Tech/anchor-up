@@ -19,6 +19,33 @@ Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 on a clean Windows runner and use the same download for local verification,
 draft review, and publication.
 
+### Current status (2026-12-20)
+
+- Code candidate: `m3/licensing-decisions` at `40e3c5c` on `e70ca5f`
+  (PR #30 merged). `733b117` adopts MPL 2.0; `40e3c5c` pins official
+  SkiaSharp 4.159.0. Branch is local only — not pushed, tagged, or released.
+- Licensing verification follows the proportionate approach Jeff approved:
+  official unmodified packages, preserved upstream notices (including the
+  collected Velopack/Rust, WebView2 loader and ANGLE supplement texts), and
+  concrete-conflict fixes. Open items are narrowed in Tasks 2–3; the
+  Visual Studio static CRT basis remains unconfirmed and needs
+  clarification only if required before public distribution.
+- The combined candidate passed local Contracts (213) and Headless (105)
+  tests, all 13 source-archive checks, and `TestReleaseInputs.ps1`. A
+  rebuild from the extracted rehearsal source archive reproduced the
+  payload ZIP, full package and Setup byte for byte (see Validation
+  Strategy). It has not yet been installed on a VM: the disposable-VM
+  lifecycle evidence covers the GPL-era `73ca425` build and the
+  SkiaSharp experiment on `e70ca5f`, not the combined MPL candidate.
+- Remaining gates before release: install/About verification of the
+  combined candidate on a disposable VM, full suites and compiled-package
+  smoke on the final commit, a clean Actions run from the pushed commit,
+  `avalonia/release-workflow.md`, Jeff's saved-layout restart check and
+  real-time Windows/EVE verification, and explicit approval to tag and
+  publish. Consumer-Windows Mark-of-the-Web/SmartScreen coverage and
+  physical Windows 11 hardware gaps stay explicit but do not block the
+  unsigned beta.
+
 ## Execution Constraints
 
 Use the pinned SDK with `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false`. Serialize desktop
@@ -37,7 +64,11 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   using the opt-in `packages.win-x64.lock.json` profile and deterministic path mapping.
 - The [dependency review](../../../avalonia/dependency-licenses.md) covers
   20 shipped NuGet packages including Velopack, plus the runtime pack. Seven original notice
-  blocks were byte-verified. Native component provenance remains open.
+  blocks were byte-verified before the SkiaSharp upgrade. Collected supplements
+  now cover the Velopack native binaries (81 observed Rust crates plus 120
+  potential build inputs, not an exact linker inventory), the WebView2 loader
+  and ANGLE's Abseil/libc++/ASTC components. The Visual Studio static CRT
+  redistribution basis remains unconfirmed. See the review's remaining-checks list.
 
 ## Tasks
 
@@ -107,8 +138,10 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   and source archive notices, release notes and license checks. Headless
   passed 105 tests with no failures or skips.
 - [ ] Verify installed notices and source instructions on the final
-  candidate. Keep public distribution pending final verification and resolution
-  of material licensing concerns.
+  candidate. The combined `40e3c5c` candidate passed the local license
+  and notice checks; installed About/link verification on the final
+  candidate is still pending. Keep public distribution pending that
+  check and resolution of any material licensing concern that arises.
 
 ### 3. Packaging and release preparation
 
@@ -117,6 +150,11 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   compatibility, including ANGLE's bundled licenses. Record versions, evidence,
   obligations and review outcome. Preserve full required texts and attributions
   in `THIRD-PARTY-NOTICES.txt`. Block unresolved or incompatible components.
+  At `40e3c5c` the pinned-package inventory and notices are reconciled in
+  the dependency review, including the SkiaSharp DLL hash pin. Still open:
+  the final-distribution recheck against its manifest and, only if
+  required before distribution, clarification of the Visual Studio
+  static CRT basis.
 - [x] Update the publish profile and packaging script for a portable
   self-contained Windows x64 ZIP. Recheck runtime licenses, include LICENSE
   and third-party notices, and compare `SHA256SUMS.txt` from two clean builds.
@@ -168,8 +206,11 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   binary checks support DNG and piex exclusion. No DNG decoder sample
   was available. Retain both upstream notice files and check the DLL hash.
   Local combined tests passed (213 Contracts, 105 Headless, zero failures or skips).
-  The VM tested the earlier GPL build. Recheck installed About on the
-  combined MPL candidate.
+  The combined MPL candidate at `40e3c5c` also passed all 13 source-archive
+  checks and an extracted-source rebuild with identical Setup, full-package
+  and payload-ZIP hashes (see Validation Strategy). The VM tested the
+  earlier GPL build. Rechecking installed About on the combined MPL
+  candidate remains open.
 - [x] Run `VelopackApp.Build().SetAutoApplyOnStartup(false).Run();` first in
   Main, wiring uninstall cleanup before Run. Handle lifecycle events before
   single-instance logic or Avalonia startup. Preserve the assembly name.
@@ -245,6 +286,11 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   `assets.win.json` by membership because array order varied. The prototype's
   repeatability pair used a renamed assembly and omitted the runtime flag.
   Verify installed About and both notice links under `current\`.
+  Progress: the `40e3c5c` rehearsal source archive was extracted and
+  rebuilt locally; payload ZIP, full package and Setup matched byte for
+  byte and `TestReleaseInputs.ps1` passed. The repeat still has to run
+  on the final pushed/Actions commit, and installed About under
+  `current\` remains unverified on the combined candidate.
 - [ ] Download the candidate from the selected Actions run and verify its
   checksum before compiled-package checks. Record the run URL with the results.
 - [x] On a clean standard-user VM without system .NET, verify x64 Setup
@@ -270,7 +316,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [ ] Run full automated suites (`Contracts`, `Headless`, `Windows`, `NativeFixtures`,
   `NativeAdaptiveFixtures`) plus compiled-package smoke tests (first run, backup
   recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit,
-  log privacy, and all 6 invocation paths).
+  log privacy, and all 6 invocation paths). Contracts and Headless passed
+  locally on `40e3c5c`; the Windows suite, native fixtures and
+  compiled-package smoke still need a run on the final combined
+  candidate (the VM suites ran on the GPL-era SkiaSharp experiment).
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
   settings and no live clients. Record build, OS, hardware, displays/DPI and
   logging state. For each state, settle for 30 seconds and sample once per
@@ -452,6 +501,41 @@ with zero failures or skips, including About version and notices checks. GNU GPL
 SHA-256 matches the official 35,149-byte text
 (`3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`).
 
+### 2026-12-20 combined MPL-2.0 + SkiaSharp candidate at 40e3c5c
+
+Local branch `m3/licensing-decisions`: `733b117` (MPL 2.0) then
+`40e3c5c` (official SkiaSharp 4.159.0 via central transitive pinning;
+Avalonia stays 12.2.1; only the 18 expected SkiaSharp lock entries
+changed). Not pushed, tagged or published. The disposable-VM Option A
+experiment behind the upgrade ran on the GPL-era `e70ca5f` tree: all
+five suites passed (461 passed, 2 skipped), runtime/UI cases A–L
+passed, and two clean experimental builds were bit-identical. It did
+not test the combined MPL candidate.
+
+Local verification of `40e3c5c`: Contracts 213/0/0 and Headless 105/0/0,
+source-archive checks 13/13, and `TestReleaseInputs.ps1` passed
+(including the pinned `libSkiaSharp.dll` hash). Rebuilding from the
+extracted rehearsal source archive reproduced every artifact below
+byte for byte. Nothing was installed or published in this rehearsal.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Setup (`AnchorUp-EVE-win-Setup.exe`) | 59,679,162 | `14DA9AFA99D62EB800533091BF1B75C8CE09DCE6B92F0F59D9ED870F686F5AA3` |
+| Full Velopack package | 52,149,690 | `AAB664D5C947ECAF9CED719F8F9A63BCF510726505254AEB6DE96A39F3613202` |
+| Payload ZIP (226 files, 112,849,411 extracted) | 49,718,396 | `7C17EA1C649FAAD52A36F84068542B0417530CC855AEE0760F7EDA9319AFD247` |
+| Rehearsal source archive (170 files) | 547,247 | `227262EE97C6BD502531D8FD58CCC638F33169840B71048C76AC1D5A82A80CFD` |
+| `libSkiaSharp.dll` (in payload) | 13,272,416 | `9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44` |
+
+Remaining evidence gaps for this candidate: installed-About and
+lifecycle verification on a disposable VM, a functional DNG-rejection
+test (no DNG sample that the 3.119.4 control decodes was available;
+exclusion rests on the upstream build recipe plus binary and
+seven-stage provenance scans), and the unconfirmed Visual Studio
+static CRT redistribution basis. Upstream SkiaSharp 4.159.0 notices
+still list DNG/piex material that the Windows binary excludes; both
+upstream notice files are retained verbatim and the discrepancy is
+documented in the dependency review.
+
 Record the commit, version, package hash, suite results, and Windows coverage
 together. Verify the checksum of the actual download separately from the
 per-file payload manifest. Repeat affected checks if the package changes.
@@ -463,6 +547,18 @@ per-file payload manifest. Repeat affected checks if the package changes.
 - The approved size is a prototype measurement. Record final measurements
   after packaging changes. Do not extrapolate feature-update savings from
   a version-only delta or promise a smaller download.
+- The combined MPL-2.0 + SkiaSharp 4.159.0 candidate has local
+  reproducibility evidence but no installed-VM lifecycle run yet;
+  earlier VM passes cover GPL-era builds and must not be cited as
+  combined-candidate evidence.
+- Adobe DNG exclusion from the Windows Skia binary rests on the
+  upstream build recipe (`skia_use_dng_sdk=false`, `skia_use_piex=false`)
+  and binary/provenance scans. No functional DNG-rejection test was
+  possible without a sample the old control build decodes.
+- The precise Visual Studio static CRT redistribution basis for the
+  Velopack native binaries is unconfirmed. Seek clarification only if
+  required before public distribution; do not reopen the wider
+  provenance audit without a material concern.
 
 ## Sub-Agent Delegation Notes
 
