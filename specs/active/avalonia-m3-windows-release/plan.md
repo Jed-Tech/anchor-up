@@ -21,9 +21,9 @@ draft review, and publication.
 
 ### Current status (2026-12-20)
 
-- Code candidate: `m3/licensing-decisions` at `40e3c5c` on `e70ca5f`
-  (PR #30 merged). `733b117` adopts MPL 2.0; `40e3c5c` pins official
-  SkiaSharp 4.159.0. Branch is local only — not pushed, tagged, or released.
+- Code candidate: `main` at `2cc76a1` (PR #31 merge of
+  `m3/licensing-decisions`: `733b117` MPL 2.0, `40e3c5c` SkiaSharp
+  4.159.0, `5290226` docs). Not tagged or released.
 - Licensing verification follows the proportionate approach Jeff approved:
   official unmodified packages, preserved upstream notices (including the
   collected Velopack/Rust, WebView2 loader and ANGLE supplement texts), and
@@ -31,20 +31,18 @@ draft review, and publication.
   Visual Studio static CRT basis remains unconfirmed and needs
   clarification only if required before public distribution.
 - The combined candidate passed local Contracts (213) and Headless (105)
-  tests, all 13 source-archive checks, and `TestReleaseInputs.ps1`. A
-  rebuild from the extracted rehearsal source archive reproduced the
-  payload ZIP, full package and Setup byte for byte (see Validation
-  Strategy). It has not yet been installed on a VM: the disposable-VM
-  lifecycle evidence covers the GPL-era `73ca425` build and the
-  SkiaSharp experiment on `e70ca5f`, not the combined MPL candidate.
-- Remaining gates before release: install/About verification of the
-  combined candidate on a disposable VM, full suites and compiled-package
-  smoke on the final commit, a clean Actions run from the pushed commit,
-  `avalonia/release-workflow.md`, Jeff's saved-layout restart check and
-  real-time Windows/EVE verification, and explicit approval to tag and
-  publish. Consumer-Windows Mark-of-the-Web/SmartScreen coverage and
-  physical Windows 11 hardware gaps stay explicit but do not block the
-  unsigned beta.
+  tests, all 13 source-archive checks, and `TestReleaseInputs.ps1`. At
+  `2cc76a1` it was also verified on a disposable Windows Server 2022
+  VM (lifecycle A–J pass, K blocked on Mark-of-the-Web) and by GitHub
+  Actions run 50734482288, whose Setup/full-package bytes a same-commit
+  local build reproduced exactly (see Validation Strategy).
+- Remaining gates before release: record full-suite and compiled-smoke
+  results on the final commit, write `avalonia/release-workflow.md` and
+  the user-facing release/setup/troubleshooting docs, Jeff's
+  saved-layout restart check and real-time Windows/EVE verification, and
+  explicit approval to tag and publish. Consumer-Windows
+  Mark-of-the-Web/SmartScreen coverage and physical Windows 11 hardware
+  gaps stay explicit but do not block the unsigned beta.
 
 ## Execution Constraints
 
@@ -137,11 +135,12 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 - [x] Apply the official MPL 2.0 text, shared metadata, About, repository
   and source archive notices, release notes and license checks. Headless
   passed 105 tests with no failures or skips.
-- [ ] Verify installed notices and source instructions on the final
-  candidate. The combined `40e3c5c` candidate passed the local license
-  and notice checks; installed About/link verification on the final
-  candidate is still pending. Keep public distribution pending that
-  check and resolution of any material licensing concern that arises.
+- [x] Verify installed notices and source instructions on the final
+  candidate. On the `2cc76a1` VM run, About showed MPL-2.0 and both
+  links opened the installed `LICENSE.txt` (official MPL-2.0) and
+  third-party notices; the extracted rehearsal source archive rebuilt
+  byte-identical artifacts. Public distribution still waits on the
+  remaining release gates in Task 5.
 
 ### 3. Packaging and release preparation
 
@@ -152,9 +151,10 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   in `THIRD-PARTY-NOTICES.txt`. Block unresolved or incompatible components.
   At `40e3c5c` the pinned-package inventory and notices are reconciled in
   the dependency review, including the SkiaSharp DLL hash pin. Still open:
-  the final-distribution recheck against its manifest and, only if
-  required before distribution, clarification of the Visual Studio
-  static CRT basis.
+  The final-distribution manifest recheck passed at `2cc76a1`
+  (identical payload manifest on the VM, locally, and in Actions).
+  Still open only the Visual Studio static CRT clarification, and only
+  if required before distribution.
 - [x] Update the publish profile and packaging script for a portable
   self-contained Windows x64 ZIP. Recheck runtime licenses, include LICENSE
   and third-party notices, and compare `SHA256SUMS.txt` from two clean builds.
@@ -208,9 +208,10 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   Local combined tests passed (213 Contracts, 105 Headless, zero failures or skips).
   The combined MPL candidate at `40e3c5c` also passed all 13 source-archive
   checks and an extracted-source rebuild with identical Setup, full-package
-  and payload-ZIP hashes (see Validation Strategy). The VM tested the
-  earlier GPL build. Rechecking installed About on the combined MPL
-  candidate remains open.
+  and payload-ZIP hashes (see Validation Strategy). The `2cc76a1` VM run
+  then rechecked the combined candidate: installed About shows MPL-2.0,
+  the `libSkiaSharp.dll` pin matched at every stage, and an ASCII scan
+  found no DNG/piex markers (see Validation Strategy).
 - [x] Run `VelopackApp.Build().SetAutoApplyOnStartup(false).Run();` first in
   Main, wiring uninstall cleanup before Run. Handle lifecycle events before
   single-instance logic or Avalonia startup. Preserve the assembly name.
@@ -248,16 +249,22 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   Check that the intended commit and version are pushed, pass the expected
   SHA and version, and report the workflow run link. Support a local dry run
   without remote writes. Never bump, commit, push, tag, or publish on dispatch.
-- [ ] Verify dispatch and run URL on pushed main. The workflow currently
-  has read-only access and produces review artifacts only.
+- [x] Verify dispatch and run URL on pushed main. Run
+  [50734482288](https://github.com/Jed-Tech/anchor-up/actions/runs/50734482288)
+  on `2cc76a1` succeeded with read-only permissions and review
+  artifacts only; a same-commit local build reproduced its Setup and
+  full package byte for byte (see Validation Strategy).
 - [x] Verify the beta app and Setup are unsigned. Retain the payload manifest
   and hash the actual `AnchorUp-EVE-win-Setup.exe`. Keep portable ZIPs,
   full packages, optional deltas and feed files internal. Revisit signing
   and authenticated updater distribution after the beta.
-- [ ] On a clean Windows runner, verify the checkout SHA and version before
+- [x] On a clean Windows runner, verify the checkout SHA and version before
   packaging. Retain the download, SHA-256 checksum, and proposed release notes
   as workflow artifacts. Reject missing files, mismatched versions or hashes,
   conflicting tags, and existing releases. Rehearse failures locally.
+  Run 50734482288 verified the checkout SHA/version in runner mode and
+  uploaded the review artifact; failure cases were rehearsed locally
+  with mock GitHub CLI responses (see Validation Strategy).
 - [ ] From the same commit, assemble a versioned source archive
   with preferred source, assets, build and installation scripts, lockfiles,
   instructions for initial online restore of pinned dependencies and a
@@ -278,21 +285,27 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [ ] Distinguish those results from M3 package checks and physical Windows 10
   results in the release notes. Record the VM build if available. Leave Windows
   11 hardware, GPU and physical mixed-DPI gaps explicit without blocking release.
+  Progress: the `2cc76a1` VM run recorded Windows Server 2022 build
+  20348.6019, standard user; carry that build and the consumer-Windows
+  and hardware gaps into the release notes.
 - [x] Extract the rehearsal source archive into a clean workspace, rebuild with documented
   prerequisites, and compare the rebuilt unsigned payload against the retained
   pre-signing manifest. Compare exact ZIP, full package and Setup SHA-256
   across two clean builds with the production flags.
-- [ ] Repeat with the final source archive and compare internal
+- [x] Repeat with the final source archive and compare internal
   `assets.win.json` by membership because array order varied. The prototype's
   repeatability pair used a renamed assembly and omitted the runtime flag.
   Verify installed About and both notice links under `current\`.
-  Progress: the `40e3c5c` rehearsal source archive was extracted and
-  rebuilt locally; payload ZIP, full package and Setup matched byte for
-  byte and `TestReleaseInputs.ps1` passed. The repeat still has to run
-  on the final pushed/Actions commit, and installed About under
-  `current\` remains unverified on the combined candidate.
-- [ ] Download the candidate from the selected Actions run and verify its
-  checksum before compiled-package checks. Record the run URL with the results.
+  Done at `2cc76a1`: the VM extracted-source rebuild matched the first
+  pack byte for byte (payload ZIP under PowerShell 7; contents identical
+  in every case, manifest SHA-256 `486B4D84…228C4DD8E`), Actions run
+  50734482288 reproduced the same Setup/full package from a clean
+  runner, and installed About/notices under `current\` were verified.
+- [x] Download the candidate from the selected Actions run and verify its
+  checksum before compiled-package checks. Run
+  [50734482288](https://github.com/Jed-Tech/anchor-up/actions/runs/50734482288):
+  downloaded Setup/source hashes matched `candidate.json`; the VM
+  lifecycle then ran against the same commit.
 - [x] On a clean standard-user VM without system .NET, verify x64 Setup
   needs no UAC or runtime download. Check interactive progress and visible
   Clients launch, silent install without launch, Start menu only, correct
@@ -309,6 +322,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   and retained sign-in preference on launch after reinstall.
 - [ ] Check tray overflow for stale icons, shortcut repair, schema-2 backup
   recovery and retained logs explicitly on the final candidate.
+  Progress at `2cc76a1`: schema-2 settings and `.bak` survived
+  install/upgrade/uninstall, retained data was confirmed, and one
+  delayed-completion race that orphaned the ARP entry/shortcut was
+  repaired; tray-overflow stale icons were not explicitly checked.
 - [ ] Verify a browser-downloaded Setup with Mark of the Web on consumer
   Windows. Record SmartScreen, unknown publisher and Defender behavior
   and any Windows 11 24H2 gaps. The local Server 2022 prototype had no
@@ -317,9 +334,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   `NativeAdaptiveFixtures`) plus compiled-package smoke tests (first run, backup
   recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit,
   log privacy, and all 6 invocation paths). Contracts and Headless passed
-  locally on `40e3c5c`; the Windows suite, native fixtures and
-  compiled-package smoke still need a run on the final combined
-  candidate (the VM suites ran on the GPL-era SkiaSharp experiment).
+  locally on `40e3c5c`. The `2cc76a1` VM run covered the compiled-package
+  lifecycle (cases A–J) on the combined candidate, but did not report
+  Windows-suite or native-fixture counts for it; record those on the
+  final commit before release.
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
   settings and no live clients. Record build, OS, hardware, displays/DPI and
   logging state. For each state, settle for 30 seconds and sample once per
@@ -536,6 +554,76 @@ still list DNG/piex material that the Windows binary excludes; both
 upstream notice files are retained verbatim and the discrepancy is
 documented in the dependency review.
 
+### 2026-12-20 combined-candidate VM and Actions verification at 2cc76a1
+
+`main` @ `2cc76a10ef7781ae69402ce90684eb0a8f5b3108` (merge of PR #31;
+tree identical to `5290226`, code identical to `40e3c5c`). Two
+independent report-only verifications ran at this commit:
+
+- GitHub Actions run
+  [50734482288](https://github.com/Jed-Tech/anchor-up/actions/runs/50734482288)
+  (`workflow_dispatch`, windows-2022, read-only permissions): succeeded
+  in 10m 05s, uploading the review artifact (Setup, source archive,
+  payload manifest, release notes, `candidate.json`). A same-commit
+  local package/installer build reproduced the runner Setup and full
+  package byte for byte.
+- Disposable VM (Windows Server 2022 Datacenter 21H2 x64 build
+  20348.6019, standard user, Medium integrity, Defender on, no global
+  .NET; SDK 10.0.405, runtime 10.0.16, PowerShell 7.7.1): rebuilt from
+  the extracted source archive byte-identical to its first pack, then
+  ran the [VM checklist](installer-vm-checklist.md) cases A–K.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Setup (`AnchorUp-EVE-win-Setup.exe`) | 59,679,183 | `5D1F2D50FF16786E5F4F5EE98BBB5ABC21D22FE36D5B19AD1D1567587FE7E94E` |
+| Full Velopack package | 52,149,711 | `9B8A82C8E6C298DB30EC9A00329BC102E58D09F4B0A5E6853BFE2A71ED4F2853` |
+| Payload ZIP (PowerShell 7) | 49,718,416 | `F011DE35A449860C049CF8AC581FE0C2D38952ED15F926792AF77B5ABD1B00A9` |
+| Payload ZIP (Windows PowerShell 5.1, incl. Actions) | 48,108,773 | `E326A9C85B10030B7078B1D5301E42884C668AC097387377EB8DE3EDA57F893E` |
+| `libSkiaSharp.dll` (in payload) | 13,272,416 | `9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44` |
+
+- Payload contents are identical in every build: extracted payload
+  112,849,411 bytes / 226 files, and payload manifest SHA-256
+  `486B4D84148BDF7A986EF754D18C55E522D4598A992CC0805430883228C4DD8E`
+  reproduced locally, on the VM, and in Actions. ZIP container bytes
+  differ between PowerShell 7 and 5.1 `ZipArchive` implementations;
+  the Velopack-produced Setup/full package are identical regardless.
+- Against the `40e3c5c` baselines above, Setup/full package grew 21
+  bytes and the PowerShell 7 payload ZIP 20 bytes, attributed by the
+  VM report solely to the embedded 40-character `SourceRevisionId`
+  (`2cc76a1…`) in `EveWindowArranger.Desktop.dll`. Extracted payload
+  size matches exactly. Source archives hold the same 170 files; their
+  hashes differ because `SOURCE-ARCHIVE.md` embeds the commit (VM
+  PowerShell 7 archive 547,247 bytes, SHA-256 `3B8FFD9A…5914914A` as
+  reported; Actions PowerShell 5.1 archive 520,497 bytes,
+  `FA5B755A…EF95`).
+- The `libSkiaSharp.dll` pin matched in the published payload,
+  extracted payload ZIP, full nupkg, installed `current\`, and the
+  running process module. ASCII scans found zero hits for Adobe DNG,
+  `dng_sdk`, `DngOpcode`, `dng_host`, `piex`,
+  `preview_image_extractor`, or `Adobe Systems Incorporated`. The
+  functional DNG-rejection sample gap is unchanged.
+- Installed About showed Version 0.9.0 and MPL-2.0; both links opened
+  the installed files (`LICENSE.txt` is the official MPL-2.0 text,
+  `FAB3DD6B…`, 16,726 bytes).
+
+| Case | Result |
+|---|---|
+| A | Pass. Interactive install, exit 0, no UAC/runtime download, Clients visible, About/notices verified. |
+| B | Pass. Start Menu only, one Apps entry, no default Run. Installed tree 170,635,890 B; `current` 112,778,403 B; `packages` 52,149,711 B. |
+| C | Pass. Silent install did not launch; schema-2 settings, layout and `.bak` only under the data root; tray Exit/relaunch restored the saved layout. |
+| D | Pass. Quoted stable `--startup` command, tray-only quiet start, single window on normal launch, disable/re-enable. |
+| E | Pass with notes. Disclosure/warning present, opt-in persisted; manual check 771 ms with navigation responsive. Offline-firewall subcase skipped (standard-user `netsh` failed); no slow-request trace; `View release` not shown (no releases exist yet). |
+| F | Pass. Cancel kept 0.9.0 usable; interactive and silent upgrade to 0.9.1 kept layout/settings and quiet start; old cache retired. |
+| G | Pass. Setup force-closed the tray instance, discarded the unsaved tile draft, kept the saved layout, one visible successor process. |
+| H | Pass. Downgrade warning, cancel, and confirmed downgrade to 0.9.0 with layout intact. |
+| I | Pass with notes. Interactive/silent uninstall removed install, shortcut, Apps entry and Run value while retaining data; reinstall restored layout and sign-in preference. One delayed-completion race orphaned the ARP entry/shortcut and was repaired in the disposable profile. |
+| J | Pass. Interrupted Setup rerun offered Repair and produced a working install with data unchanged. |
+| K | Blocked. Local Setup has no `Zone.Identifier`; no consumer-Windows Mark-of-the-Web/SmartScreen evidence. |
+
+VM cleanup removed the install, data root, shortcut, Run value, Apps
+entry and Velopack leftovers, with HEAD clean at `2cc76a1`. Neither
+verification committed, pushed, tagged, or published anything.
+
 Record the commit, version, package hash, suite results, and Windows coverage
 together. Verify the checksum of the actual download separately from the
 per-file payload manifest. Repeat affected checks if the package changes.
@@ -547,10 +635,17 @@ per-file payload manifest. Repeat affected checks if the package changes.
 - The approved size is a prototype measurement. Record final measurements
   after packaging changes. Do not extrapolate feature-update savings from
   a version-only delta or promise a smaller download.
-- The combined MPL-2.0 + SkiaSharp 4.159.0 candidate has local
-  reproducibility evidence but no installed-VM lifecycle run yet;
-  earlier VM passes cover GPL-era builds and must not be cited as
-  combined-candidate evidence.
+- Consumer-Windows Mark-of-the-Web/SmartScreen behavior remains
+  untested (the VM Setup had no Zone.Identifier). Do not claim browser
+  download trust behavior in release notes; the unsigned warning
+  guidance stands.
+- The `2cc76a1` VM run skipped the offline-firewall subcase (E) and
+  collected no slow-request packet trace; update-check responsiveness
+  during arrangements rests on the mock-response tests and navigation
+  timings only.
+- One uninstall race at `2cc76a1` left an orphan Apps entry/shortcut
+  after a delayed completion click; it was repaired in the disposable
+  profile. Watch for recurrence in future VM runs.
 - Adobe DNG exclusion from the Windows Skia binary rests on the
   upstream build recipe (`skia_use_dng_sdk=false`, `skia_use_piex=false`)
   and binary/provenance scans. No functional DNG-rejection test was
