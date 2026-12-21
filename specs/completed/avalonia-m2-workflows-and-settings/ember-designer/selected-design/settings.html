@@ -10,7 +10,8 @@
   dialog over the window.
   Controls per spec: global shortcuts with live recorder (5.5b-d), tray
   left-click action (5.5a), start-with-Windows (5.5e), logging (5.8b),
-  independent resets (5.2c), About (version + project URL). Settings save
+  independent resets (5.2c), About (version + check for updates,
+  copyright, license/notices links, website URL). Settings save
   immediately; edits roll back on failure (5.6).
   Demo-only switches (failed edit, startup conflict) sit OUTSIDE the app
   window, dashed. Try clicking a shortcut field and pressing real keys.
@@ -273,10 +274,23 @@
 
         <div class="about-row">
           <span class="a-lab">Version</span>
-          <span class="a-val">0.1.0</span>
+          <span class="a-val">0.9.0</span>
+          <button type="button" class="btn-ghost">Check for updates</button>
+        </div>
+        <div class="about-row">
+          <span class="a-lab">Copyright</span>
+          <span class="a-val">© 2026 Jed-Tech</span>
+        </div>
+        <div class="about-row">
+          <span class="a-lab">License</span>
+          <span class="a-val"><a class="about-link" href="#" title="Opens the LICENSE.txt installed with the app">Mozilla Public License 2.0</a></span>
+        </div>
+        <div class="about-row">
+          <span class="a-lab">Notices</span>
+          <span class="a-val"><a class="about-link" href="#" title="Opens the THIRD-PARTY-NOTICES.txt installed with the app">Third-party notices</a></span>
         </div>
         <div class="about-row" style="border-bottom:0">
-          <span class="a-lab">Anchor Up</span>
+          <span class="a-lab">Website</span>
           <span class="a-val"><a class="about-link" href="https://github.com/Jed-Tech/anchor-up" target="_blank" rel="noopener">github.com/Jed-Tech/anchor-up</a></span>
         </div>
       </section>
@@ -315,8 +329,10 @@
     descriptions dropped, logging is a checkbox alone, and both resets
     share one button-only line (no label-plus-button duplication) because the
     confirmations spell out the consequences. Open Settings Folder sits beside
-    Enable Logging on this tab, About carries no settings references, and
-    Version starts at 0.1.0.
+    Enable Logging on this tab. About carries no settings references and no
+    warranty/GPL text: version with the Check for updates button beside it,
+    copyright, the MPL-2.0 license link, the shipped third-party notices,
+    and the website link only.
   </p>
 </main>
 
