@@ -42,38 +42,51 @@
 
     <section class="compare">
       <div class="desk">
-        <h2>By hand</h2>
-        <div class="monitor mess" aria-hidden="true">
-          <div class="ewin c-gun w1">
+        <h2>Two screens, two layouts</h2>
+        <div class="mon-heads" aria-hidden="true">
+          <p>Screen 1</p>
+          <p>Screen 2</p>
+        </div>
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="monitors">
+            <div class="monitor" id="mon1"></div>
+            <div class="monitor" id="mon2"></div>
+          </div>
+          <div class="ewin c-gun">
             <div class="tb"><span class="dots"></span>EVE · Client 1</div>
             <div class="vp"></div>
           </div>
-          <div class="ewin c-red w2">
+          <div class="ewin c-red">
             <div class="tb"><span class="dots"></span>EVE · Client 2</div>
             <div class="vp"></div>
           </div>
-          <div class="ewin c-bronze w3">
+          <div class="ewin c-bronze">
             <div class="tb"><span class="dots"></span>EVE · Client 3</div>
             <div class="vp"></div>
           </div>
-          <div class="ewin c-olive w4">
+          <div class="ewin c-olive">
             <div class="tb"><span class="dots"></span>EVE · Client 4</div>
             <div class="vp"></div>
           </div>
-          <div class="ewin c-mid w5">
+          <div class="ewin c-mid">
             <div class="tb"><span class="dots"></span>EVE · Client 5</div>
             <div class="vp"></div>
           </div>
+          <div class="ewin c-dusk">
+            <div class="tb"><span class="dots"></span>EVE · Client 6</div>
+            <div class="vp"></div>
+          </div>
         </div>
-        <p>Illustration of a messy desktop, not a screenshot. Overlapping clients, wrong screens, start over next login.</p>
+        <p class="stage-status">All six clients start on Screen 1. Arrange all puts two into Halves (left/right) on Screen 1 and four into Tiled diagonally on Screen 2. First launched client goes first.</p>
+        <p>Illustration, not a screenshot. This picture slides. In the app the windows jump straight to their slots. Arranging sets size as well as position.</p>
       </div>
-
-      <figure class="shot shot-arranged">
-        <h2>After Arrange all</h2>
-        <img src="assets/screenshots/arranged-windows.png" width="1280" height="720" alt="Placeholder for a 16:9 screenshot of EVE Online clients sitting in their monitor slots after Arrange all.">
-        <figcaption>arranged-windows.png. Frame clients in their slots after Arrange all, 16:9. Capture at 100% Windows scaling. Minimum 1280×720. Own account only; no chat windows or member lists. Arrange all jumps windows to slots and sizes them. They do not slide.</figcaption>
-      </figure>
     </section>
+
+    <figure class="shot shot-arranged">
+      <h2>After Arrange all</h2>
+      <img src="assets/screenshots/arranged-windows.png" width="1280" height="720" alt="Placeholder for a 16:9 screenshot of EVE Online clients sitting in their monitor slots after Arrange all.">
+      <figcaption>arranged-windows.png. Frame clients in their slots after Arrange all, 16:9. Capture at 100% Windows scaling. Minimum 1280×720. Own account only; no chat windows or member lists. Arrange all jumps windows to slots and sizes them. They do not slide.</figcaption>
+    </figure>
 
     <section class="hotkeys">
       <h2>The two hotkeys</h2>
@@ -143,5 +156,6 @@
     <p>Anchor Up is a community project and is not affiliated with CCP Games.</p>
     <p>Free under GPL-3.0. Windows only.</p>
   </footer>
+  <script src="script.js"></script>
 </body>
 </html>

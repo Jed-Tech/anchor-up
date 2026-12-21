@@ -220,11 +220,9 @@ a:hover {
 }
 
 .compare {
-  display: grid;
-  gap: 1.5rem;
   max-width: var(--max);
   margin: 0 auto;
-  padding: 0.5rem 1.25rem 2.5rem;
+  padding: 0.5rem 1.25rem 1.5rem;
 }
 
 .desk h2,
@@ -261,7 +259,9 @@ a:hover {
 }
 
 .shot-arranged {
-  margin: 0;
+  max-width: var(--max);
+  margin: 0 auto 2.5rem;
+  padding: 0 1.25rem;
 }
 
 .tray-row {
@@ -293,17 +293,40 @@ a:hover {
   max-width: 50rem;
 }
 
+.mon-heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.mon-heads p {
+  margin: 0;
+}
+
+.stage {
+  position: relative;
+}
+
+.monitors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
 .monitor {
   position: relative;
   aspect-ratio: 16 / 10;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #0c0a09;
-  box-shadow: 0 0 0 4px #1e1916, 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 4px #1e1916, 0 12px 28px rgba(0, 0, 0, 0.32);
 }
 
 .ewin {
+  position: absolute;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -311,6 +334,20 @@ a:hover {
   border-radius: 3px;
   background: #1a1512;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+
+.stage.sliding .ewin {
+  transition:
+    left 0.75s ease,
+    top 0.75s ease,
+    width 0.75s ease,
+    height 0.75s ease;
+}
+
+.stage-status {
+  color: var(--text);
+  font-size: 0.95rem;
+  margin-top: 0.7rem;
 }
 
 .tb {
@@ -346,85 +383,7 @@ a:hover {
 .c-bronze { --pane: var(--pane-bronze); }
 .c-olive { --pane: var(--pane-olive); }
 .c-mid { --pane: #4a3428; }
-
-.mess .ewin {
-  position: absolute;
-}
-
-.w1 {
-  top: 7%;
-  left: 5%;
-  width: 48%;
-  height: 52%;
-  transform: rotate(-7deg);
-  z-index: 2;
-}
-
-.w2 {
-  top: 14%;
-  left: 28%;
-  width: 50%;
-  height: 46%;
-  transform: rotate(6deg);
-  z-index: 3;
-}
-
-.w3 {
-  top: 42%;
-  left: 8%;
-  width: 44%;
-  height: 48%;
-  transform: rotate(-4deg);
-  z-index: 4;
-}
-
-.w4 {
-  top: 30%;
-  left: 46%;
-  width: 46%;
-  height: 44%;
-  transform: rotate(8deg);
-  z-index: 5;
-}
-
-.w5 {
-  top: 54%;
-  left: 36%;
-  width: 50%;
-  height: 42%;
-  transform: rotate(-5deg);
-  z-index: 6;
-}
-
-.dual {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
-}
-
-.grid-mon {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0.35rem;
-  aspect-ratio: 16 / 10;
-  padding: 0.45rem;
-}
-
-.grid-mon .ewin,
-.stack {
-  min-height: 0;
-}
-
-.stack {
-  position: relative;
-}
-
-.stacked {
-  position: absolute;
-  inset: 22% 0 0 22%;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45);
-}
+.c-dusk { --pane: #3c2c24; }
 
 .hotkeys,
 .start,
@@ -537,15 +496,16 @@ kbd {
 }
 
 @media (min-width: 840px) {
-  .compare {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-    gap: 1.25rem;
-  }
-
   .hotkey-grid {
     grid-template-columns: 1fr 1fr;
     gap: 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .mon-heads,
+  .monitors {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -566,14 +526,14 @@ kbd {
   .tb {
     font-size: 0.52rem;
   }
-
-  .dual {
-    gap: 0.35rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn {
+    transition: none;
+  }
+
+  .stage.sliding .ewin {
     transition: none;
   }
 }
