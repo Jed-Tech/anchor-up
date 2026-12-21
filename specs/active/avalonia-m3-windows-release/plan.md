@@ -229,13 +229,21 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   HKCU Run value `AnchorUp-EVE` on opt-out and uninstall. Velopack leaves it
   behind by default. Keep local temporary launches registry-free. Command
   tests passed. Actual registration and removal require the step 4 VM checks.
-- [x] Implement manual and opt-in startup checks in Settings. Explain the
+- [x] Implement manual and opt-in startup checks in Settings (button
+  placement superseded: see next item). Explain the
   GitHub request before enabling it. Use paginated public
   `GET /repos/Jed-Tech/anchor-up/releases`. Velopack's GithubSource reads
   only the first ten releases. Skip drafts and invalid tags, compare parsed
   versions, include prereleases for beta users and select the highest eligible
   newer version. Show **View release** for the official release page only.
   No modal interruptions, asset requests, download, apply or restart calls.
+- [ ] Move the **Check for updates** button from Settings to About, to
+  the right of the version (placement decided 2026-12-21; behavior and
+  mock-tested logic above are unchanged). Keep the opt-in startup
+  preference in Settings, disclose GitHub metadata access beside the
+  About button as well as in Settings, and update Headless coverage for
+  the new placement. The selected-design prototype About tab shows the
+  target layout.
 - [x] Test against mock responses for offline, 403/429, malformed JSON,
   incomplete pagination, drafts, invalid/older/equal tags, newer beta,
   stable-only users and stable 1.0.0 behind ten betas. Distinguish failure

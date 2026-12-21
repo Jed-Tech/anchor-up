@@ -23,9 +23,12 @@ Windows hardware.
   Interactive installation opens Clients and creates a Start menu shortcut
   and a Windows uninstall entry. No elevation, separate .NET install,
   Desktop shortcut or automatic sign-in registration is required.
-- In Settings, offer **Check for updates** and opt-in **Check on startup**.
-  Disclose access to public GitHub release metadata. Keep checks nonblocking
-  and distinguish failures from a successful check that finds no update.
+- In About, offer **Check for updates** to the right of the version.
+  In Settings, offer the opt-in **Check on startup** preference.
+  Disclose access to public GitHub release metadata where the manual
+  check is offered and before the startup check is enabled. Keep checks
+  nonblocking and distinguish failures from a successful check that
+  finds no update.
   Show the newer version and a user-initiated **View release** link.
   Leave downloads, installation and restart under user control.
 - Separate build and launch commands for Release and Debug from the repo root.
