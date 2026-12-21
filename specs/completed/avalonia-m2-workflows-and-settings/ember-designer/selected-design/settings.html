@@ -11,7 +11,7 @@
   Controls per spec: global shortcuts with live recorder (5.5b-d), tray
   left-click action (5.5a), start-with-Windows (5.5e), logging (5.8b),
   independent resets (5.2c), About (version + check for updates,
-  copyright, license/notices links, website URL). Settings save
+  copyright, license link, website URL). Settings save
   immediately; edits roll back on failure (5.6).
   Demo-only switches (failed edit, startup conflict) sit OUTSIDE the app
   window, dashed. Try clicking a shortcut field and pressing real keys.
@@ -142,7 +142,7 @@
   /* About */
   .about-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #3a332d; }
   .about-row:first-of-type { padding-top: 2px; }
-  .about-row .a-lab { width: 140px; flex: none; font-size: 13px; font-weight: 600; color: #e9e2d9; }
+  .about-row .a-lab { width: 80px; flex: none; font-size: 13px; font-weight: 600; color: #e9e2d9; }
   .about-row .a-val { flex: 1; min-width: 0; font-size: 12.5px; color: #cbbfab; }
   .about-row .a-val.mono { font-family: Consolas, monospace; font-size: 11.5px; word-break: break-all; }
   .about-link { color: var(--brass); font-size: 13px; font-weight: 600; text-decoration: none; }
@@ -285,10 +285,6 @@
           <span class="a-lab">License</span>
           <span class="a-val"><a class="about-link" href="#" title="Opens the LICENSE.txt installed with the app">Mozilla Public License 2.0</a></span>
         </div>
-        <div class="about-row">
-          <span class="a-lab">Notices</span>
-          <span class="a-val"><a class="about-link" href="#" title="Opens the THIRD-PARTY-NOTICES.txt installed with the app">Third-party notices</a></span>
-        </div>
         <div class="about-row" style="border-bottom:0">
           <span class="a-lab">Website</span>
           <span class="a-val"><a class="about-link" href="https://github.com/Jed-Tech/anchor-up" target="_blank" rel="noopener">github.com/Jed-Tech/anchor-up</a></span>
@@ -331,8 +327,8 @@
     confirmations spell out the consequences. Open Settings Folder sits beside
     Enable Logging on this tab. About carries no settings references and no
     warranty/GPL text: version with the Check for updates button beside it,
-    copyright, the MPL-2.0 license link, the shipped third-party notices,
-    and the website link only.
+    copyright, the MPL-2.0 license link, and the website link only.
+    Third-party notices ship in the install directory with no About link.
   </p>
 </main>
 
