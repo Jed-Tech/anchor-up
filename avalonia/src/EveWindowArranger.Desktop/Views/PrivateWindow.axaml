@@ -218,9 +218,9 @@
      <TextBlock x:Name="VersionLabel" FontSize="16" AutomationProperties.AutomationId="Version"/>
      <TextBlock Grid.Column="1" Text="Copyright © 2026 Jed-Tech" VerticalAlignment="Center"/>
     </Grid>
-    <TextBlock Text="GPL-3.0-only • Provided without warranty." Foreground="{DynamicResource ShellSecondaryText}"/>
+    <TextBlock Text="MPL-2.0 • Provided without warranty." Foreground="{DynamicResource ShellSecondaryText}"/>
     <StackPanel Orientation="Horizontal" Spacing="8">
-     <Button x:Name="LicenseLink" Content="GNU GPLv3"/>
+     <Button x:Name="LicenseLink" Content="Mozilla Public License 2.0"/>
      <Button x:Name="NoticesLink" Content="Third-party notices" IsVisible="False"/>
     </StackPanel>
     <Button x:Name="Project" Background="Transparent" Foreground="{DynamicResource ShellBrightBorder}" Padding="0" AutomationProperties.AutomationId="ProjectLink"><TextBlock TextDecorations="Underline" Text="github.com/Jed-Tech/anchor-up"/></Button>

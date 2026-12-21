@@ -42,8 +42,8 @@ try {
         throw 'Executable version differs from Version.props.'
     }
     $license = (Get-FileHash -LiteralPath (Join-Path $payload 'LICENSE.txt')).Hash
-    if ($license -ne '3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986') {
-        throw 'Expected the unmodified GPLv3 text.'
+    if ($license -ne 'FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E2C16F83A0A13863E85') {
+        throw 'Expected the unmodified MPL 2.0 text.'
     }
     if ((Get-FileHash "$payload/THIRD-PARTY-NOTICES.txt").Hash -ne
         (Get-FileHash "$AvaloniaRoot/THIRD-PARTY-NOTICES.txt").Hash) {

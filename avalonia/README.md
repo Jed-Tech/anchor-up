@@ -46,19 +46,24 @@ per-run data root for the state evidence.
 
 ## License
 
-Copyright © 2026 Jed-Tech. Anchor Up is distributed under
-[GNU GPL version 3 only](../LICENSE) (`GPL-3.0-only`), without warranty.
-Personal and commercial use, modification, and redistribution are permitted
-under the license. Preserve copyright and license notices, identify changes and
-their dates, distribute modified versions under GPLv3, and provide Corresponding
-Source as required. Third-party components retain their respective terms.
+Copyright © 2026 Jed-Tech. The project-owned source code and original app
+artwork are available under the [Mozilla Public License 2.0](../LICENSE)
+(`MPL-2.0`), without warranty. Preserve the notices. Commercial redistribution
+is allowed. When distributing binaries, make the covered source files,
+including modifications, available under MPL 2.0 and explain how to get them.
+Separate additions may use other terms. See [third-party notices](THIRD-PARTY-NOTICES.txt).
+
+Each published [GitHub release](https://github.com/Jed-Tech/anchor-up/releases)
+provides the matching source archive and SHA-256 checksums alongside Setup.
+Follow SOURCE-ARCHIVE.md in the archive. Initial builds download pinned
+dependencies. The installed application is self-contained.
 
 ## Windows beta rehearsal
 
 Use `just release dry-run` from the repository root for a local rehearsal.
 It builds Setup from the working tree and archives committed project sources.
 Dirty results cannot demonstrate a matching rebuild. The review folder is
-internal until dependency source coverage is complete.
+internal until licensing and final artifact checks pass.
 
 Once the workflow is on GitHub, `just release` dispatches a Windows candidate
 for a clean checkout matching pushed main. This requires an authenticated

@@ -23,7 +23,7 @@ foreach ($line in Get-Content -LiteralPath $build.Manifest) {
     $expected.Add($Matches[2],$Matches[1])
 }
 if ($expected.Count -ne $build.FileCount) { throw 'Unexpected manifest size.' }
-if ($expected['LICENSE.txt'] -ne '3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986' -or
+if ($expected['LICENSE.txt'] -ne 'FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E2C16F83A0A13863E85' -or
     $expected['LICENSE.txt'] -ne (Get-FileHash "$root/../LICENSE").Hash -or
     $expected['THIRD-PARTY-NOTICES.txt'] -ne (Get-FileHash "$root/THIRD-PARTY-NOTICES.txt").Hash) {
     throw 'Missing or stale license texts.'

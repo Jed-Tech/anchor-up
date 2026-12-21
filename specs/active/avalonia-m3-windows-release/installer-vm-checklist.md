@@ -47,7 +47,7 @@ of the test. Wait for any active arrangement to finish before running Setup.
 
 | ID | Action and expected evidence |
 |---|---|
-| A | Install 0.9.0 interactively. Record progress, elevation, trust prompts, antivirus response, runtime prompts and exit code. Expect no UAC or runtime download, visible Clients, correct icon, version, GPLv3 and third-party links. Verify each opens the installed file. |
+| A | Install 0.9.0 interactively. Record progress, elevation, trust prompts, antivirus response, runtime prompts and exit code. Expect no UAC or runtime download, visible Clients, correct icon, version, project license (MPL 2.0 for the final candidate) and third-party links. Verify each opens the installed file. |
 | B | Verify the Start menu shortcut opens the app, no Desktop shortcut, one Apps entry and no default sign-in value. Check the stable launcher and current app paths below. Record Setup, installed tree, current and package cache bytes. |
 | C | From a fresh snapshot install with `--silent`. Expect no launch. Launch from Start, save a distinctive monitor layout and preferences, choose tray Exit, then relaunch. Verify schema 2, saved layout, backups and logs under the data root only. No migration expected. |
 | D | Enable Start with Windows. Verify the quoted stable command below. Launch that command after tray Exit. Expect tray-only startup, then one window on normal launch. Disable and verify value removal. Enable again for upgrade. |

@@ -36,7 +36,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   payload into `.tools/avalonia/windows-x64-package-*/app/` with `SHA256SUMS.txt`
   using the opt-in `packages.win-x64.lock.json` profile and deterministic path mapping.
 - The [dependency review](../../../avalonia/dependency-licenses.md) covers
-  19 shipped NuGet packages plus the runtime pack. Seven original notice
+  20 shipped NuGet packages including Velopack, plus the runtime pack. Seven original notice
   blocks were byte-verified. Native component provenance remains open.
 
 ## Tasks
@@ -86,7 +86,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   [GitHub Actions](https://docs.signpath.io/trusted-build-systems/github)
   is supported. No guaranteed timeline or public quota was found. Revisit
   eligibility after release.
-- [x] Add [GNU's unmodified GPLv3 text](https://www.gnu.org/licenses/gpl-3.0.txt)
+- [x] Original baseline (superseded direction). Add [GNU's unmodified GPLv3 text](https://www.gnu.org/licenses/gpl-3.0.txt)
   as the root `LICENSE` and verify it against the original. Declare
   `GPL-3.0-only` in project metadata and documentation. Preserve existing
   notices and document redistribution, dated changes, and source obligations.
@@ -95,10 +95,25 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 - [x] Verify About and both notice links interactively in the packaged app.
   Server 2022 scenario A opened both installed files at 0.9.0.
 
+#### Approved licensing change
+
+- [x] Record Jeff's choice of MPL 2.0 for all project-owned code, including
+  legacy AutoHotkey. Keep the prototype out of release artifacts. Jeff
+  confirmed sole human authorship and public attribution to Jed-Tech.
+- [x] Review project provenance. Jeff confirmed sole human authorship and
+  color-only reference for the original icon. Cursor agent credits point to
+  Cursor tooling. Preserve prior GPL grants and third-party terms.
+- [x] Apply the official MPL 2.0 text, shared metadata, About, repository
+  and source archive notices, release notes and license checks. Headless
+  passed 105 tests with no failures or skips.
+- [ ] Verify installed notices and source instructions on the final
+  candidate. Keep public distribution pending the DNG result and resolution
+  of material licensing concerns.
+
 ### 3. Packaging and release preparation
 
 - [ ] Reconcile the actual payload against the lockfiles and runtime packs.
-  Review each shipped dependency, native library, font and asset for GPLv3
+  Review each shipped dependency, native library, font and asset for MPL 2.0
   compatibility, including ANGLE's bundled licenses. Record versions, evidence,
   obligations and review outcome. Preserve full required texts and attributions
   in `THIRD-PARTY-NOTICES.txt`. Block unresolved or incompatible components.
@@ -143,8 +158,13 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   and verify both lock profiles. Use SDK 10.0.405 via the pinned wrapper,
   local `--tool-path` and process-only `DOTNET_ROOT` and `DOTNET_ROOT_X64`
   for packing. Include the upstream MIT license in section 9 of the notices.
-- [ ] Review the bundled stub, Setup, Update.exe
-  and dependencies for licensing and Corresponding Source obligations.
+- [x] Review official Velopack binaries and retain collected Rust and
+  Microsoft loader notices. See the dependency review for limits of the
+  inventory and the unresolved static CRT question. No WebView2 runtime
+  was included in the rehearsal.
+- [ ] Review the separate SkiaSharp VM findings for Adobe DNG and piex.
+  Assess actual shipped binaries and downstream commercial redistribution
+  under MPL 2.0 before choosing a dependency change.
 - [x] Run `VelopackApp.Build().SetAutoApplyOnStartup(false).Run();` first in
   Main, wiring uninstall cleanup before Run. Handle lifecycle events before
   single-instance logic or Avalonia startup. Preserve the assembly name.
@@ -192,10 +212,11 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   packaging. Retain the download, SHA-256 checksum, and proposed release notes
   as workflow artifacts. Reject missing files, mismatched versions or hashes,
   conflicting tags, and existing releases. Rehearse failures locally.
-- [ ] From the same commit, assemble a versioned Corresponding Source archive
+- [ ] From the same commit, assemble a versioned source archive
   with preferred source, assets, build and installation scripts, lockfiles,
-  instructions and any required dependency sources. Include the unmodified
-  GPLv3 text and applicable notices in Setup's payload and the source archive.
+  instructions for initial online restore of pinned dependencies and a
+  clean rebuild. Mirror dependency sources only where separately required.
+  Include the unmodified MPL 2.0 text and applicable notices in Setup's payload and the source archive.
 - [ ] In the dry run and Actions, validate license text, notices, reviewed
   dependency inventory, matching commit and version, and checksums for Setup
   and source. Exercise missing or stale inputs and fail before draft creation.
@@ -215,7 +236,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   prerequisites, and compare the rebuilt unsigned payload against the retained
   pre-signing manifest. Compare exact ZIP, full package and Setup SHA-256
   across two clean builds with the production flags.
-- [ ] Repeat with final Corresponding Source and compare internal
+- [ ] Repeat with the final source archive and compare internal
   `assets.win.json` by membership because array order varied. The prototype's
   repeatability pair used a renamed assembly and omitted the runtime flag.
   Verify installed About and both notice links under `current\`.
@@ -275,13 +296,13 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [ ] Near M3 closeout, write `avalonia/release-workflow.md` for maintainers.
   Cover prerequisites and permissions, Release and Debug commands, version
   selection and bumps, diff review, commit and push, dry run, `just release`,
-  Actions artifacts, size review, GPLv3 obligations, compatibility review,
+  Actions artifacts, size review, MPL 2.0 obligations, compatibility review,
   source archive verification, checksums, Windows verification, release
   notes, draft review, tagging, publication approvals, and failed upload recovery.
   Rehearse the guide against the verified package and correct any gaps.
 - [ ] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
-  Corresponding Source with checksums together. Identify `GPL-3.0-only`
+  the matching source archive with SHA-256 checksums. Identify `MPL-2.0`
   in the notes and give equally prominent download instructions for both at
   no additional charge. Download the draft assets
   and compare hashes with the tested files. Verify the draft targets the tested

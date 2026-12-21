@@ -21,15 +21,15 @@ native launcher, Setup and Update.exe separately before release.
 
 | Component | Version | License evidence |
 |---|---|---|
-| Velopack | 1.2.161 | MIT, GPLv3 compatible. [Upstream license at the NuGet source revision](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/LICENSE). Preserve both copyright notices and the permission text. |
-| EveWindowArranger.Desktop / .Core / .Windows | 0.9.0 in the subsequent locked package | GPLv3 text copied from the repository to `LICENSE.txt` |
+| Velopack | 1.2.161 | MIT. [Upstream license at the NuGet source revision](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/LICENSE). Preserve both copyright notices and the permission text. |
+| EveWindowArranger.Desktop / .Core / .Windows | 0.9.0 in the subsequent locked package | MPL 2.0 text copied from the repository to `LICENSE.txt` |
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.FreeDesktop, .FreeDesktop.AtSpi, .HarfBuzz, .Native, .Remote.Protocol, .Skia, .Win32, .X11 | 12.2.1 | `.nuspec` MIT expression, “Copyright 2013-2026 © The AvaloniaUI Project”, repo commit `f82550b9…`. **No licence file in any of these 11 nupkgs** (verified) |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | Packaged `LICENSE` (BSD-style, “Copyright 2018 The ANGLE Project Authors”), commit `1c898059…` |
 | CommunityToolkit.Mvvm | 8.4.2 | `License.md` (MIT, © .NET Foundation and Contributors) + `ThirdPartyNotices.txt`, commit `35dfe7b1…` |
 | SkiaSharp / HarfBuzzSharp (+ `.NativeAssets.Win32`) | 3.119.4 / 8.3.1.3 | Identical MIT `LICENSE.txt` (Xamarin/Microsoft) + identical 139,775-byte `THIRD-PARTY-NOTICES.txt` with 21 embedded components |
 | MicroCom.Runtime | 0.11.7 | `.nuspec` MIT expression only, “Copyright 2021 © Nikita Tsukanov”, commit `cd2fa3c8…`; no licence file in package |
 | Tmds.DBus.Protocol | 0.94.1 | `.nuspec` MIT expression only, copyright “Tom Deseyn”, commit `b4a7fed0…`; no licence file in package |
-| **CONDITIONAL** Microsoft.NETCore.App.Runtime.win-x64 | 10.0.16 | Runtime-pack `LICENSE.TXT` (MIT, © .NET Foundation and Contributors) + `THIRD-PARTY-NOTICES.TXT` (83,209 B, 47 sections incl. Unicode/ICU/Brotli/MsQuic/mimalloc). No “GPL” string anywhere in that file (grep) |
+| Microsoft.NETCore.App.Runtime.win-x64 | 10.0.16 | Runtime-pack `LICENSE.TXT` (MIT, © .NET Foundation and Contributors) + `THIRD-PARTY-NOTICES.TXT` (83,209 B, 47 sections incl. Unicode/ICU/Brotli/MsQuic/mimalloc). No “GPL” string anywhere in that file (grep) |
 
 ## Verbatim sources
 
@@ -40,8 +40,8 @@ native launcher, Setup and Update.exe separately before release.
 | `.tools/avalonia/packages/communitytoolkit.mvvm/8.4.2/ThirdPartyNotices.txt` | 8,600 | 7774F8B0AB66BFB47EC154CE24A2D6D574FEBC44A74D940B8A037D1C56756163 | §3.2 |
 | `.tools/avalonia/packages/skiasharp/3.119.4/LICENSE.txt` (= HarfBuzzSharp's, hash-equal) | 1,129 | 89101E35A8C66FD4D6DFFC1763259161D35CB564C169714EC227A768C89F2938 | §4.1 |
 | `.tools/avalonia/packages/skiasharp.nativeassets.win32/3.119.4/THIRD-PARTY-NOTICES.txt` (= HarfBuzzSharp win32's, hash-equal; reproduced once) | 139,775 | 21504C46C4C58AA64C1055BD2DCBC5F9A136B4B8C412ED3CC6740E22C5B127F5 | §4.2 |
-| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT` | 1,139 | D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B | §7.1 (conditional) |
-| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT` | 83,209 | 30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20 | §7.2 (conditional) |
+| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT` | 1,139 | D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B | §7.1 |
+| `.tools/avalonia/packages/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT` | 83,209 | 30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20 | §7.2 |
 
 ## Resolution of the open checks (2026-12-20)
 
@@ -132,15 +132,13 @@ different builds. Both must be preserved in the shipped notices. The
 shipped runtime file is Avalonia’s `av_libglesv2.dll` (win-x64,
 5,394,096 B; ANGLE/Microsoft strings present). Neither text is copyleft.
 
-### .NET runtime pack (conditional, confirmed)
+### .NET runtime pack (self-contained Windows builds)
 
 Local `THIRD-PARTY-NOTICES.TXT` (10.0.16) contains 47 “License notice for”
 sections (Unicode data, ICU, zlib-ng, Brotli, MsQuic, mimalloc, fmtlib,
 among others). A grep for `GPL`, `LGPL`, `GNU`, `FreeType` and
 `microhttpd` returns no hits (2026-12-20). This is the runtime’s own ICU
-(Unicode licence terms), distinct from Skia’s excluded ICU. The pack
-remains conditional on a self-contained final build and must be rechecked
-against that payload.
+(Unicode licence terms), distinct from Skia’s excluded ICU. The self-contained build includes this pack. Recheck the final payload.
 
 ### Velopack Windows binaries (1.2.161)
 
@@ -175,12 +173,40 @@ Collect applicable license texts, attribution and required source for the
 linked dependencies. The workspace includes other platforms, build tools and
 tests, so the complete lockfile alone cannot establish the shipped inventory.
 
+### M3 notice review
+
+The 0.9.0 rehearsal included 20 NuGet dependencies plus the .NET 10.0.16
+runtime. The package texts match the seven inputs above. The four separate
+upstream license texts in sections 1, 5, 6 and 9 match after line ending
+normalization. The apphost code matches the template in SDK 10.0.405.
+
+- Section 10 reproduces the [WebView2 SDK license](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47).
+  Velopack Setup and Update use its static loader through webview2-com-sys
+  0.39.1. The rehearsal bundled no browser runtime and requested no WebView2
+  prerequisite. Recheck the package manifest when changing installer options.
+- Section 11 supplements the two ANGLE notices with texts from the
+  [Windows build](https://github.com/AvaloniaUI/angle/blob/1c89805903c1482166356d3b950d474973180e61/.github/workflows/build.yml)
+  and its [pinned dependencies](https://github.com/AvaloniaUI/angle/blob/1c89805903c1482166356d3b950d474973180e61/DEPS).
+  DLL evidence includes Abseil, libc++ and ASTC encoder markers.
+- Section 12 groups identical texts from the Rust packages by file name.
+  The inventory covers 81 crates observed in the native binaries and
+  conservatively includes 120 more potential build inputs. For fs_at 0.2.1
+  use the declared author and the standard Apache 2.0 text. Preserve the
+  notices for bundled code. This is not an exact linker inventory.
+- Both official Velopack release packages match all common NuGet entries
+  byte for byte. NuGet adds a signature. Keep official packages unmodified.
+  The precise Visual Studio static CRT redistribution basis remains
+  unconfirmed. Seek clarification if required before public distribution.
+- The Adobe DNG SDK indemnity provision in section 4.2 applies to distribution
+  in a commercial product. The separate VM investigation will inform whether
+  to replace this dependency. MPL 2.0 does not change Adobe's terms.
+
 ### Checks remaining before distribution
 
 - Recheck the **final distribution** against its dependency manifest: only win-x64
   natives present (`libSkiaSharp.dll`, `libHarfBuzzSharp.dll`,
   `av_libglesv2.dll`, runtime-pack files if self-contained), exact
-  versions as pinned above, GPLv3 `LICENSE.txt`, both ANGLE texts and
+  versions as pinned above, MPL 2.0 `LICENSE.txt`, both ANGLE texts and
   every §4.2/§7 notice for included components retained. `deps.json`
   lists all RIDs; the publish must filter to win-x64. The previews are
   unsuitable for distribution.
@@ -189,11 +215,10 @@ tests, so the complete lockfile alone cannot establish the shipped inventory.
   by `scripts/cake/shared.cake`); string evidence above corroborates the
   defaults for the questioned components, but the package alone cannot
   prove no extra GN args were passed.
-- Assemble the source archive: project GPLv3 sources plus the pinned
-  upstream sources linked above for every included native/managed
-  component as required. The project archive includes the icon and its
+- Publish matching MPL-covered sources and build instructions with Setup.
+  Include third-party sources where their own terms require it. The project archive includes the icon and its
   editable SVG under `assets/`, alongside the XAML resources.
-- If a self-contained build is chosen, repeat the runtime-pack check
+- Repeat the runtime-pack check
   against that payload; if a future build targets a non-Windows
   platform, reopen the FreeType FTL/GPL election and the libmicrohttpd
   question for that platform’s build flags.

@@ -353,8 +353,8 @@ Global-hotkey foreground behavior needs its own controlled live check.
   startup baseline and readiness semantics, not an unconditional timer call to
   Arrange new.
 - A portable x64 0.2.0.0 test EXE has passed synthetic checks; 0.1.0.0 passed live EVE checks. Complete
-  the physical Explorer tray check for the compiled app. No installer, sign-in startup entry, or project
-  license has been created. Public distribution preparation remains separate.
+  the physical Explorer tray check for the compiled app. The legacy prototype is excluded from
+  Windows releases. See the root README for project licensing.
 
 Historical timing and superseded focus-preserving designs are retained in the
 validation record and external learnings, rather than presented here as current
