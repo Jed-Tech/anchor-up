@@ -107,7 +107,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   and source archive notices, release notes and license checks. Headless
   passed 105 tests with no failures or skips.
 - [ ] Verify installed notices and source instructions on the final
-  candidate. Keep public distribution pending the DNG result and resolution
+  candidate. Keep public distribution pending final verification and resolution
   of material licensing concerns.
 
 ### 3. Packaging and release preparation
@@ -162,9 +162,14 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   Microsoft loader notices. See the dependency review for limits of the
   inventory and the unresolved static CRT question. No WebView2 runtime
   was included in the rehearsal.
-- [ ] Review the separate SkiaSharp VM findings for Adobe DNG and piex.
-  Assess actual shipped binaries and downstream commercial redistribution
-  under MPL 2.0 before choosing a dependency change.
+- [x] Adopt the official SkiaSharp 4.159.0 packages with Avalonia 12.2.1.
+  The Server 2022 experiment on e70ca5f passed 461 tests with two Windows
+  skips and produced identical Setup bytes twice. The native recipe and
+  binary checks support DNG and piex exclusion. No DNG decoder sample
+  was available. Retain both upstream notice files and check the DLL hash.
+  Local combined tests passed (213 Contracts, 105 Headless, zero failures or skips).
+  The VM tested the earlier GPL build. Recheck installed About on the
+  combined MPL candidate.
 - [x] Run `VelopackApp.Build().SetAutoApplyOnStartup(false).Run();` first in
   Main, wiring uninstall cleanup before Run. Handle lifecycle events before
   single-instance logic or Avalonia startup. Preserve the assembly name.

@@ -28,6 +28,10 @@ if ($expected['LICENSE.txt'] -ne 'FAB3DD6BDAB226F1C08630B1DD917E11FCB4EC5E1E020E
     $expected['THIRD-PARTY-NOTICES.txt'] -ne (Get-FileHash "$root/THIRD-PARTY-NOTICES.txt").Hash) {
     throw 'Missing or stale license texts.'
 }
+# The archive loop below verifies each file against this manifest.
+if ($expected['libSkiaSharp.dll'] -ne '9F01058A37F223FD03CE5E25CDF7A7D986EA5421CC6F291DC27520E646138A44') {
+    throw 'Unexpected Windows Skia binary. Review the native build and notices before release.'
+}
 $exe = Join-Path $build.Payload 'EveWindowArranger.Desktop.exe'
 if ((Get-FileHash $exe).Hash -ne $expected[(Split-Path $exe -Leaf)] -or
     ((Get-Item $exe).VersionInfo.ProductVersion -split '\+')[0] -ne $version) {
@@ -60,7 +64,7 @@ $reviewed = @(
 ) | ForEach-Object { "$_/12.2.1" }
 $reviewed += @(
     'Avalonia.Angle.Windows.Natives/2.1.27548.20260419','CommunityToolkit.Mvvm/8.4.2',
-    'SkiaSharp/3.119.4','SkiaSharp.NativeAssets.Win32/3.119.4','MicroCom.Runtime/0.11.7',
+    'SkiaSharp/4.159.0','SkiaSharp.NativeAssets.Win32/4.159.0','MicroCom.Runtime/0.11.7',
     'HarfBuzzSharp/8.3.1.3','HarfBuzzSharp.NativeAssets.Win32/8.3.1.3','Tmds.DBus.Protocol/0.94.1',
     'Velopack/1.2.161','runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16',
     "EveWindowArranger.Core/$version","EveWindowArranger.Windows/$version","EveWindowArranger.Desktop/$version"
