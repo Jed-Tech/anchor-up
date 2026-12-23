@@ -94,10 +94,14 @@ $summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
    the app and discard unsaved edits. Check the hidden icons menu if needed.
 3. Run Setup as your own user. Expect Anchor Up to open on Clients. Use
    the Start menu to launch it again. Sign-in launch is optional in Settings.
-4. **Settings → Check for updates** reads public GitHub releases. **Check
-   on startup** is off by default. A dot beside Settings indicates a newer
-   version. Choose **View release** to open GitHub and download Setup yourself.
-   Beta users see beta and stable releases. A failed check can be retried later.
+4. In **About**, choose **Check for updates** beside the version. The app reads
+   public GitHub release information. **Settings → Check on startup** is off
+   by default. A dot beside About indicates a newer version. Choose **View
+   release** to open GitHub and download Setup yourself. Beta users see beta
+   and stable releases. A failed check can be retried later.
+
+**About → License** opens the installed MPL 2.0 text. Third-party notices are
+in `%LOCALAPPDATA%\AnchorUp-EVE\current\THIRD-PARTY-NOTICES.txt`.
 
 Settings are stored separately in `%LOCALAPPDATA%\AnchorUp-EVE-Data\settings.json`.
 The first launch starts fresh if that directory has no settings.

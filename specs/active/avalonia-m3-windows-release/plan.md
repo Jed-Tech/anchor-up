@@ -237,19 +237,19 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   versions, include prereleases for beta users and select the highest eligible
   newer version. Show **View release** for the official release page only.
   No modal interruptions, asset requests, download, apply or restart calls.
-- [ ] Move the **Check for updates** button from Settings to About, to
+- [x] Move the **Check for updates** button from Settings to About, to
   the right of the version (placement decided 2026-12-21; behavior and
   mock-tested logic above are unchanged). Keep the opt-in startup
   preference in Settings, disclose GitHub metadata access beside the
   About button as well as in Settings, and update Headless coverage for
-  the new placement. The selected-design prototype About tab shows the
-  target layout.
-- [ ] Remove the third-party notices **button** from About (decided
+  the new placement. The status, release link and notification dot now
+  follow the manual check into About.
+- [x] Remove the third-party notices **button** from About (decided
   2026-12-21). Keep `THIRD-PARTY-NOTICES.txt` shipped in the payload
   and install directory (and in the source archive) with its
-  release-input hash checks unchanged; only the UI shortcut to the file
-  goes. Update Headless coverage that asserts the button. The
-  selected-design prototype About tab shows the resulting layout.
+  release-input hash checks unchanged. Removed the warranty line and
+  kept Copyright on its own row. Headless passed 106/106 on 2026-12-23,
+  including 584 × 166 layout, update results and all three link targets.
 - [ ] Ensure About links resolve to the correct installed-app sources
   after the About edits above: License opens the `LICENSE.txt` beside
   the installed app (`AppContext.BaseDirectory`, i.e. Velopack
@@ -259,14 +259,13 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   the License target. (Correct by construction and VM-verified at
   `2cc76a1`; re-verify after the button move/removal.)
 - [ ] Define the Check for updates capability in the release/user docs.
-  Already built: `ReleaseCheck` (currently in Settings) does a
+  Already built: `ReleaseCheck` (manual check in About) does a
   metadata-only paginated GitHub Releases check (15s timeout, locally
   constructed URL, drafts/invalid tags skipped, prereleases only for
   pre-1.0 installs, highest eligible newer version wins, failure vs
   up-to-date distinguished, no asset download/apply/restart);
-  mock-tested and VM-verified. Pre-freeze work is only the placement
-  move above plus documenting this definition; no new capability is
-  required.
+  mock-tested and VM-verified before the layout change. The Avalonia
+  README now covers the new controls. Carry this into the release guide.
 - [x] Test against mock responses for offline, 403/429, malformed JSON,
   incomplete pagination, drafts, invalid/older/equal tags, newer beta,
   stable-only users and stable 1.0.0 behind ten betas. Distinguish failure
@@ -326,7 +325,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Repeat with the final source archive and compare internal
   `assets.win.json` by membership because array order varied. The prototype's
   repeatability pair used a renamed assembly and omitted the runtime flag.
-  Verify installed About and both notice links under `current\`.
+  Verify installed About links and the notices file under `current\`.
   Done at `2cc76a1`: the VM extracted-source rebuild matched the first
   pack byte for byte (payload ZIP under PowerShell 7; contents identical
   in every case, manifest SHA-256 `486B4D84…228C4DD8E`), Actions run

@@ -96,7 +96,10 @@ Windows hardware.
 - Verify standard-user installation, interrupted Setup recovery, upgrade,
   uninstall and reinstall. Opt-in sign-in uses the stable `Anchor Up.exe`
   launcher with `--startup`, stays tray-only across upgrades and leaves no
-  app-owned Run value after uninstall. Installed About links open both notices.
+  app-owned Run value after uninstall. At 584 × 166, About shows Version,
+  Copyright, License and Website. License opens the installed `LICENSE.txt`
+  and Website opens the project README. Keep `THIRD-PARTY-NOTICES.txt`
+  alongside the executable without an About link.
 - Settings and release notes warn that Setup can force-close even a tray
   instance and discard unsaved edits. Save, finish arrangements and choose
   **Exit** from the tray before running Setup. Closing the window only hides it.

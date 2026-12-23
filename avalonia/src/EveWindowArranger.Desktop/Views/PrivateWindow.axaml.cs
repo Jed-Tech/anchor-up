@@ -29,7 +29,7 @@ public sealed partial class PrivateWindow : Window
     public PrivateWindow()
     {
         InitializeComponent();
-        VersionLabel.Text = $"Version {typeof(PrivateWindow).Assembly.GetName().Version!.ToString(3)}";
+        VersionLabel.Text = typeof(PrivateWindow).Assembly.GetName().Version!.ToString(3);
     }
     public PrivateWindow(WorkflowViewModel model, IClientCounter counter) : this()
     {

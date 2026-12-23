@@ -52,7 +52,7 @@ public class PrivateWindowTests
         Assert.Equal(Avalonia.Styling.ThemeVariant.Light, window.ActualThemeVariant);
         Assert.Equal(Brushes.Black.Color, Assert.IsAssignableFrom<ISolidColorBrush>(window.TrayChoice.Foreground).Color);
         Click(window, window.AboutTab);
-        Check("ProjectLink");
+        Check("ProjectLink", "LicenseLink", "CheckUpdates");
         Click(window, window.WindowsTab);
         Find<Button>(window, "EditMonitor1").Focus();
         Check("EditMonitor1", "MonitorOrder1", "IdentifyMonitors");
@@ -487,8 +487,8 @@ public class PrivateWindowTests
         window.RememberUserSize(new Size(700, 433));
         Click(window, window.AboutTab);
         Assert.Equal(new Size(700, 200), window.ClientSize);
-        Assert.Equal("Mozilla Public License 2.0", window.LicenseLink.Content);
-        Assert.True(window.NoticesLink.IsVisible);
+        Assert.Equal("Mozilla Public License 2.0", Assert.IsType<TextBlock>(window.LicenseLink.Content).Text);
+        Assert.Null(window.FindControl<Button>("NoticesLink"));
         Assert.True(window.Project.Bounds.Bottom <= window.AboutPane.Bounds.Height);
         Click(window, window.ClientsTab);
         Assert.Equal(new Size(700, 200), window.ClientSize);

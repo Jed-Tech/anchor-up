@@ -33,7 +33,7 @@ public sealed partial class PrivateWindow
         UpdateStatus.Text = result.Message;
         _releaseUrl = result.ReleaseUrl;
         ViewRelease.IsVisible = _releaseUrl is not null;
-        SettingsTab.Content = _releaseUrl is null ? "Settings" : "Settings •";
+        AboutTab.Content = _releaseUrl is null ? "About" : "About •";
         CheckUpdates.IsEnabled = true;
     }
 
@@ -74,9 +74,6 @@ public sealed partial class PrivateWindow
         };
         Folder.Click += (_, _) => OpenExternal(_model.SettingsDirectory, true);
         LicenseLink.Click += (_, _) => OpenExternal(Path.Combine(AppContext.BaseDirectory, "LICENSE.txt"), false);
-        var notices = Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt");
-        NoticesLink.IsVisible = File.Exists(notices);
-        NoticesLink.Click += (_, _) => OpenExternal(notices, false);
         Project.Click += (_, _) => OpenExternal("https://github.com/Jed-Tech/anchor-up#readme", false);
         Details.Click += async (_, _) => await Ask("Client results", _model.Observations, null);
         Dismiss.Click += (_, _) => _answer?.TrySetResult(0);
@@ -113,12 +110,15 @@ public sealed partial class PrivateWindow
             await _model.RecoverAsync(pending);
     }
 
+    internal Action<string> LaunchExternal { get; set; } = target =>
+        Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+
     private async void OpenExternal(string target, bool directory)
     {
         try
         {
             if (directory) Directory.CreateDirectory(target);
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+            LaunchExternal(target);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {

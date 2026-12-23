@@ -118,17 +118,59 @@ public sealed class SettingsWorkflowTests
         };
         await w.CheckUpdatesAsync(startup: true);
         Assert.Equal(0, calls);
-        f.Click(w.SettingsTab);
-        w.SettingsPane.ScrollToEnd();
+        f.Click(w.AboutTab);
+        Assert.False(w.SettingsPane.IsVisible);
         f.Click(w.CheckUpdates);
         Assert.True(w.ViewRelease.IsVisible);
         Assert.Equal(1, calls);
         Assert.False(f.Model.Draft.Preferences.CheckForUpdatesOnStartup);
+        Assert.Equal("About •", w.AboutTab.Content);
+        Assert.Equal("Settings", w.SettingsTab.Content);
+        f.Click(w.SettingsTab);
+        Assert.False(w.AboutPane.IsVisible);
+        w.SettingsPane.ScrollToEnd();
         f.Click(w.StartupCheck);
         Assert.True(f.Model.Draft.Preferences.CheckForUpdatesOnStartup);
         await w.CheckUpdatesAsync(startup: true);
         Assert.Equal(2, calls);
         Assert.Equal(0, f.Engine.Starts);
+    }
+
+    [AvaloniaFact]
+    public async Task AboutFitsAtMinimumSizeAndOpensOnlyTheRequestedTargets()
+    {
+        using var f = new Fixture();
+        var w = f.Window;
+        var targets = new List<string>();
+        w.LaunchExternal = targets.Add;
+        f.Click(w.AboutTab);
+        w.UpdateLayout();
+        Assert.Equal(new Size(584, 166), w.ClientSize);
+        Assert.True(w.CheckUpdates.Bounds.Left >= w.VersionLabel.Bounds.Right);
+        Assert.InRange(w.VersionLabel.Bounds.Center.Y, w.CheckUpdates.Bounds.Top, w.CheckUpdates.Bounds.Bottom);
+        f.Click(w.LicenseLink);
+        f.Click(w.Project);
+        Assert.Equal(new[] { Path.Combine(AppContext.BaseDirectory, "LICENSE.txt"),
+            "https://github.com/Jed-Tech/anchor-up#readme" }, targets);
+
+        w.CheckReleases = () => Task.FromResult(new ReleaseCheck("Version 1.0.0 is available.", new(1, 0, 0)));
+        f.Click(w.CheckUpdates);
+        Assert.Equal(2, targets.Count);
+        f.Click(w.ViewRelease);
+        Assert.Equal("https://github.com/Jed-Tech/anchor-up/releases/tag/v1.0.0", targets.Last());
+        Assert.True(w.UpdateResult.Bounds.Bottom <= w.AboutPane.Bounds.Height);
+        Assert.True(w.ViewRelease.Bounds.Bottom <= w.UpdateResult.Bounds.Height);
+        Assert.True(w.UpdateStatus.Bounds.Right <= w.ViewRelease.Bounds.Left);
+        Assert.Equal(new Size(584, 166), w.ClientSize);
+
+        w.CheckReleases = () => Task.FromResult(new ReleaseCheck("Could not check for updates. Try again later."));
+        await w.CheckUpdatesAsync(startup: false);
+        w.UpdateLayout();
+        Assert.False(w.ViewRelease.IsVisible);
+        Assert.Equal("About", w.AboutTab.Content);
+        Assert.True(w.UpdateResult.Bounds.Bottom <= w.AboutPane.Bounds.Height);
+        Assert.True(w.UpdateStatus.Bounds.Bottom <= w.UpdateResult.Bounds.Height);
+        Assert.Equal(new Size(584, 166), w.ClientSize);
     }
 
     [AvaloniaFact]
@@ -177,7 +219,7 @@ public sealed class SettingsWorkflowTests
         Assert.Equal(433, w.Height);
         f.Click(w.AboutTab);
         Assert.True(w.AboutPane.IsVisible);
-        Assert.Equal($"Version {w.GetType().Assembly.GetName().Version!.ToString(3)}", w.VersionLabel.Text);
+        Assert.Equal(w.GetType().Assembly.GetName().Version!.ToString(3), w.VersionLabel.Text);
         Assert.False(w.SettingsPane.IsVisible);
         Assert.Equal(0, f.Engine.Starts);
     }
