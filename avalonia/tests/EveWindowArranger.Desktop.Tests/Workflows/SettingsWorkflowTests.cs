@@ -128,7 +128,14 @@ public sealed class SettingsWorkflowTests
         Assert.Equal("Settings", w.SettingsTab.Content);
         f.Click(w.SettingsTab);
         Assert.False(w.AboutPane.IsVisible);
-        w.SettingsPane.ScrollToEnd();
+        w.UpdateLayout();
+        Assert.Equal(new Size(584, 433), w.ClientSize);
+        Assert.True(w.SettingsPane.Extent.Height <= w.SettingsPane.Viewport.Height);
+        Assert.Equal("Check for Updates on startup", w.StartupCheck.Content);
+        Assert.Same(w.Startup.Parent, w.StartupCheck.Parent);
+        Assert.Equal(w.Startup.Bounds.Bottom, w.StartupCheck.Bounds.Top);
+        Assert.Contains("GitHub", Avalonia.Automation.AutomationProperties.GetHelpText(w.StartupCheck));
+        Assert.Equal(ToolTip.GetTip(w.StartupCheck), Avalonia.Automation.AutomationProperties.GetHelpText(w.StartupCheck));
         f.Click(w.StartupCheck);
         Assert.True(f.Model.Draft.Preferences.CheckForUpdatesOnStartup);
         await w.CheckUpdatesAsync(startup: true);
@@ -148,6 +155,10 @@ public sealed class SettingsWorkflowTests
         Assert.Equal(new Size(584, 166), w.ClientSize);
         Assert.True(w.CheckUpdates.Bounds.Left >= w.VersionLabel.Bounds.Right);
         Assert.InRange(w.VersionLabel.Bounds.Center.Y, w.CheckUpdates.Bounds.Top, w.CheckUpdates.Bounds.Bottom);
+        const string help = "Check public GitHub releases for a newer version.";
+        Assert.Equal(help, ToolTip.GetTip(w.CheckUpdates));
+        Assert.Equal(help, Avalonia.Automation.AutomationProperties.GetHelpText(w.CheckUpdates));
+        Assert.DoesNotContain(w.AboutPane.Children.OfType<TextBlock>(), label => label.Text?.Contains("GitHub") == true);
         f.Click(w.LicenseLink);
         f.Click(w.Project);
         Assert.Equal(new[] { Path.Combine(AppContext.BaseDirectory, "LICENSE.txt"),

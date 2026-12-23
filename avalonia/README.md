@@ -95,8 +95,9 @@ $summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
 3. Run Setup as your own user. Expect Anchor Up to open on Clients. Use
    the Start menu to launch it again. Sign-in launch is optional in Settings.
 4. In **About**, choose **Check for updates** beside the version. The app reads
-   public GitHub release information. **Settings → Check on startup** is off
-   by default. A dot beside About indicates a newer version. Choose **View
+   public GitHub release information. In **Settings → Tray & startup**,
+   **Check for Updates on startup** is off by default.
+   A dot beside About indicates a newer version. Choose **View
    release** to open GitHub and download Setup yourself. Beta users see beta
    and stable releases. A failed check can be retried later.
 

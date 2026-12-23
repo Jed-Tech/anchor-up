@@ -19,11 +19,11 @@ Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 on a clean Windows runner and use the same download for local verification,
 draft review, and publication.
 
-### Current status (2026-12-20)
+### Current status (2026-12-23)
 
-- Code candidate: `main` at `2cc76a1` (PR #31 merge of
-  `m3/licensing-decisions`: `733b117` MPL 2.0, `40e3c5c` SkiaSharp
-  4.159.0, `5290226` docs). Not tagged or released.
+- About candidate `703bb14` passed all five suites with two opt-in skips.
+  The subsequent Settings checkbox move and About tooltip and alignment
+  changes require a new installed check. No tag or release.
 - Licensing verification follows the proportionate approach Jeff approved:
   official unmodified packages, preserved upstream notices (including the
   collected Velopack/Rust, WebView2 loader and ANGLE supplement texts), and
@@ -240,24 +240,29 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 - [x] Move the **Check for updates** button from Settings to About, to
   the right of the version (placement decided 2026-12-21; behavior and
   mock-tested logic above are unchanged). Keep the opt-in startup
-  preference in Settings, disclose GitHub metadata access beside the
-  About button as well as in Settings, and update Headless coverage for
-  the new placement. The status, release link and notification dot now
+  preference in Settings. The status, release link and notification dot now
   follow the manual check into About.
+- [x] Place **Check for Updates on startup** directly below **Start Anchor Up
+  with Windows** in Tray & startup. Remove the separate Updates section.
+  Keep GitHub disclosure in tooltips and accessibility help on both check
+  controls. Headless passed 106/106, including no scrolling at 584 × 433.
 - [x] Remove the third-party notices **button** from About (decided
   2026-12-21). Keep `THIRD-PARTY-NOTICES.txt` shipped in the payload
   and install directory (and in the source archive) with its
   release-input hash checks unchanged. Removed the warranty line and
   kept Copyright on its own row. Headless passed 106/106 on 2026-12-23,
   including 584 × 166 layout, update results and all three link targets.
-- [ ] Ensure About links resolve to the correct installed-app sources
+- [x] Ensure About links resolve to the correct installed-app sources
   after the About edits above: License opens the `LICENSE.txt` beside
   the installed app (`AppContext.BaseDirectory`, i.e. Velopack
   `current\`), and Website opens
   `https://github.com/Jed-Tech/anchor-up#readme`. Verify from the
   installed layout, not a repo checkout, and keep Headless coverage for
-  the License target. (Correct by construction and VM-verified at
-  `2cc76a1`; re-verify after the button move/removal.)
+  the License target. Both targets were verified on the VM at `703bb14`.
+- [ ] Before public release, verify signed-out access to the README and
+  GitHub Releases API. The repository was private on 2026-12-23. The
+  application sends no credentials. Verify the actual release page when
+  a newer eligible version is available.
 - [ ] Define the Check for updates capability in the release/user docs.
   Already built: `ReleaseCheck` (manual check in About) does a
   metadata-only paginated GitHub Releases check (15s timeout, locally
@@ -272,6 +277,8 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   from up-to-date. Assert zero asset requests and no automatic network
   check without opt-in.
 - [ ] Verify startup and arrangements remain responsive during a slow check.
+  At `703bb14` navigation during a check and navigation during an
+  arrangement were timed separately. Exercise both concurrently.
 
 #### Release automation
 
@@ -350,24 +357,19 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Verify interactive and silent uninstall, removal of the installation,
   shortcut, Apps entry and Run value, and restoration of the saved layout
   and retained sign-in preference on launch after reinstall.
-- [ ] Check tray overflow for stale icons, shortcut repair, schema-2 backup
-  recovery and retained logs explicitly on the final candidate.
-  Progress at `2cc76a1`: schema-2 settings and `.bak` survived
-  install/upgrade/uninstall, retained data was confirmed, and one
-  delayed-completion race that orphaned the ARP entry/shortcut was
-  repaired; tray-overflow stale icons were not explicitly checked.
+- [x] Verify schema-2 backup recovery and shortcut repair at `703bb14`.
+  Only silent same-version Setup restored a deleted Start menu shortcut.
+- [ ] Check tray overflow visually for stale icons and verify a known log
+  entry survives uninstall with logging enabled before removal.
 - [ ] Verify a browser-downloaded Setup with Mark of the Web on consumer
   Windows. Record SmartScreen, unknown publisher and Defender behavior
   and any Windows 11 24H2 gaps. The local Server 2022 prototype had no
   Zone.Identifier and provides no evidence of browser-download warnings.
-- [ ] Run full automated suites (`Contracts`, `Headless`, `Windows`, `NativeFixtures`,
-  `NativeAdaptiveFixtures`) plus compiled-package smoke tests (first run, backup
+- [x] Run all five suites and exercise all six compiled invocation paths at
+  `703bb14`. See the results and limits under Validation Strategy.
+- [ ] Repeat the suites on the final commit plus compiled-package smoke tests (first run, backup
   recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit,
-  log privacy, and all 6 invocation paths). Contracts and Headless passed
-  locally on `40e3c5c`. The `2cc76a1` VM run covered the compiled-package
-  lifecycle (cases A–J) on the combined candidate, but did not report
-  Windows-suite or native-fixture counts for it; record those on the
-  final commit before release.
+  log privacy, and all 6 invocation paths).
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
   settings and no live clients. Record build, OS, hardware, displays/DPI and
   logging state. For each state, settle for 30 seconds and sample once per
@@ -381,7 +383,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [ ] Write release/setup/troubleshooting documentation matching the final build and
   verified hardware/OS matrix. Explain official download, SHA-256, unsigned
   warnings, retained settings, reinstall and logs under `%LOCALAPPDATA%\velopack\`.
-  In Settings and release notes warn users to save edits, finish arrangements
+  In the **View release** tooltip and release notes warn users to save edits, finish arrangements
   and choose **Exit** from the tray before Setup. Closing the window hides it.
   Update or Downgrade can force-close the app without its unsaved-edits prompt.
 - [ ] **Verify saved layouts survive restarting the deployed application with Jeff.**
@@ -412,6 +414,41 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### 2026-12-23 About candidate at 703bb14
+
+Local rehearsal and [Server 2022 VM](https://cursor.com/agents/bc-bdde546c-752a-536a-8969-4036b7283fb5)
+used `703bb14d69ac0cd2d4475f016dad9e690b49d769`. Both produced the same
+59,679,417-byte unsigned Setup, SHA-256
+`FA5000871667F8C69299D5014C9574692D502DF30A28F9FBFFCE7F55537201A5`.
+SkiaSharp matched the reviewed pin. All 13 local archive checks passed.
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Contracts (local) | 213 | 0 | 0 |
+| Headless (local) | 106 | 0 | 0 |
+| Windows (VM) | 141 | 0 | 2 |
+| NativeFixtures (VM) | 1 | 0 | 0 |
+| NativeAdaptiveFixtures (VM) | 1 | 0 | 0 |
+
+The Windows skips were opt-in fixture placement and active desktop recording.
+Lifecycle A–D, F and H–J passed. E and G passed with limits. K lacked a
+browser download with Mark of the Web. The VM restored its display and
+removed the test installation and data.
+
+- Installed About fit 584 × 166 at 96 DPI in default, checking and failure
+  states. License opened the installed MPL text. Notices shipped without a
+  button. Website opened the correct README URL but returned 404. The live
+  release query failed or was rate-limited. The available state has mock
+  coverage only. Startup opt-in defaulted off and survived reinstall.
+- Navigation took 888 ms during a check and 11 ms during Arrange All.
+  All six button, tray and shortcut routes logged completed batches with
+  zero eligible clients. Release correctly ignored the two AHK fixtures.
+  Placement evidence comes from the native suites, not live EVE.
+- Running upgrade replaced the process and preserved settings. The dirty
+  draft badge was not observed. Malformed settings recovered from backup.
+  Logs survived interrupted Setup retry. Uninstall log retention and visual
+  tray overflow cleanup remain unverified.
 
 ### Disposable VM rehearsal at 73ca425
 

@@ -24,9 +24,10 @@ Windows hardware.
   and a Windows uninstall entry. No elevation, separate .NET install,
   Desktop shortcut or automatic sign-in registration is required.
 - In About, offer **Check for updates** to the right of the version.
-  In Settings, offer the opt-in **Check on startup** preference.
-  Disclose access to public GitHub release metadata where the manual
-  check is offered and before the startup check is enabled. Keep checks
+  In Settings → Tray & startup, place **Check for Updates on startup**
+  directly below **Start Anchor Up with Windows**. Show only the checkbox
+  and its label. Disclose access to public GitHub release metadata in both
+  controls' tooltips and accessibility help. Keep checks
   nonblocking and distinguish failures from a successful check that
   finds no update.
   Show the newer version and a user-initiated **View release** link.
@@ -100,7 +101,7 @@ Windows hardware.
   Copyright, License and Website. License opens the installed `LICENSE.txt`
   and Website opens the project README. Keep `THIRD-PARTY-NOTICES.txt`
   alongside the executable without an About link.
-- Settings and release notes warn that Setup can force-close even a tray
+- The **View release** tooltip and release notes warn that Setup can force-close even a tray
   instance and discard unsaved edits. Save, finish arrangements and choose
   **Exit** from the tray before running Setup. Closing the window only hides it.
 - Checks select the highest eligible published version across GitHub release

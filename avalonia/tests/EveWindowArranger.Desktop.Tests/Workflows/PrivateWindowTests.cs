@@ -47,7 +47,7 @@ public class PrivateWindowTests
         Check("ClientsTab", "WindowsTab", "SettingsTab", "AboutTab", "ArrangeAll", "ArrangeNew");
         window.ApplyContrast(true, Brushes.White, Brushes.Black, Brushes.Blue, Brushes.DimGray);
         Click(window, window.SettingsTab);
-        Check("RecordAll", "RecordNew", "ClearAll", "ClearNew", "TrayChoice", "StartWithWindows",
+        Check("RecordAll", "RecordNew", "ClearAll", "ClearNew", "TrayChoice", "StartWithWindows", "StartupCheck",
             "Diagnostics", "OpenSettingsFolder", "ResetApp", "ResetLayouts");
         Assert.Equal(Avalonia.Styling.ThemeVariant.Light, window.ActualThemeVariant);
         Assert.Equal(Brushes.Black.Color, Assert.IsAssignableFrom<ISolidColorBrush>(window.TrayChoice.Foreground).Color);
