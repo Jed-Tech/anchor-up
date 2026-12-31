@@ -19,30 +19,14 @@ Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 on a clean Windows runner and use the same download for local verification,
 draft review, and publication.
 
-### Current status (2026-12-23)
+### Current status (2026-12-31)
 
-- About candidate `703bb14` passed all five suites with two opt-in skips.
-  The subsequent Settings checkbox move and About tooltip and alignment
-  changes require a new installed check. No tag or release.
-- Licensing verification follows the proportionate approach Jeff approved:
-  official unmodified packages, preserved upstream notices (including the
-  collected Velopack/Rust, WebView2 loader and ANGLE supplement texts), and
-  concrete-conflict fixes. Open items are narrowed in Tasks 2–3; the
-  Visual Studio static CRT basis remains unconfirmed and needs
-  clarification only if required before public distribution.
-- The combined candidate passed local Contracts (213) and Headless (105)
-  tests, all 13 source-archive checks, and `TestReleaseInputs.ps1`. At
-  `2cc76a1` it was also verified on a disposable Windows Server 2022
-  VM (lifecycle A–J pass, K blocked on Mark-of-the-Web) and by GitHub
-  Actions run 50734482288, whose Setup/full-package bytes a same-commit
-  local build reproduced exactly (see Validation Strategy).
-- Remaining gates before release: record full-suite and compiled-smoke
-  results on the final commit, write `avalonia/release-workflow.md` and
-  the user-facing release/setup/troubleshooting docs, Jeff's
-  saved-layout restart check and real-time Windows/EVE verification, and
-  explicit approval to tag and publish. Consumer-Windows
-  Mark-of-the-Web/SmartScreen coverage and physical Windows 11 hardware
-  gaps stay explicit but do not block the unsigned beta.
+The clean 0.9.0 candidate at `888b6e2` passed packaging and reproducibility
+checks. See Validation Strategy. Keep this milestone active pending the
+final VM report, remaining user checks and documentation, and an approved
+draft. The two current workflows build review artifacts and deploy Pages
+respectively. Neither creates a GitHub release draft. Do not infer approval
+to publish from successful verification.
 
 ## Execution Constraints
 
@@ -83,14 +67,15 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   or `just run debug` (Debug). Skip restore and compilation. Test with both
   outputs present and with each missing. Report the matching build command
   instead of falling back to another configuration.
-- [ ] Give each launch a unique temporary `--data-root`. Keep it alive
+- [x] Give each launch a unique temporary `--data-root`. Keep it alive
   through tray hide/restore and clean it up after process exit or launch failure.
   Verify two runs start fresh, normal settings stay untouched, and editing a
   source file does not trigger a rebuild with `just run`. Document the
   single-instance bypass.
   `TestLocalLaunch.ps1` passed 28 isolated probe checks. The explicit
   `--local` switch selects Clients because bare `--data-root` opens the
-  foundation sample. Real tray lifetime verification remains pending.
+  foundation sample.
+- [ ] Verify temporary data survives a real local tray hide/restore cycle and is cleaned up after Exit.
 
 ### 2. Versioning and release decisions
 
@@ -144,17 +129,18 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 
 ### 3. Packaging and release preparation
 
-- [ ] Reconcile the actual payload against the lockfiles and runtime packs.
+- [x] Reconcile the actual payload against the lockfiles and runtime packs.
   Review each shipped dependency, native library, font and asset for MPL 2.0
   compatibility, including ANGLE's bundled licenses. Record versions, evidence,
   obligations and review outcome. Preserve full required texts and attributions
   in `THIRD-PARTY-NOTICES.txt`. Block unresolved or incompatible components.
   At `40e3c5c` the pinned-package inventory and notices are reconciled in
-  the dependency review, including the SkiaSharp DLL hash pin. Still open:
+  the dependency review, including the SkiaSharp DLL hash pin.
   The final-distribution manifest recheck passed at `2cc76a1`
   (identical payload manifest on the VM, locally, and in Actions).
-  Still open only the Visual Studio static CRT clarification, and only
-  if required before distribution.
+  The 888b6e2 inventory and manifest checks passed again. The static CRT
+  clarification remains conditional under the approved review approach.
+  This inventory check does not establish a separate legal conclusion.
 - [x] Update the publish profile and packaging script for a portable
   self-contained Windows x64 ZIP. Recheck runtime licenses, include LICENSE
   and third-party notices, and compare `SHA256SUMS.txt` from two clean builds.
@@ -262,26 +248,17 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   `https://github.com/Jed-Tech/anchor-up#readme`. Verify from the
   installed layout, not a repo checkout, and keep Headless coverage for
   the License target. Both targets were verified on the VM at `703bb14`.
-- [ ] Before public release, verify signed-out access to the README and
-  GitHub Releases API. The repository was private on 2026-12-23. The
-  application sends no credentials. Verify the actual release page when
-  a newer eligible version is available.
-- [ ] Define the Check for updates capability in the release/user docs.
-  Already built: `ReleaseCheck` (manual check in About) does a
-  metadata-only paginated GitHub Releases check (15s timeout, locally
-  constructed URL, drafts/invalid tags skipped, prereleases only for
-  pre-1.0 installs, highest eligible newer version wins, failure vs
-  up-to-date distinguished, no asset download/apply/restart);
-  mock-tested and VM-verified before the layout change. The Avalonia
-  README now covers the new controls. Carry this into the release guide.
-- [x] Test against mock responses for offline, 403/429, malformed JSON,
-  incomplete pagination, drafts, invalid/older/equal tags, newer beta,
-  stable-only users and stable 1.0.0 behind ten betas. Distinguish failure
-  from up-to-date. Assert zero asset requests and no automatic network
-  check without opt-in.
-- [ ] Verify startup and arrangements remain responsive during a slow check.
-  At `703bb14` navigation during a check and navigation during an
-  arrangement were timed separately. Exercise both concurrently.
+- [x] Confirm anonymous access to the repository README and Releases API
+  (HTTP 200). The M3.1 client now uses Pages exclusively.
+- [ ] Verify the public release page and feed after first publication under M3.1 task 6.
+- [ ] Document the manual About check, optional startup check, single Windows
+  channel, 15-second timeout, failure versus current status and user-initiated
+  release link in user-facing documentation. No package downloads or restarts.
+- [x] Verify the single-entry feed replaces the old pagination and prerelease
+  selection tests. The 5ba02ad VM passed all 17 discovery scenarios.
+- [x] Verify startup and arrangements remain responsive during a slow check.
+  The 5ba02ad VM reported responsive navigation, tray and arrangement during
+  delayed discovery. Final-commit smoke verification remains in step 4.
 
 #### Release automation
 
@@ -305,12 +282,12 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   Run 50734482288 verified the checkout SHA/version in runner mode and
   uploaded the review artifact; failure cases were rehearsed locally
   with mock GitHub CLI responses (see Validation Strategy).
-- [ ] From the same commit, assemble a versioned source archive
+- [x] From the same commit, assemble a versioned source archive
   with preferred source, assets, build and installation scripts, lockfiles,
   instructions for initial online restore of pinned dependencies and a
   clean rebuild. Mirror dependency sources only where separately required.
   Include the unmodified MPL 2.0 text and applicable notices in Setup's payload and the source archive.
-- [ ] In the dry run and Actions, validate license text, notices, reviewed
+- [x] In the dry run and Actions, validate license text, notices, reviewed
   dependency inventory, matching commit and version, and checksums for Setup
   and source. Exercise missing or stale inputs and fail before draft creation.
 
@@ -370,7 +347,8 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   Zone.Identifier and provides no evidence of browser-download warnings.
 - [x] Run all five suites and exercise all six compiled invocation paths at
   `703bb14`. See the results and limits under Validation Strategy.
-- [ ] Repeat the suites on the final commit plus compiled-package smoke tests (first run, backup
+- [x] Repeat Contracts, Headless, archive and publication tests on 888b6e2.
+- [ ] Record Windows and both native suites on 888b6e2 plus compiled-package smoke tests (first run, backup
   recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit,
   log privacy, and all 6 invocation paths).
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
@@ -400,13 +378,15 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 
 ### 5. GitHub release
 
-- [ ] Near M3 closeout, write `avalonia/release-workflow.md` for maintainers.
+- [x] Document candidate review, tray Exit, Pages publication and recovery in `avalonia/release-workflow.md`.
+- [ ] Complete and rehearse the maintainer guide from local build to draft approval.
   Cover prerequisites and permissions, Release and Debug commands, version
   selection and bumps, diff review, commit and push, dry run, `just release`,
   Actions artifacts, size review, MPL 2.0 obligations, compatibility review,
   source archive verification, checksums, Windows verification, release
   notes, draft review, tagging, publication approvals, and failed upload recovery.
   Rehearse the guide against the verified package and correct any gaps.
+- [ ] Implement and validate the missing approved-draft workflow using the reviewed artifacts without rebuilding. Include the M3.1 candidate record and feed for recovery.
 - [ ] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
   the matching source archive plus the reviewed full update package with SHA-256 checksums. Identify `MPL-2.0`
@@ -417,6 +397,24 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### 2026-12-31 clean candidate at 888b6e2
+
+- Commit `888b6e26f552df42773d5e7f14775717c3d37d04`. Contracts 213 and
+  Headless 100 passed with zero failures or skips. Archive checks 13/13,
+  offline publication tests 5/5. Earlier negative input checks are recorded below.
+- [Actions run 53015879386](https://github.com/Jed-Tech/anchor-up/actions/runs/53015879386)
+  produced artifact 18351237379. All 11 files matched local review bytes.
+  Setup, source and package checksums passed. Extracted source rebuilt the
+  same Setup, full package, payload ZIP, feed and 226-entry payload manifest.
+- Unsigned Setup 59,678,969 bytes, SHA-256
+  `ED0CDB94AA53124872A1FCA1D5FBF438BEA0E7C92A5014A38F18F39881CFD304`.
+  Full package 52,149,497 bytes, source 527,381 bytes, feed 321 bytes.
+  These are rehearsal artifacts. Replace rehearsal-only release notes before publishing.
+- Final Windows VM report pending. At 5ba02ad the hidden silent upgrade
+  failed once with access denied. Retrying after tray Exit succeeded. Keep
+  this separate from the supported exit-first path. Consumer trust prompts
+  and physical Windows 11 coverage remain explicit nonblocking limitations.
 
 ### 2026-12-23 About candidate at 703bb14
 
