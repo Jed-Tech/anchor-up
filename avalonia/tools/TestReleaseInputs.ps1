@@ -81,6 +81,8 @@ foreach ($lib in $deps.libraries.PSObject.Properties) {
     RehearsalOnly = $true
     Title = "Anchor Up $Tag"
     Tag = $Tag
+    FullPackageName = "AnchorUp-EVE-$version-full.nupkg"
+    FeedName = 'releases.win.json'
     Prerelease = ([version]$version).Major -eq 0
     Files = $build.FileCount
     SHA256 = $hash

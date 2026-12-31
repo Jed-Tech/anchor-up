@@ -74,6 +74,13 @@ $exe = Get-Item "$($build.Payload)/EveWindowArranger.Desktop.exe"
 if ($exe.VersionInfo.ProductVersion -cne "$version+$commit" -or $installer.Version -cne $version -or
     $installer.SetupSha256 -ne (Get-FileHash $installer.Setup).Hash) { throw 'Candidate provenance mismatch.' }
 $review = New-Item -ItemType Directory -Path (Join-Path $run.Path 'review')
+Copy-Item -LiteralPath $installer.FullPackage,$installer.Feed -Destination $review.FullName
+$fullName = Split-Path $installer.FullPackage -Leaf
+if ((Get-FileHash "$review/$fullName").Hash -cne $installer.FullPackageSha256 -or
+    (Get-FileHash "$review/releases.win.json").Hash -cne $installer.FeedSha256) {
+    throw 'Review package or update feed changed during staging.'
+}
+[IO.File]::WriteAllText("$review/$fullName.sha256", "$($installer.FullPackageSha256)  $fullName`n")
 Copy-Item -LiteralPath $installer.Setup,"$($installer.Setup).sha256",$build.Manifest,
     "$sourceDir/$($source.Archive)","$sourceDir/summary.json" -Destination $review.FullName
 [IO.File]::WriteAllText("$review/$($source.Archive).sha256", "$($source.Sha256)  $($source.Archive)`n")
@@ -98,6 +105,7 @@ $record = [ordered]@{
     RehearsalOnly = $true; Commit = $commit; Tag = $tag; Prerelease = ([version]$version).Major -eq 0
     Dirty = $source.Dirty; SetupBytes = $installer.SetupBytes; SetupSha256 = $installer.SetupSha256
     FullPackageSha256 = $installer.FullPackageSha256; PayloadZipSha256 = $installer.PayloadZipSha256
+    FeedSha256 = $installer.FeedSha256; FeedBytes = (Get-Item $installer.Feed).Length
     ProjectSourceSha256 = $source.Sha256
 }
 $record | ConvertTo-Json | Set-Content "$review/candidate.json" -Encoding utf8

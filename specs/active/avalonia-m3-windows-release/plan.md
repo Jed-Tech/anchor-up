@@ -229,6 +229,9 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   HKCU Run value `AnchorUp-EVE` on opt-out and uninstall. Velopack leaves it
   behind by default. Keep local temporary launches registry-free. Command
   tests passed. Actual registration and removal require the step 4 VM checks.
+- [ ] Before 0.9.0 publication, complete [M3.1 pre-release verification](../avalonia-m3-1-update-infrastructure/plan.md).
+  Its single Pages feed and public full package supersede the earlier API and
+  internal-only distribution decisions below. Retain the ZIP internally.
 - [x] Implement manual and opt-in startup checks in Settings (button
   placement superseded: see next item). Explain the
   GitHub request before enabling it. Use paginated public
@@ -406,7 +409,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   Rehearse the guide against the verified package and correct any gaps.
 - [ ] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
-  the matching source archive with SHA-256 checksums. Identify `MPL-2.0`
+  the matching source archive plus the reviewed full update package with SHA-256 checksums. Identify `MPL-2.0`
   in the notes and give equally prominent download instructions for both at
   no additional charge. Download the draft assets
   and compare hashes with the tested files. Verify the draft targets the tested

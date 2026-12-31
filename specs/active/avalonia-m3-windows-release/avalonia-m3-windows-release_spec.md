@@ -26,7 +26,7 @@ Windows hardware.
 - In About, offer **Check for updates** to the right of the version.
   In Settings → Tray & startup, place **Check for Updates on startup**
   directly below **Start Anchor Up with Windows**. Show only the checkbox
-  and its label. Disclose access to public GitHub release metadata in both
+  and its label. Disclose access to the public GitHub Pages update feed in both
   controls' tooltips and accessibility help. Keep checks
   nonblocking and distinguish failures from a successful check that
   finds no update.
@@ -104,9 +104,9 @@ Windows hardware.
 - The **View release** tooltip and release notes warn that Setup can force-close even a tray
   instance and discard unsaved edits. Save, finish arrangements and choose
   **Exit** from the tray before running Setup. Closing the window only hides it.
-- Checks select the highest eligible published version across GitHub release
-  pages, ignore drafts, include prereleases for beta users and offer stable
-  releases to both audiences. Never fetch assets or apply updates automatically.
+- Checks read one latest full-package entry from the shared Windows feed.
+  Compare versions regardless of GitHub prerelease status. Never fetch
+  packages or apply updates automatically.
 - All automated suites and compiled smoke/workflow checks pass, and real-time Windows
   verification with Jeff confirms startup, workflows, tray/hotkeys, log privacy, and
   (with explicit permission) real EVE placement.
@@ -136,7 +136,7 @@ Windows hardware.
   code. Retain both upstream SkiaSharp/HarfBuzzSharp notice files
   verbatim and document excluded components in
   `avalonia/dependency-licenses.md`.
-- Publish Setup, matching source with build instructions, and checksums on
+- Publish Setup, the full update package, matching source with build instructions, and checksums on
   GitHub Releases. Initial source builds may download pinned dependencies.
   Mirror dependency source only where independently required. End users
   receive a self-contained installer.
@@ -158,8 +158,8 @@ Windows hardware.
   Jeff accepted this size above the 30 MB review threshold for the unsigned
   0.9.0 beta. Adopt Velopack and remeasure the final build.
   Keep the self-contained ZIP as an internal reproducibility baseline.
-  Velopack 1.2.161 handles installation. Notifications use paginated GitHub
-  Releases JSON without an update feed or in-app updater.
+  Velopack 1.2.161 handles installation and notification-only discovery.
+  Complete [M3.1](../avalonia-m3-1-update-infrastructure/plan.md) before releasing 0.9.0.
 - Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
   guidance. Revisit SignPath eligibility after a public release.
 - Accept prior Grok Build Windows 11 VM testing for general functionality.

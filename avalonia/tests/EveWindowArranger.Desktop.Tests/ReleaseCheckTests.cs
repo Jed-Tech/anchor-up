@@ -6,92 +6,56 @@ namespace EveWindowArranger.Desktop.Tests;
 
 public class ReleaseCheckTests
 {
-    private static readonly Version Beta = new(0, 9, 0);
-    private sealed class Feed(params HttpResponseMessage[] pages) : HttpMessageHandler
+    private sealed class Feed(string body, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
-        internal int Calls { get; private set; }
+        public List<string> Requests { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            Assert.Equal(HttpMethod.Get, request.Method);
-            Assert.Equal($"https://api.github.com/repos/Jed-Tech/anchor-up/releases?per_page=100&page={++Calls}",
-                request.RequestUri!.AbsoluteUri);
-            Assert.Null(request.Headers.Authorization);
-            if (Calls > pages.Length) throw new HttpRequestException();
-            return Task.FromResult(pages[Calls - 1]);
+            Requests.Add($"{request.Method} {request.RequestUri}");
+            if (body == "timeout") throw new TaskCanceledException();
+            if (body == "offline") throw new HttpRequestException();
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
         }
     }
 
-    private static HttpResponseMessage Page(string body, bool more = false)
-    {
-        var response = new HttpResponseMessage { Content = new StringContent(body) };
-        if (more) response.Headers.Add("Link", "<https://example.invalid/>; rel=\"next\"");
-        return response;
-    }
+    private static string Valid => """
+        {"Assets":[{"PackageId":"AnchorUp-EVE","Version":"0.9.0","Type":"Full","FileName":"https://github.com/Jed-Tech/anchor-up/releases/download/v0.9.0/AnchorUp-EVE-0.9.0-full.nupkg","SHA1":"13230C63B2C32A53800EE16DB0065D7679204081","SHA256":"2FA68E3D1E26796B0069E2C9B4614A2CD3389076CCCAE0442E2B3D36110EB1C9","Size":52149854}]}
+        """;
 
-    [Fact]
-    public async Task LaterStableReleaseWinsAcrossPagesWithoutFetchingAssets()
+    private static async Task<ReleaseCheck> Check(string body, string installed, HttpStatusCode status = HttpStatusCode.OK)
     {
-        var betas = Enumerable.Range(1, 10).Select(i =>
-            $$"""{"tag_name":"v0.9.{{i}}","prerelease":true,"draft":false}""");
-        var feed = new Feed(Page("[" + string.Join(",", betas) + "]", true),
-            Page("""[{"tag_name":"v1.0.0","draft":false,"prerelease":false,"html_url":"https://example.invalid"}]"""));
+        var feed = new Feed(body, status);
         using var client = new HttpClient(feed);
-        var result = await ReleaseCheck.RunAsync(Beta, client);
-        Assert.Equal("https://github.com/Jed-Tech/anchor-up/releases/tag/v1.0.0", result.ReleaseUrl);
-        Assert.Equal(2, feed.Calls);
-    }
-
-    [Theory]
-    [InlineData("0.9.0", "0.10.0")]
-    [InlineData("1.0.0", null)]
-    public async Task FiltersDraftsInvalidTagsAndIneligibleBetas(string installed, string? expected)
-    {
-        using var client = new HttpClient(new Feed(Page("""
-            [{"tag_name":"v3.0.0","draft":true,"prerelease":false},
-             {"tag_name":"v2.0.0/other","draft":false,"prerelease":false},
-             {"tag_name":"v0.8.0","draft":false,"prerelease":false},
-             {"tag_name":"v0.9.0","draft":false,"prerelease":false},
-             {"tag_name":"v0.10.0","draft":false,"prerelease":true},
-             {"tag_name":"v0.9.9","draft":false,"prerelease":true}]
-            """)));
         var result = await ReleaseCheck.RunAsync(Version.Parse(installed), client);
-        Assert.Equal(expected, result.Newer?.ToString());
-        if (expected is null) Assert.Contains("up to date", result.Message);
-    }
-
-    [Theory]
-    [InlineData("v1.1.0", true)]
-    [InlineData("v1.0.0", false)]
-    [InlineData("v0.9.0", false)]
-    public async Task StableInstallIgnoresPrereleasesAndOlderOrEqualVersions(string tag, bool prerelease)
-    {
-        var json = System.Text.Json.JsonSerializer.Serialize(new[] { new { tag_name = tag, draft = false, prerelease } });
-        using var client = new HttpClient(new Feed(Page(json)));
-        Assert.Contains("up to date", (await ReleaseCheck.RunAsync(new(1, 0, 0), client)).Message);
-    }
-
-    [Theory]
-    [InlineData(403)]
-    [InlineData(429)]
-    public async Task RateLimitIsNotSuccess(int status)
-    {
-        var response = new HttpResponseMessage((HttpStatusCode)status);
-        response.Headers.Add("X-RateLimit-Remaining", "0");
-        using var client = new HttpClient(new Feed(response));
-        Assert.Contains("limit", (await ReleaseCheck.RunAsync(Beta, client)).Message);
+        Assert.Equal("GET https://jed-tech.github.io/anchor-up/updates/releases.win.json", Assert.Single(feed.Requests));
+        return result;
     }
 
     [Fact]
-    public async Task OfflineMalformedOrIncompleteResponsesFailClosed()
+    public async Task GeneratedFeedOffersOnlyNewerVersions()
     {
-        foreach (var feed in new[] { new Feed(), new Feed(Page("{")), new Feed(Page("[{}]")),
-            new Feed(Page("""[{"tag_name":"v1.0.0","draft":false,"prerelease":false}]""", true)) })
+        var result = await Check(Valid, "0.7.0");
+        Assert.Equal("https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0", result.ReleaseUrl);
+        foreach (var installed in new[] { "0.9.0", "1.0.0" })
+            Assert.Contains("up to date", (await Check(Valid, installed)).Message);
+        Assert.Equal(new Version(1, 1, 0), (await Check(Valid.Replace("0.9.0", "1.1.0"), "1.0.0")).Newer);
+    }
+
+    [Fact]
+    public async Task RejectsBrokenOrUnexpectedFeeds()
+    {
+        var entry = Valid[(Valid.IndexOf('[') + 1)..Valid.LastIndexOf(']')];
+        foreach (var body in new[] { "offline", "timeout", "{", "{}", "null", Valid.Replace(entry, ""),
+            Valid.Replace(entry, entry + "," + entry), Valid.Replace("Full", "Delta"),
+            Valid.Replace("AnchorUp-EVE", "Other"), Valid.Replace("github.com", "example.org"),
+            Valid.Replace("SHA256", "missing"), Valid.Replace("0.9.0", "0.09.0"), Valid + new string(' ', 16384) })
         {
-            using var client = new HttpClient(feed);
-            var result = await ReleaseCheck.RunAsync(Beta, client);
+            var result = await Check(body, "0.8.0");
             Assert.Null(result.ReleaseUrl);
-            Assert.Contains("Could not check", result.Message);
+            Assert.Contains("Could not", result.Message);
         }
+        foreach (var code in new[] { HttpStatusCode.Redirect, HttpStatusCode.NotFound, HttpStatusCode.ServiceUnavailable })
+            Assert.Contains("Could not", (await Check(Valid, "0.8.0", code)).Message);
     }
 }

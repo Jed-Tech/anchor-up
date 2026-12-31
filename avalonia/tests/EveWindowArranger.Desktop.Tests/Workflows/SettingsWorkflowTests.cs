@@ -155,7 +155,7 @@ public sealed class SettingsWorkflowTests
         Assert.Equal(new Size(584, 166), w.ClientSize);
         Assert.True(w.CheckUpdates.Bounds.Left >= w.VersionLabel.Bounds.Right);
         Assert.InRange(w.VersionLabel.Bounds.Center.Y, w.CheckUpdates.Bounds.Top, w.CheckUpdates.Bounds.Bottom);
-        const string help = "Check public GitHub releases for a newer version.";
+        const string help = "Check the public GitHub Pages feed for a newer version.";
         Assert.Equal(help, ToolTip.GetTip(w.CheckUpdates));
         Assert.Equal(help, Avalonia.Automation.AutomationProperties.GetHelpText(w.CheckUpdates));
         Assert.DoesNotContain(w.AboutPane.Children.OfType<TextBlock>(), label => label.Text?.Contains("GitHub") == true);

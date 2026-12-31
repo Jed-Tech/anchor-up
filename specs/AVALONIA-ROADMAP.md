@@ -18,7 +18,12 @@
 | **M1 — Layout & Placement** (complete) | [avalonia-m1-layout-and-placement](completed/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | All 8 presets, natural sizing, anchors/fit rules, concurrent Win32 batch placement, stacking/focus/manual-release, and retiring legacy Rev1/move-only paths. | Expanding preset/edge-case test matrices and deleting retired Rev1/move-only files. |
 | **M2 — Workflows & Settings** (complete) | [avalonia-m2-workflows-and-settings](completed/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | Windows diagram & monitor editor, 3-second Identify overlays, schema-2 storage & recovery, Clients wiring, tray/hotkeys/startup/single-instance, notifications & logs. | Headless UI regression tests and storage fault injection. |
 | **M3 — Windows Release** | [avalonia-m3-windows-release](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | Distribution format & license decisions, reproducible x64 package, compiled smoke checks, docs, and final Windows verification. | Final-candidate VM install/About verification, Actions run from the pushed commit, release-workflow guide, and approved tag/publication. |
+| **M3.1 — Establish Update Infrastructure** | [avalonia-m3-1-update-infrastructure](active/avalonia-m3-1-update-infrastructure/avalonia-m3-1-update-infrastructure_spec.md) | Notification-only Velopack checks using a single feed listing only the latest full package. Keep all published releases and artifacts on GitHub Releases. | Verify public feed access and update discovery from older installations. |
 | **M4 — macOS Support** *(deferred)* | [avalonia-m4-macos-support](active/avalonia-m4-macos-support/avalonia-m4-macos-support_spec.md) | Deferred until after M3 and real Mac/EVE hardware access. | Fixture tests and cross-platform regression checks. |
+
+**0.9.0 release prerequisite.** Complete M3.1 before publishing the first M3 Windows release. Version 0.9.0 ships with notification-only Velopack update checks.
+
+**When introducing automatic downloads**, revisit feed retention. Assess whether keeping recent delta packages in the feed would reduce download sizes enough to justify larger update checks.
 
 Each active milestone has just two files: `<change-name>_spec.md` (product scope &
 settled decisions) and `plan.md` (tasks, architecture, and verification).

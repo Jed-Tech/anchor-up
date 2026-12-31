@@ -1,0 +1,76 @@
+name: Windows update Pages
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Approved Windows candidate run ID
+        required: false
+        type: string
+      tag:
+        description: Published release tag
+        required: true
+        type: string
+      mode:
+        description: Use bootstrap only for initial 0.9.0 deployment
+        type: choice
+        options: [refresh, bootstrap, website]
+permissions:
+  contents: read
+concurrency:
+  group: anchor-up-pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Jed-Tech/anchor-up'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: approved
+        if: inputs.mode != 'website'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          RUN: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          api="repos/$GITHUB_REPOSITORY"
+          sha=$(gh api "$api/commits/$TAG" --jq .sha)
+          gh api "$api/actions/runs/$RUN" | jq -e --arg sha "$sha" '
+            .path == ".github/workflows/windows-candidate.yml" and
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            .head_sha == $sha and .conclusion == "success"'
+          gh run download "$RUN" -n "anchor-up-review-$sha" -D review
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Identify published versions including prereleases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' |
+            jq -R -s 'split("\n") | map(select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))' > tags.json
+      - name: Verify public package and stage complete site
+        env:
+          TAG: ${{ inputs.tag }}
+          MODE: ${{ inputs.mode }}
+        run: python3 avalonia/tools/prepare_update_site.py "${{ steps.approved.outputs.sha }}" "$TAG" "$MODE"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+          retention-days: 30
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4

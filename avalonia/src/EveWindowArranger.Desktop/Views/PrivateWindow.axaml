@@ -183,8 +183,8 @@
      <StackPanel Grid.Row="6">
       <CheckBox x:Name="Startup" Content="Start Anchor Up with Windows" AutomationProperties.AutomationId="StartWithWindows"/>
       <CheckBox x:Name="StartupCheck" Content="Check for Updates on startup" AutomationProperties.AutomationId="StartupCheck"
-                ToolTip.Tip="Check public GitHub releases when Anchor Up starts. You choose when to download and install."
-                AutomationProperties.HelpText="Check public GitHub releases when Anchor Up starts. You choose when to download and install."/>
+                ToolTip.Tip="Check the public GitHub Pages feed when Anchor Up starts. You choose when to download and install."
+                AutomationProperties.HelpText="Check the public GitHub Pages feed when Anchor Up starts. You choose when to download and install."/>
      </StackPanel>
      <Border Grid.Row="7" Background="{DynamicResource ShellDivider}"/>
      <TextBlock Grid.Row="8" Classes="section" Text="Logging"/>
@@ -227,8 +227,8 @@
     <Button Grid.Row="1" Grid.Column="2" Classes="footer" Height="28" Padding="10,2,10,0"
             VerticalAlignment="Center" VerticalContentAlignment="Center" x:Name="CheckUpdates"
             Content="Check for updates" AutomationProperties.AutomationId="CheckUpdates"
-            ToolTip.Tip="Check public GitHub releases for a newer version."
-            AutomationProperties.HelpText="Check public GitHub releases for a newer version."/>
+            ToolTip.Tip="Check the public GitHub Pages feed for a newer version."
+            AutomationProperties.HelpText="Check the public GitHub Pages feed for a newer version."/>
     <TextBlock Grid.Row="2" Classes="aboutLabel" Text="Copyright"/>
     <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Text="© 2026 Jed-Tech"/>
     <TextBlock Grid.Row="3" Classes="aboutLabel" Text="License"/>

@@ -41,7 +41,7 @@ $arguments = @('pack','--packId','AnchorUp-EVE','--packTitle','Anchor Up','--pac
 $pack = New-FoundationProcess $vpk $arguments $run
 if ((Invoke-FoundationProcess $pack ($TimeoutSeconds * 1000) $log).Code) { throw "Pack failed. See $log" }
 $setup = Join-Path $output 'AnchorUp-EVE-win-Setup.exe'
-$full = Join-Path $output "AnchorUp-EVE-$version-full.nupkg"
+$full = Join-Path $output $verified.FullPackageName
 # vpk omits the runtime crash-dump tool and adds three lifecycle files.
 # Every other application file must match the checked ZIP byte for byte.
 $expected = @{}
@@ -92,6 +92,9 @@ try {
         throw 'Setup does not contain the verified full package.'
     }
 } finally { $bundle.Dispose() }
+$feed = Join-Path $run.Path $verified.FeedName
+& "$PSScriptRoot/New-WindowsUpdateFeed.ps1" -InputFeed (Join-Path $output $verified.FeedName) `
+    -Package $full -Tag $verified.Tag -ExpectedHash $fullHash -Destination $feed
 $hash = (Get-FileHash -LiteralPath $setup).Hash
 [IO.File]::WriteAllText("$setup.sha256", "$hash  $(Split-Path $setup -Leaf)`n")
 Write-RunSummary $run ([ordered]@{
@@ -99,4 +102,5 @@ Write-RunSummary $run ([ordered]@{
     PayloadZipSha256 = $verified.SHA256; PayloadManifest = $build.Manifest
     Setup = $setup; SetupBytes = (Get-Item -LiteralPath $setup).Length; SetupSha256 = $hash
     FullPackage = $full; FullPackageSha256 = $fullHash
+    Feed = $feed; FeedSha256 = (Get-FileHash -LiteralPath $feed).Hash
 })
