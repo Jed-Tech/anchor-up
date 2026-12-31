@@ -28,7 +28,7 @@ public sealed partial class PrivateWindow
         if ((startup && !Preferences.CheckForUpdatesOnStartup) || !CheckUpdates.IsEnabled) return;
         CheckUpdates.IsEnabled = false;
         ViewRelease.IsVisible = false;
-        UpdateStatus.Text = "Checking GitHub…";
+        UpdateStatus.Text = "Checking for updates…";
         var result = await CheckReleases();
         UpdateStatus.Text = result.Message;
         _releaseUrl = result.ReleaseUrl;

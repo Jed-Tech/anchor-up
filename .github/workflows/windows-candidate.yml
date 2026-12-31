@@ -46,5 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: anchor-up-review-${{ github.sha }}
+          retention-days: 90
           path: ${{ steps.candidate.outputs.review }}
           if-no-files-found: error

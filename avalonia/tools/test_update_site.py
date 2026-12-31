@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from urllib.error import HTTPError
 
 from prepare_update_site import FEED, PROJECT, stage, verify
 
@@ -49,6 +50,25 @@ class UpdateSite(unittest.TestCase):
             stage("", self.tag, "website", [self.tag], fetch)
             self.assertEqual(Path("site/index.html").read_text(), "fixture")
             self.assertEqual((Path("site/updates") / FEED).read_bytes(), self.data)
+
+    def test_bootstrap_from_archived_review_without_website(self):
+        def fetch(url, timeout):
+            if url.endswith(FEED):
+                raise HTTPError(url, 404, "Missing", {}, None)
+            return io.BytesIO(self.package)
+
+        with chdir(self.review):
+            Path("review").mkdir()
+            Path("review", FEED).write_bytes(self.previous)
+            record = json.loads(Path("candidate.json").read_text())
+            record.update(Tag="v0.9.0", FeedSha256=hashlib.sha256(self.previous).hexdigest().upper())
+            Path("review/candidate.json").write_text(json.dumps(record))
+            with self.assertRaises(HTTPError):
+                stage(self.sha, "v0.9.0", "refresh", ["v0.9.0"], fetch)
+            with self.assertRaises(ValueError):
+                stage("b" * 40, "v0.9.0", "bootstrap", ["v0.9.0"], fetch)
+            stage(self.sha, "v0.9.0", "bootstrap", ["v0.9.0"], fetch)
+            self.assertEqual((Path("site/updates") / FEED).read_bytes(), self.previous)
 
     def test_stale_or_conflicting(self):
         with self.assertRaises(ValueError):

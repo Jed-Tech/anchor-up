@@ -10,6 +10,10 @@ on:
         description: Published release tag
         required: true
         type: string
+      recovery_feed_sha256:
+        description: Only for expired artifacts. Enter FeedSha256 from the archived approved candidate record
+        type: string
+        required: false
       mode:
         description: Use bootstrap only for initial 0.9.0 deployment
         type: choice
@@ -36,17 +40,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           RUN: ${{ inputs.run_id }}
+          RECOVERY: ${{ inputs.recovery_feed_sha256 }}
         run: |
           set -euo pipefail
-          [[ "$RUN" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           api="repos/$GITHUB_REPOSITORY"
           sha=$(gh api "$api/commits/$TAG" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [[ -n "$RECOVERY" ]]; then
+            [[ -z "$RUN" && "$RECOVERY" =~ ^[a-fA-F0-9]{64}$ ]]
+            gh release download "$TAG" --pattern releases.win.json --pattern candidate.json -D review
+            printf '%s  review/releases.win.json\n' "$RECOVERY" | sha256sum --check
+            exit 0
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ ]]
           gh api "$api/actions/runs/$RUN" | jq -e --arg sha "$sha" '
             .path == ".github/workflows/windows-candidate.yml" and
             .event == "workflow_dispatch" and .head_branch == "main" and
             .head_sha == $sha and .conclusion == "success"'
           gh run download "$RUN" -n "anchor-up-review-$sha" -D review
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Identify published versions including prereleases
         env:
           GH_TOKEN: ${{ github.token }}

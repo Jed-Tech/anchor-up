@@ -144,6 +144,28 @@ public sealed class SettingsWorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task PendingUpdateCheckFitsAndIgnoresRepeatedClicks()
+    {
+        using var f = new Fixture();
+        var w = f.Window;
+        f.Click(w.AboutTab);
+        var pending = new TaskCompletionSource<ReleaseCheck>();
+        var calls = 0;
+        w.CheckReleases = () => { calls++; return pending.Task; };
+        var first = w.CheckUpdatesAsync(startup: false);
+        await w.CheckUpdatesAsync(startup: false);
+        w.UpdateLayout();
+        Assert.Equal(1, calls);
+        Assert.False(w.CheckUpdates.IsEnabled);
+        Assert.Equal("Checking for updates…", w.UpdateStatus.Text);
+        Assert.Equal(new Size(584, 166), w.ClientSize);
+        Assert.True(w.UpdateStatus.Bounds.Bottom <= w.UpdateResult.Bounds.Height);
+        pending.SetResult(new ReleaseCheck("Anchor Up is up to date."));
+        await first;
+        Assert.True(w.CheckUpdates.IsEnabled);
+    }
+
+    [AvaloniaFact]
     public async Task AboutFitsAtMinimumSizeAndOpensOnlyTheRequestedTargets()
     {
         using var f = new Fixture();
