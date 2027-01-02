@@ -19,14 +19,12 @@ Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 on a clean Windows runner and use the same download for local verification,
 draft review, and publication.
 
-### Current status (2026-12-31)
+### Current status (2027-01-01)
 
 The clean 0.9.0 candidate at `888b6e2` passed packaging and reproducibility
-checks. See Validation Strategy. Keep this milestone active pending the
-final VM report, remaining user checks and documentation, and an approved
-draft. The two current workflows build review artifacts and deploy Pages
-respectively. Neither creates a GitHub release draft. Do not infer approval
-to publish from successful verification.
+checks and the targeted Server 2022 VM run. See Validation Strategy.
+Keep this milestone active pending remaining smoke and user checks and an approved
+draft. The 2027 replacement has passed local rebuild checks and awaits independent Actions and VM verification. No draft, tag or publication has been authorized.
 
 ## Execution Constraints
 
@@ -215,7 +213,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   HKCU Run value `AnchorUp-EVE` on opt-out and uninstall. Velopack leaves it
   behind by default. Keep local temporary launches registry-free. Command
   tests passed. Actual registration and removal require the step 4 VM checks.
-- [ ] Before 0.9.0 publication, complete [M3.1 pre-release verification](../avalonia-m3-1-update-infrastructure/plan.md).
+- [x] Complete [M3.1 pre-release verification](../avalonia-m3-1-update-infrastructure/plan.md) through the final VM run. Hosted checks remain under M3.1 tasks 5c and 6.
   Its single Pages feed and public full package supersede the earlier API and
   internal-only distribution decisions below. Retain the ZIP internally.
 - [x] Implement manual and opt-in startup checks in Settings (button
@@ -251,7 +249,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 - [x] Confirm anonymous access to the repository README and Releases API
   (HTTP 200). The M3.1 client now uses Pages exclusively.
 - [ ] Verify the public release page and feed after first publication under M3.1 task 6.
-- [ ] Document the manual About check, optional startup check, single Windows
+- [x] Document the manual About check, optional startup check, single Windows
   channel, 15-second timeout, failure versus current status and user-initiated
   release link in user-facing documentation. No package downloads or restarts.
 - [x] Verify the single-entry feed replaces the old pagination and prerelease
@@ -299,7 +297,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Accept prior Grok Build Windows 11 VM coverage for general functionality.
   Jeff confirmed the platform. The [M2 record](../../completed/avalonia-m2-workflows-and-settings/plan.md)
   reports all nine review items and smoke passing at `f19c331`.
-- [ ] Distinguish those results from M3 package checks and physical Windows 10
+- [x] Distinguish those results from M3 package checks and physical Windows 10
   results in the release notes. Record the VM build if available. Leave Windows
   11 hardware, GPU and physical mixed-DPI gaps explicit without blocking release.
   Progress: the `2cc76a1` VM run recorded Windows Server 2022 build
@@ -348,9 +346,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Run all five suites and exercise all six compiled invocation paths at
   `703bb14`. See the results and limits under Validation Strategy.
 - [x] Repeat Contracts, Headless, archive and publication tests on 888b6e2.
-- [ ] Record Windows and both native suites on 888b6e2 plus compiled-package smoke tests (first run, backup
-  recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit,
-  log privacy, and all 6 invocation paths).
+- [x] Record Windows and both native suites on 888b6e2 and all six compiled invocation paths.
+- [ ] Confirm remaining final-build smoke coverage for first run, backup
+  recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit
+  and log privacy. Forced upgrade over a draft does not test normal dirty exit.
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
   settings and no live clients. Record build, OS, hardware, displays/DPI and
   logging state. For each state, settle for 30 seconds and sample once per
@@ -361,7 +360,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   process CPU as a percentage of total machine capacity. Investigate sustained
   growth across repeated runs before changing tray behavior. The roughly 68 MB
   development reading in Task Manager is context only.
-- [ ] Write release/setup/troubleshooting documentation matching the final build and
+- [x] Write release/setup/troubleshooting documentation matching the final build and
   verified hardware/OS matrix. Explain official download, SHA-256, unsigned
   warnings, retained settings, reinstall and logs under `%LOCALAPPDATA%\velopack\`.
   In the **View release** tooltip and release notes warn users to save edits, finish arrangements
@@ -379,14 +378,16 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 ### 5. GitHub release
 
 - [x] Document candidate review, tray Exit, Pages publication and recovery in `avalonia/release-workflow.md`.
-- [ ] Complete and rehearse the maintainer guide from local build to draft approval.
+- [x] Complete the maintainer guide and rehearse local staging using the downloaded candidate.
   Cover prerequisites and permissions, Release and Debug commands, version
   selection and bumps, diff review, commit and push, dry run, `just release`,
   Actions artifacts, size review, MPL 2.0 obligations, compatibility review,
   source archive verification, checksums, Windows verification, release
   notes, draft review, tagging, publication approvals, and failed upload recovery.
   Rehearse the guide against the verified package and correct any gaps.
-- [ ] Implement and validate the missing approved-draft workflow using the reviewed artifacts without rebuilding. Include the M3.1 candidate record and feed for recovery.
+- [x] Implement and validate draft staging and mocked GitHub operations, including the original candidate record and feed. Live validation remains below.
+- [x] Rebuild 0.9.0 in 2027 and verify the staged source reproduces Setup and the full package locally.
+- [ ] Match the new candidate to an independent Actions run, repeat Windows verification and configure the protected windows-draft environment before dispatch.
 - [ ] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
   the matching source archive plus the reviewed full update package with SHA-256 checksums. Identify `MPL-2.0`
@@ -397,6 +398,26 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### 2027-01-01 replacement candidate f8daa22
+
+Jeff reported successful local testing and confirmed the updated copyright.
+The installed layout restart and live EVE checks still need specific confirmation.
+
+Local branch `m3/rc-2027` keeps 0.9.0. The app credits 2026?2027 and Setup credits 2027. Contracts 213 and Headless 100 passed with no skips or failures. Source checks 13/13. The staged release ZIP (`8F12CD2E620F3D5450F6825C0F65FBEEE07ABA4B2BD729A7C7B47E06594C3161`) reproduced the payload ZIP, package, 321-byte feed and 59,678,983-byte Setup (`060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`). Earlier Actions and VM evidence applies to 888b6e2 only.
+
+### 2027-01-01 draft rehearsal
+
+The candidate ZIP labels itself rehearsal-only. Staging replaces the generated
+introduction in SOURCE-ARCHIVE.md, checks the other 173 entries byte for byte
+and preserves all reviewed binaries and metadata. Public source SHA-256
+`E84C00536D15BDB278E85B1E12774D4D9D2C21EB71C0AF5EF15FE10F26E6F45B`.
+The staged archive rebuilt the exact ZIP payload, full package and feed.
+Setup retained its size but differed only at byte offset 7496898 (2026 to
+2027 in the copyright resource). [Velopack's fallback](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/src/lib-csharp/NuGet/PackageManifest.cs)
+uses the current year. No binary was patched. Keep the exact-match requirement.
+Actionlint passed. Seven offline draft tests and five Pages tests passed.
+No GitHub writes were exercised.
 
 ### 2026-12-31 clean candidate at 888b6e2
 
@@ -411,10 +432,25 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   `ED0CDB94AA53124872A1FCA1D5FBF438BEA0E7C92A5014A38F18F39881CFD304`.
   Full package 52,149,497 bytes, source 527,381 bytes, feed 321 bytes.
   These are rehearsal artifacts. Replace rehearsal-only release notes before publishing.
-- Final Windows VM report pending. At 5ba02ad the hidden silent upgrade
-  failed once with access denied. Retrying after tray Exit succeeded. Keep
-  this separate from the supported exit-first path. Consumer trust prompts
-  and physical Windows 11 coverage remain explicit nonblocking limitations.
+
+### 2027-01-01 final Windows Server 2022 VM at 888b6e2
+
+- Setup and feed matched the candidate above. The SkiaSharp pin matched.
+  Windows passed 141 with two expected skips. NativeFixtures passed after
+  focus-check retries and NativeAdaptiveFixtures passed. Combined with
+  Contracts and Headless, the five suites passed 456 with two skips.
+- All six invocation paths completed with zero EVE clients. This proves
+  dispatch only. Live placement and Jeff's restart walkthrough remain open.
+- F/G and downgrade checks passed. Cancel preserved the installed version
+  in both directions. Interactive and silent upgrades after tray Exit kept
+  settings and only the 0.9.1 package. A forced upgrade discarded the
+  unsaved draft, retained the saved layout and left one process. Confirmed
+  downgrade restored 0.9.0 with data intact.
+- Forced closure of a visible or hidden app briefly denied directory rename.
+  Velopack retried after one second and completed every time on this build.
+  No contention occurred after tray Exit. Keep **Exit before Setup** mandatory.
+  K was skipped on Server 2022. Consumer download warnings and physical
+  Windows 11 coverage remain nonblocking gaps. VM cleanup was verified.
 
 ### 2026-12-23 About candidate at 703bb14
 

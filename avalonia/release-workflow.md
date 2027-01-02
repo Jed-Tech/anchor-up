@@ -1,10 +1,45 @@
-# Windows update publication
+# Windows release and update publication
 
-This section covers the M3.1 handoff from a reviewed Windows candidate. The M3 release owner retains control of draft, tag and publication approval.
+The release owner approves the draft, tag and publication separately. A passing candidate build grants none of those approvals.
+
+## Build and select a revision
+
+Use Windows x64, Git, PowerShell, `just`, the [pinned SDK](README.md#manual-build-and-sdk-setup), Python 3.11+ and an authenticated GitHub CLI. Use a clean checkout and set `$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='false'` for this shell. No user or machine PATH changes are needed. Candidate dispatch needs Actions write access. The draft job needs Actions read and Contents write. Configure the `windows-draft` environment with required reviewers and main-only deployments before dispatch. An environment name alone does not enforce approval.
+
+1. Check `just version`. Keep 0.9.0 for the first beta. For subsequent releases use exactly one of `just patch`, `just minor` or `just major` and inspect `git diff -- avalonia/Version.props`. The version must be numeric and the tag must be its exact value prefixed with v. Versions below 1.0.0 are GitHub prereleases.
+2. Run `just build` and then `just run`. Use `just build debug` and `just run debug` for development. Confirm About and exit from the tray. Runs use fresh temporary settings. Use an installed candidate to test persistence.
+3. Review `git diff --check` and the intended diff. Commit the reviewed changes and push through the project's normal main integration process. Verify `git status --porcelain` is empty and local HEAD matches pushed main. Do not create a tag.
+4. Run `just release dry-run` locally. Then use `just release` to dispatch **Windows candidate**. Download `anchor-up-review-<full commit>` into an empty directory. Save the original bundle outside the checkout. The candidate is bound to this commit even if documentation advances main.
 
 ## Candidate review
 
-Run `./avalonia/tools/Release.ps1 -Mode dry-run` locally. Dirty rehearsals use the committed source archive and cannot ship. For release, use the Windows candidate workflow on the approved clean main commit. Record the run ID, commit, tag and hashes from candidate.json. Verify the reviewed Setup, matching source and full package against their SHA-256 files. Verify the feed digest and inspect its one full entry. Run `python -B avalonia/tools/test_update_site.py` for offline publication checks.
+Dirty rehearsals use the committed source archive and cannot ship. Compare Setup size and installed footprint against the accepted approximately 59 MB download and 167 MB installation. Review unexpected growth. Compare SHA-256 for Setup, matching source and full package against their sidecars. Verify the feed digest and inspect its single full entry. Compare the payload manifest with the locked dependency inventory and [license review](dependency-licenses.md). Check the unmodified MPL-2.0 license, corresponding source, notices and SkiaSharp pin. Resolve incompatibilities before release.
+
+Run Contracts and Headless with `./avalonia/tools/Test.ps1 -Suite <name>`. Run Windows, NativeFixtures and NativeAdaptiveFixtures serially on a disposable Windows desktop. Exercise installation, upgrade, recovery, uninstall, persistence, all arrangement commands and the update states. Record Windows builds, known coverage gaps and the release owner's hands-on review. Live EVE requires separate permission.
+
+## Prepare and rehearse the draft
+
+Review [candidate-pin.json](releases/candidate-pin.json) against the successful run on main and [the release notes](releases/v0.9.0.md). For each new candidate record its workflow run ID, exact commit, tag and SHA-256 of the original `candidate.json`. Preserve the original JSON including the rehearsal flag. Review these inputs on main before dispatch.
+
+From the repo root, use a fresh output directory each time. The local command has no GitHub writes.
+
+```powershell
+python -B avalonia/tools/test_windows_draft.py
+python -B avalonia/tools/test_update_site.py
+python -B avalonia/tools/windows_draft.py C:\review\candidate C:\review\staged
+```
+
+The reviewed source ZIP contains a rehearsal disclaimer. Staging replaces only the generated introduction in SOURCE-ARCHIVE.md, writes a deterministic ZIP and verifies every other entry byte for byte. The original `ProjectSourceSha256` in candidate.json refers to the rehearsal ZIP. The public ZIP has its own checksum. On a new candidate the command prints the proposed digest and refuses an unreviewed value. Inspect the staged archive, rebuild from a clean extraction using SOURCE-ARCHIVE.md and compare the payload, full package, installer and feed. Record the approved public ZIP digest in `source_sha256` and repeat staging. The installer, full package and metadata must remain byte-identical.
+
+**2027 candidate.** Local candidate `f8daa22` rebuilt identically from its release source. Velopack uses the current year for Setup copyright. Repeat verification after any calendar-year change. Keep the draft blocked until an independent Actions run on the exact commit matches the reviewed bytes, its run ID is recorded, and Windows checks are complete.
+
+## Draft only
+
+The draft job stops while `rebuild_verified` is false in the candidate pin. Set it to true in a reviewed change only after resolving the discrepancy and recording successful verification. Reset it for each new candidate.
+
+After approval, run **Windows release draft** on main. Enter `draft v0.9.0 f8daa22c9ba68dd70b2da0c4b436a2b0c0ae347a` for the pinned candidate. Check the environment review before allowing the job. It downloads the original run, checks provenance, refuses existing tags and releases, creates a prerelease draft at the pinned commit and downloads all eight assets again to verify them. It cannot publish through this script.
+
+Review the draft title, commit, prerelease flag, notes, installer and source links, update package, three checksum files and two recovery JSON files. A partial upload leaves an unpublished draft. Inspect the draft ID in the log, compare assets with the staged directory and obtain approval before removing a failed draft. Never overwrite an existing release or rerun against an unresolved draft. Obtain separate approval for creating the tag and publishing from the reviewed draft. Verify the resulting tag resolves to the pinned SHA.
 
 ## Release and Pages
 

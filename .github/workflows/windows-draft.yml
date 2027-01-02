@@ -1,0 +1,31 @@
+name: Windows release draft
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Enter draft followed by the approved tag and full candidate commit, separated by spaces
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: anchor-up-windows-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.repository == 'Jed-Tech/anchor-up' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: windows-draft
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify reviewed run, create draft and compare downloaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_DRAFT: ${{ inputs.confirm }}
+        run: python3 -B avalonia/tools/windows_draft.py "$RUNNER_TEMP/review" "$RUNNER_TEMP/assets" --draft
