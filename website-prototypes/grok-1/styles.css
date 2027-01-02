@@ -266,9 +266,9 @@ a:hover {
 
 .shots-pair {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 1rem 2.5rem;
+  gap: 2.75rem;
   margin-top: 1.25rem;
 }
 
@@ -277,13 +277,13 @@ a:hover {
 }
 
 .shot-app {
-  flex: 1 1 22rem;
   max-width: 50rem;
+  width: 100%;
 }
 
 .shot-tray {
-  flex: 0 0 auto;
   max-width: 15rem;
+  margin-top: 0.25rem;
 }
 
 .shot-tray img {
