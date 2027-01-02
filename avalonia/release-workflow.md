@@ -31,7 +31,7 @@ python -B avalonia/tools/windows_draft.py C:\review\candidate C:\review\staged
 
 The reviewed source ZIP contains a rehearsal disclaimer. Staging replaces only the generated introduction in SOURCE-ARCHIVE.md, writes a deterministic ZIP and verifies every other entry byte for byte. The original `ProjectSourceSha256` in candidate.json refers to the rehearsal ZIP. The public ZIP has its own checksum. On a new candidate the command prints the proposed digest and refuses an unreviewed value. Inspect the staged archive, rebuild from a clean extraction using SOURCE-ARCHIVE.md and compare the payload, full package, installer and feed. Record the approved public ZIP digest in `source_sha256` and repeat staging. The installer, full package and metadata must remain byte-identical.
 
-**2027 candidate.** Candidate `f8daa22` rebuilt identically from its release source. [Actions run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) matched all 11 review files. Velopack uses the current year for Setup copyright. Repeat verification after any calendar-year change. Keep the draft blocked until Windows checks are complete.
+**2027 candidate.** Candidate `f8daa22` rebuilt identically from its release source. [Actions run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) matched all 11 review files. Velopack uses the current year for Setup copyright. Repeat verification after any calendar-year change. The final Windows VM verified this candidate. The release owner still approves draft creation separately.
 
 ## Draft only
 

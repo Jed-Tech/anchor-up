@@ -24,7 +24,7 @@ draft review, and publication.
 The clean 0.9.0 candidate at `888b6e2` passed packaging and reproducibility
 checks and the targeted Server 2022 VM run. See Validation Strategy.
 Jeff completed the installed restart and live EVE checks. Keep this milestone active pending remaining smoke checks and an approved
-draft. The 2027 replacement passed local rebuild and independent Actions checks. The replacement VM report remains pending. No draft, tag or publication has been authorized.
+draft. The 2027 replacement passed local rebuild and independent Actions checks. The replacement VM run passed with the documented tray Exit precaution. No draft, tag or publication has been authorized.
 
 ## Execution Constraints
 
@@ -388,7 +388,8 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Implement and validate draft staging and mocked GitHub operations, including the original candidate record and feed. Live validation remains below.
 - [x] Rebuild 0.9.0 in 2027 and verify the staged source reproduces Setup and the full package locally.
 - [x] Match the new candidate to an independent Actions run and record its ID in the pin.
-- [ ] Confirm the replacement Windows VM results and configure the protected windows-draft environment before dispatch.
+- [x] Confirm the replacement Windows VM results and clear the rebuild hold for f8daa22.
+- [ ] Configure the protected windows-draft environment before dispatch.
 - [ ] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
   the matching source archive plus the reviewed full update package with SHA-256 checksums. Identify `MPL-2.0`
@@ -401,6 +402,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 ## Validation Strategy
 
 ### 2027-01-01 replacement candidate f8daa22
+
+The [final Server 2022 VM report](https://cursor.com/agents/bc-be7b8a02-1959-5812-8592-1044a32cf9a3) confirmed the Actions Setup, feed, package URL and SkiaSharp pin. Windows passed 141 with two expected skips. Both native suites passed 1/1 without retries. All six compiled invocation paths completed. Together with Contracts and Headless, the five suites passed 456 with zero failures and two skips.
+
+F/G/H passed, including cancellation, interactive and silent upgrades, the unsaved-draft scenario and confirmed downgrade. Forced closure still briefly denied the directory rename. Velopack recovered every time after one second. Save edits and choose **Exit** from the tray before Setup. D (sign-in), I (uninstall) and J (interruption recovery) retain earlier evidence only. K (consumer browser warnings) was skipped on Server 2022. VM cleanup was verified.
 
 [Run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) built the exact main commit. Artifact 18437738628 matched all 11 local review files. Verified the unsigned Setup hash before installing on Jeff's PC. Setup exited 0 and opened a responsive Anchor Up window. The installed executable reported the full candidate revision, the cached full package matched its SHA-256, and the Start menu shortcut and uninstall entry were present. Legacy settings and logs were preserved outside the install directory without import.
 

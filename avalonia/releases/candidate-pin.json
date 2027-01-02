@@ -1,6 +1,6 @@
 {
   "tag": "v0.9.0",
-  "rebuild_verified": false,
+  "rebuild_verified": true,
   "commit": "f8daa22c9ba68dd70b2da0c4b436a2b0c0ae347a",
   "run_id": 53230262938,
   "candidate_sha256": "BB875485255B0BF6F0CFAE8AF627D86F3B271246478F2CC12004AEB4EA8AF3CC",
