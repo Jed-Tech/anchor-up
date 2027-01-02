@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Deferred until 0.9.0 is published and both M3 and M3.1 are closed.** This standalone change has no milestone number and adds no gates to the first release.
+**Eligible for planning.** The 0.9.0 prerelease is public and M3 and M3.1 are archived. This standalone change has no milestone number.
 
 Make routine Windows releases faster for maintainers by shortening SDK provisioning, matching verification to the changes and reusing reviewed artifacts. Aim for a cached candidate build of 1–2 minutes and a routine release of approximately 7–12 minutes. These are estimates to validate against measured runs.
 

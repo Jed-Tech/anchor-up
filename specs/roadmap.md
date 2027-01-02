@@ -11,11 +11,12 @@ specs for implementation details and release criteria.
 - **M1 — Layout & Placement** is complete and archived ([spec](completed/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | [execution record](completed/avalonia-m1-layout-and-placement/plan.md)).
 - **M2 — Workflows & Settings** is complete and archived ([spec](completed/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | [execution record](completed/avalonia-m2-workflows-and-settings/plan.md)).
 
-## Next
+- **M3 — Windows Release** shipped the [0.9.0 beta](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0) ([spec](completed/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | [execution record](completed/avalonia-m3-windows-release/plan.md)).
+- **M3.1 — Establish Update Infrastructure** shipped notification-only update checks ([spec](completed/avalonia-m3-1-update-infrastructure/avalonia-m3-1-update-infrastructure_spec.md) | [execution record](completed/avalonia-m3-1-update-infrastructure/plan.md)).
 
-- **M3 — Windows Release** ([spec](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | [plan](active/avalonia-m3-windows-release/plan.md))
-  covers packaging, saved layouts across restarts, Release memory and idle CPU
-  measurements, and final Windows verification.
+## Eligible for planning
+
+- [Release Workflow Optimization](active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md) covers SDK provisioning, selective VM use and reuse of verified artifacts.
 
 ## Later
 

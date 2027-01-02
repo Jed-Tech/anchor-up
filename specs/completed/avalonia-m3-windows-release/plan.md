@@ -2,8 +2,7 @@
 
 ## Summary
 
-Make the app easy to run locally, establish its version, then package and verify
-the exact Windows build that will be offered on GitHub.
+[Anchor Up 0.9.0](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0) shipped from `f8daa22` as an unsigned Windows x64 prerelease with matching source, checksums and [notification-only update discovery](../avalonia-m3-1-update-infrastructure/plan.md). The publication and final candidate evidence below supersede earlier experiments.
 
 ## Approach
 
@@ -19,12 +18,9 @@ Keep `just` recipes thin and reuse the pinned PowerShell tools. A local
 on a clean Windows runner and use the same download for local verification,
 draft review, and publication.
 
-### Current status (2027-01-01)
+### Outcome
 
-The clean 0.9.0 candidate at `888b6e2` passed packaging and reproducibility
-checks and the targeted Server 2022 VM run. See Validation Strategy.
-Jeff completed the installed restart and live EVE checks. Keep this milestone active pending remaining smoke checks and an approved
-draft. The 2027 replacement passed local rebuild and independent Actions checks. The replacement VM run passed with the documented tray Exit precaution. No draft, tag or publication has been authorized.
+Jeff approved publication after independent builds, VM checks, the installed restart walkthrough and live EVE testing. The tag points to the tested application commit. Release automation and the generated source introduction were reviewed separately. The only generated source entry changed for release was SOURCE-ARCHIVE.md. See [public verification](#public-release-verification) and [coverage limits](#risks--follow-ups).
 
 ## Execution Constraints
 
@@ -33,8 +29,7 @@ checks and isolate test settings. Require Jeff's explicit approval before touchi
 live EVE, creating a remote draft, tagging, or publishing.
 Ask Jeff before running any desktop or focus checks. Background builds and
 offline verification can proceed independently.
-Run Setup, upgrade, uninstall and Run-key tests only in disposable Windows
-profiles on isolated VMs. Setup replaces the install tree. No legacy data
+Use disposable Windows profiles on isolated VMs for lifecycle and Run-key tests. Jeff separately authorized the local install and walkthrough. Setup replaces the install tree. No legacy data
 migration or cleanup is planned. Confirm destructive actions with Jeff.
 
 ## Local packaging evidence
@@ -73,7 +68,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   `TestLocalLaunch.ps1` passed 28 isolated probe checks. The explicit
   `--local` switch selects Clients because bare `--data-root` opens the
   foundation sample.
-- [ ] Verify temporary data survives a real local tray hide/restore cycle and is cleaned up after Exit.
+- **Partial.** The 28 probe checks do not establish temporary-directory cleanup after a real local tray hide/restore cycle. The installed restart used persistent settings.
 
 ### 2. Versioning and release decisions
 
@@ -91,7 +86,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   below `1.0.0` and verify the rule in the dry run.
   Offline TestReleaseInputs.ps1 verified 225 entries, tag, title, prerelease,
   license hashes and dependency locks. Wrong tag, bad checksum, incorrect
-  manifest size and stale notices failed as expected. Remote checks remain deferred.
+  manifest size and stale notices failed as expected. Later remote checks are recorded in the publication evidence.
 - [x] Jeff chose an unsigned beta with checksums and Windows warning guidance.
   [SignPath terms](https://signpath.org/terms.html) require an existing release,
   reputation, MFA and manual approval. The Foundation is the publisher.
@@ -163,7 +158,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   EXE, LICENSE.txt and THIRD-PARTY-NOTICES.txt measured 43,654,869 bytes.
   All three entries matched the publish output. This experiment used
   isolated lockfiles for the extra SDK tooling. The production packaging
-  profile is unchanged pending review.
+  profile was unchanged by this experiment. Velopack was selected instead.
   Installer investigation: a local solid LZMA2 compression test (preset 6,
   32 MiB dictionary, sorted file contents) measured 33,939,123 bytes for
   the 225-file payload and 42,414,354 bytes for the single-file build plus
@@ -199,7 +194,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
 - [x] Run `VelopackApp.Build().SetAutoApplyOnStartup(false).Run();` first in
   Main, wiring uninstall cleanup before Run. Handle lifecycle events before
   single-instance logic or Avalonia startup. Preserve the assembly name.
-- [ ] Verify local and fixture launches, installed progress and first-window icon.
+- **Partial.** Local and fixture launches and installer progress were observed. A separate first-window icon check on the final revision was not recorded.
 - [x] Pack the verified ZIP contents into a clean output folder. Read
   `--packVersion` from `avalonia/Version.props`. Use `--packId AnchorUp-EVE`,
   `--packTitle "Anchor Up"`, `--packAuthors Jed-Tech`, channel `win`,
@@ -213,7 +208,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   HKCU Run value `AnchorUp-EVE` on opt-out and uninstall. Velopack leaves it
   behind by default. Keep local temporary launches registry-free. Command
   tests passed. Actual registration and removal require the step 4 VM checks.
-- [x] Complete [M3.1 pre-release verification](../avalonia-m3-1-update-infrastructure/plan.md) through the final VM run. Hosted checks remain under M3.1 tasks 5c and 6.
+- [x] Complete [M3.1 pre-release verification](../avalonia-m3-1-update-infrastructure/plan.md) through the final VM run. Task 6 passed. Task 5c records the limits of hosted testing.
   Its single Pages feed and public full package supersede the earlier API and
   internal-only distribution decisions below. Retain the ZIP internally.
 - [x] Implement manual and opt-in startup checks in Settings (button
@@ -248,7 +243,7 @@ migration or cleanup is planned. Confirm destructive actions with Jeff.
   the License target. Both targets were verified on the VM at `703bb14`.
 - [x] Confirm anonymous access to the repository README and Releases API
   (HTTP 200). The M3.1 client now uses Pages exclusively.
-- [ ] Verify the public release page and feed after first publication under M3.1 task 6.
+- [x] Verify the public release page and feed after first publication under M3.1 task 6.
 - [x] Document the manual About check, optional startup check, single Windows
   channel, 15-second timeout, failure versus current status and user-initiated
   release link in user-facing documentation. No package downloads or restarts.
@@ -337,19 +332,13 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   and retained sign-in preference on launch after reinstall.
 - [x] Verify schema-2 backup recovery and shortcut repair at `703bb14`.
   Only silent same-version Setup restored a deleted Start menu shortcut.
-- [ ] Check tray overflow visually for stale icons and verify a known log
-  entry survives uninstall with logging enabled before removal.
-- [ ] Verify a browser-downloaded Setup with Mark of the Web on consumer
-  Windows. Record SmartScreen, unknown publisher and Defender behavior
-  and any Windows 11 24H2 gaps. The local Server 2022 prototype had no
-  Zone.Identifier and provides no evidence of browser-download warnings.
+- **Deferred.** Visual tray overflow cleanup and persistence of a known log entry through uninstall were not independently verified.
+- **Skipped.** Server 2022 did not provide a consumer browser Mark of the Web test. SmartScreen, unknown publisher and Defender warning behavior on consumer Windows remain unverified.
 - [x] Run all five suites and exercise all six compiled invocation paths at
   `703bb14`. See the results and limits under Validation Strategy.
 - [x] Repeat Contracts, Headless, archive and publication tests on 888b6e2.
 - [x] Record Windows and both native suites on 888b6e2 and all six compiled invocation paths.
-- [ ] Confirm remaining final-build smoke coverage for first run, backup
-  recovery, resets, tray, startup, single instance, hotkey conflict, dirty exit
-  and log privacy. Forced upgrade over a draft does not test normal dirty exit.
+- **Partial.** The final candidate verified installation, tray operation, restart and all six invocation paths. Earlier builds covered backup recovery, sign-in and single-instance restore. No complete final-build rerun was recorded for resets, hotkey conflict, normal dirty exit or log privacy. A forced upgrade over a draft does not test normal dirty exit.
 - [x] **Baseline memory and idle CPU on the deployed Release build.** Use isolated
   settings and no live clients. Record build, OS, hardware, displays/DPI and
   logging state. For each state, settle for 30 seconds and sample once per
@@ -389,8 +378,8 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 - [x] Rebuild 0.9.0 in 2027 and verify the staged source reproduces Setup and the full package locally.
 - [x] Match the new candidate to an independent Actions run and record its ID in the pin.
 - [x] Confirm the replacement Windows VM results and clear the rebuild hold for f8daa22.
-- [ ] Configure the protected windows-draft environment before dispatch.
-- [ ] After approval, have GitHub Actions create the draft for the verified
+- [x] Configure the protected windows-draft environment before dispatch. Restrict it to main with Jed-Tech as the required reviewer. Owner self-review is enabled.
+- [x] After approval, have GitHub Actions create the draft for the verified
   commit using the tested artifacts without rebuilding. Attach Setup and
   the matching source archive plus the reviewed full update package with SHA-256 checksums. Identify `MPL-2.0`
   in the notes and give equally prominent download instructions for both at
@@ -400,6 +389,14 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   creation for explicit approval.
 
 ## Validation Strategy
+
+### Public release verification
+
+GitHub published release 507181647 at 2027-01-02 03:12:46 UTC. The v0.9.0 tag resolves to `f8daa22c9ba68dd70b2da0c4b436a2b0c0ae347a`. The signed-out release page returned HTTP 200 and all eight anonymous downloads matched the staged SHA-256 digests. Setup is 59,678,983 bytes with SHA-256 `060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`.
+
+### 0.9.0 draft review
+
+[Run 53240006073](https://github.com/Jed-Tech/anchor-up/actions/runs/53240006073) created [draft 507181647](https://github.com/Jed-Tech/anchor-up/releases/tag/untagged-7e6e0015f41b240c3b16) targeting `f8daa22c9ba68dd70b2da0c4b436a2b0c0ae347a`. All eight downloaded assets matched. A second check compared GitHub sizes and SHA-256 digests to local staging and confirmed the exact notes, draft and prerelease flags, and no tag. No publication or Pages deployment occurred.
 
 ### 2027-01-01 replacement candidate f8daa22
 
@@ -420,7 +417,7 @@ that Arrange all placed and sized windows in the saved monitor order, Arrange
 new left existing clients undisturbed, both hotkeys worked, the configured
 tray left-click action worked and manual adjustments behaved as expected.
 
-Local branch `m3/rc-2027` keeps 0.9.0. The app credits 2026?2027 and Setup credits 2027. Contracts 213 and Headless 100 passed with no skips or failures. Source checks 13/13. The staged release ZIP (`8F12CD2E620F3D5450F6825C0F65FBEEE07ABA4B2BD729A7C7B47E06594C3161`) reproduced the payload ZIP, package, 321-byte feed and 59,678,983-byte Setup (`060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`). Earlier Actions and VM evidence applies to 888b6e2 only.
+Local branch `m3/rc-2027` keeps 0.9.0. The app credits 2026–2027 and Setup credits 2027. Contracts 213 and Headless 100 passed with no skips or failures. Source checks 13/13. The staged release ZIP (`8F12CD2E620F3D5450F6825C0F65FBEEE07ABA4B2BD729A7C7B47E06594C3161`) reproduced the payload ZIP, package, 321-byte feed and 59,678,983-byte Setup (`060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`). Earlier Actions and VM evidence applies to 888b6e2 only.
 
 ### 2027-01-01 draft rehearsal
 
@@ -431,7 +428,7 @@ and preserves all reviewed binaries and metadata. Public source SHA-256
 The staged archive rebuilt the exact ZIP payload, full package and feed.
 Setup retained its size but differed only at byte offset 7496898 (2026 to
 2027 in the copyright resource). [Velopack's fallback](https://github.com/velopack/velopack/blob/92d6a1c91716729d449034df5c50307dcce39493/src/lib-csharp/NuGet/PackageManifest.cs)
-uses the current year. No binary was patched. Keep the exact-match requirement.
+uses the current year. No binary was patched. The replacement 2027 candidate met the exact-match requirement.
 Actionlint passed. Seven offline draft tests and five Pages tests passed.
 No GitHub writes were exercised.
 
@@ -750,11 +747,10 @@ per-file payload manifest. Repeat affected checks if the package changes.
 
 ## Risks / Follow-ups
 
-- `--data-root` bypasses single-instance enforcement. Define a separate isolated
-  Windows check for second-launch restore in step 4.
-- The approved size is a prototype measurement. Record final measurements
-  after packaging changes. Do not extrapolate feature-update savings from
-  a version-only delta or promise a smaller download.
+- Preserve the limits recorded under Tasks 1, 3 and 4. Apply focused retests when launch, tray, recovery, hardware or installer behavior changes. No independent geometry, stacking or focus measurement accompanied the owner-run live walkthrough.
+- Before Setup save edits and exit from the tray. A forced close can lose drafts and briefly lock the install directory. The final VM recovered on retry.
+- Velopack 1.2.161 can stamp the current year in Setup. Repeat exact reproducibility checks across calendar-year changes. Revisit signing eligibility after this public prerelease.
+- Keep the published candidate and review records distinct from subsequent workflow changes. Carry performance and test-scope improvements into [release workflow optimization](../../active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md).
 - Consumer-Windows Mark-of-the-Web/SmartScreen behavior remains
   untested (the VM Setup had no Zone.Identifier). Do not claim browser
   download trust behavior in release notes; the unsigned warning
@@ -772,7 +768,7 @@ per-file payload manifest. Repeat affected checks if the package changes.
   possible without a sample the old control build decodes.
 - The precise Visual Studio static CRT redistribution basis for the
   Velopack native binaries is unconfirmed. Seek clarification only if
-  required before public distribution; do not reopen the wider
+  required for future distribution. Do not reopen the wider
   provenance audit without a material concern.
 
 ## Sub-Agent Delegation Notes

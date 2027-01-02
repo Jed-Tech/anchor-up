@@ -1,11 +1,11 @@
 # Anchor Up technical brief
 
-Windows engineering handoff · 2026-12-18 · Avalonia M2 complete
+Windows engineering handoff · Avalonia M3 and M3.1 complete
 
 Anchor Up arranges EVE Online windows on demand. Launching the app, counting
 clients, changing displays, editing settings and saving layouts never move game
 windows. An explicit Arrange command starts placement. The Windows application
-is ready for [M3 packaging and release verification](specs/active/avalonia-m3-windows-release/plan.md).
+shipped as [0.9.0](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0). See [Windows release verification](specs/completed/avalonia-m3-windows-release/plan.md) and [update discovery](specs/completed/avalonia-m3-1-update-infrastructure/plan.md).
 
 For development, run `.\run.cmd` from the repository root on Windows. It uses
 the [pinned SDK wrapper](avalonia/README.md#toolchain-safety) to build and launch
@@ -101,7 +101,7 @@ character names and accounts. No telemetry is uploaded.
 The [M2 execution record](specs/completed/avalonia-m2-workflows-and-settings/plan.md)
 records 211 Contracts, 93 Headless and 141 Windows passes across the milestone.
 Two opt-in Windows checks were skipped. VM visual QA and Jeff's walkthrough
-covered the desktop experience. M3 owns deployed restart persistence, Release
+covered the desktop experience. M3 recorded deployed restart persistence, Release
 memory and idle CPU measurements, and the separately authorized live EVE check.
 The old prototype's timings do not establish Avalonia performance.
 

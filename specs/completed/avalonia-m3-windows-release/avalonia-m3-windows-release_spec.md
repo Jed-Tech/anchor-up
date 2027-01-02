@@ -2,10 +2,11 @@
 
 ## Summary
 
-Milestone 3 of the [Avalonia roadmap](../../AVALONIA-ROADMAP.md). Follows verified
-Milestone 2. Makes local launch repeatable and prepares a versioned Windows x64
-distribution, compiled-package checks, documentation, and a GitHub release workflow.
-Publishing is a separate explicit action requiring Jeff's approval.
+Milestone 3 of the [Avalonia roadmap](../../AVALONIA-ROADMAP.md) shipped
+[Anchor Up 0.9.0](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0)
+as an unsigned, self-contained Windows x64 prerelease from `f8daa22`.
+It includes a per-user installer, [M3.1 update notifications](../avalonia-m3-1-update-infrastructure/plan.md),
+matching source, checksums and a repeatable candidate and draft workflow.
 
 ## Problem
 
@@ -45,17 +46,13 @@ Windows hardware.
   fixtures: adaptive first run, backup recovery, resets, restart, tray, opt-in sign-in
   launch, single-instance restore, hotkey conflict, dirty exit, and all six invocation
   paths (button, tray, hotkey × Arrange All / Arrange New).
-- Coverage report separating Windows 10 22H2 build 19045 hardware results from
-  Windows 11 Grok Build VM results. Document monitor setups (single/multi-monitor, unequal
-  resolutions, mixed scaling, portrait, negative origins, taskbar reservations,
-  identical models, confirmed-mirror / Duplicate topology, disconnect/reconnect),
-  explicitly recording untested gaps (such as mixed clone/extend subgroups or
-  untested GPU drivers) so release notes never overclaim.
-- Controlled real-EVE verification of readiness, sizing limits, manual release,
-  invocation paths, and performance (separately authorized by Jeff). Report explicit
-  pass/fail/skip per check, measure geometry/stack/focus independently of app logs,
-  and ensure any performance claim states machine, client count, and conditions
-  (fixture times never substitute for live-EVE times).
+- Separate Windows 10 development measurements, earlier Windows 11 VM
+  coverage and final Server 2022 installer evidence. Record untested display,
+  GPU and consumer download-warning scenarios in the [execution record](plan.md).
+- Jeff verified saved layouts across a full restart and tested both arrangement
+  commands, hotkeys, tray behavior and manual adjustments with live EVE clients.
+  The walkthrough establishes functional behavior only. No instrumented
+  live-client geometry, focus, stacking or performance claim follows from it.
 - User-facing release/setup/troubleshooting documentation covering supported
   environments, known limitations, settings location & recovery, shortcuts, and
   privacy-filtered local logs.
@@ -107,9 +104,10 @@ Windows hardware.
 - Checks read one latest full-package entry from the shared Windows feed.
   Compare versions regardless of GitHub prerelease status. Never fetch
   packages or apply updates automatically.
-- All automated suites and compiled smoke/workflow checks pass, and real-time Windows
-  verification with Jeff confirms startup, workflows, tray/hotkeys, log privacy, and
-  (with explicit permission) real EVE placement.
+- The five final suites passed 456 tests with two expected skips and no
+  failures. All six compiled invocation paths completed. Jeff confirmed
+  live placement. Some lifecycle and smoke evidence comes from earlier
+  revisions. See [coverage limits](plan.md#risks--follow-ups).
 - Release documentation matches the final package and states any hardware/OS coverage
   limits honestly.
 - A maintainer can follow `avalonia/release-workflow.md` from local build and
@@ -141,27 +139,32 @@ Windows hardware.
   Mirror dependency source only where independently required. End users
   receive a self-contained installer.
 - The About screen uses the GitHub username in the copyright notice,
-  `Copyright © 2026 Jed-Tech`.
+  `© 2026–2027 Jed-Tech`.
 - `just build` and `just run` target Release. `just build debug` and
   `just run debug` target Debug.
 - `avalonia/Version.props` is the sole source of the semantic version.
   `just version` displays it. `just patch`, `just minor`, and `just major`
   increment the selected component and reset lower components to zero.
   These edits stay local without automatic commits, tags, or publishing.
-- The first public beta is `0.9.0` with planned GitHub tag `v0.9.0`.
+- The first public beta is `0.9.0` with GitHub tag `v0.9.0`.
   Mark GitHub releases before `1.0.0` as pre-releases.
 - `just release` starts GitHub Actions for a pushed commit. Actions builds and
-  packages on Windows, then creates a draft from the same artifacts after
-  verification and approval. Tagging and publication remain separate decisions.
+  packages on Windows. A separately approved draft workflow preserves
+  the reviewed binaries and packages the matching source with a release
+  introduction in the generated rebuild instructions. Tagging and publication remain separate decisions.
 - The [live prototype](../../../docs/learnings/velopack-prototype-learnings.md)
   measured a 58.99 MB Setup and 167.46 MB installed including its package cache.
   Jeff accepted this size above the 30 MB review threshold for the unsigned
-  0.9.0 beta. Adopt Velopack and remeasure the final build.
+  0.9.0 beta. The published Setup is 59,678,983 bytes.
   Keep the self-contained ZIP as an internal reproducibility baseline.
   Velopack 1.2.161 handles installation and notification-only discovery.
-  Complete [M3.1](../avalonia-m3-1-update-infrastructure/plan.md) before releasing 0.9.0.
+  The [M3.1 feed](https://jed-tech.github.io/anchor-up/updates/releases.win.json) went live after the release assets were available.
 - Ship the 0.9.0 beta unsigned with SHA-256 checksums and Windows warning
   guidance. Revisit SignPath eligibility after a public release.
 - Accept prior Grok Build Windows 11 VM testing for general functionality.
   Physical Windows 11 testing is optional for the first release. Report hardware
   gaps separately and claim specific OS builds only when documented.
+
+## Open Questions
+
+No unresolved product decisions for 0.9.0. See the [plan](plan.md#risks--follow-ups) for coverage gaps and follow-ups.

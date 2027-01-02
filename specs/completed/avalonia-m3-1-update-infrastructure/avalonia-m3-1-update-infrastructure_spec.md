@@ -2,11 +2,11 @@
 
 ## Summary
 
-M3.1 establishes a single, statically hosted Velopack update feed for Anchor Up on Windows. Users can discover newer versions with a small metadata request and decide when to visit the release page. The same distribution infrastructure should support automatic updates in a later milestone.
+M3.1 shipped in [0.9.0](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0) with a single, statically hosted Velopack update feed for Anchor Up on Windows. Users can discover newer versions with a small metadata request and decide when to visit the release page. The same distribution infrastructure should support automatic updates in a later milestone.
 
 ## Problem
 
-The M3 checker reads pages of GitHub Releases metadata to find the highest eligible version. Each page includes release notes and asset details that the app does not need for discovery. The amount of data can grow with the repository's release history. The current release process also keeps Velopack update packages internal, leaving no public feed for future in-app updates.
+The original M3 checker read pages of GitHub Releases metadata to find the highest eligible version. Each page includes release notes and asset details that the app does not need for discovery. The amount of data can grow with the repository's release history. The earlier release process also kept Velopack update packages internal, leaving no public feed for future in-app updates.
 
 ## Scope
 
@@ -25,16 +25,16 @@ The M3 checker reads pages of GitHub Releases metadata to find the highest eligi
 
 - M3.1 supersedes M3's paginated Releases API and internal-only full package and feed requirements for 0.9.0. Setup remains the user-facing installer. Preserve the M3 source, licensing, checksum and publication approval requirements.
 - Keep checks asynchronous, bounded to 15 seconds and free of periodic polling. Preserve schema-2 settings, including the existing startup opt-in. Only a user action may open the project's release page.
-- Public end-to-end testing depends on making `Jed-Tech/anchor-up` public. Installed clients must be able to read the feed and access releases without GitHub credentials.
+- The repository, release downloads and feed are public. Installed clients must be able to read the feed and access releases without GitHub credentials.
 
 ## Success Criteria
 
-- A successful check makes one HTTPS feed request, regardless of release history. It reads one full-package entry without release notes and makes zero Releases API, package or installer requests. Record the response size.
+- A successful check makes one HTTPS feed request, regardless of release history. It reads one full-package entry without release notes and makes zero Releases API, package or installer requests. The [published feed](https://jed-tech.github.io/anchor-up/updates/releases.win.json) was 321 bytes.
 - A newer valid version triggers the existing notification and View release action even across skipped versions or a GitHub prerelease. Equal or older versions offer no update or downgrade.
 - Disabled startup checks make no request. An enabled startup check and a manual check use the same discovery rules. The UI stays responsive and overlapping checks do not duplicate requests.
 - An unavailable, malformed, empty or inconsistent feed reports a failed check within the timeout. It cannot trigger navigation, download, installation or restart.
-- The public feed identifies the approved build. Its version, package size and digest match the anonymous GitHub Release download. An invalid publication or stale workflow rerun cannot replace a valid feed.
-- A website redeployment preserves the feed. Historical GitHub releases and assets remain accessible after the next feed publication.
+- The public feed identifies the approved build. Its version, package size and digest match the anonymous GitHub Release download. Offline tests rejected stale versions, conflicting retries and corrupt packages.
+- A website redeployment preserved the exact feed bytes. Historical asset retention needs a second release to verify.
 
 ## Decisions
 
@@ -46,4 +46,4 @@ The M3 checker reads pages of GitHub Releases metadata to find the highest eligi
 
 ## Open Questions
 
-None at this stage.
+No unresolved product decisions for 0.9.0. Hosted recovery and cross-release retention are follow-ups in the [plan](plan.md#risks--follow-ups).

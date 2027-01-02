@@ -2,7 +2,7 @@
 
 ## Summary
 
-Ship notification-only Velopack discovery in 0.9.0. Replace the GitHub release history scan with one small Pages request. Publish the reviewed full package alongside Setup and make the feed available after verifying the public assets.
+Version 0.9.0 shipped notification-only discovery through one 321-byte Pages request. The approved full package is stored with Setup on GitHub Releases.
 
 ## Approach
 
@@ -24,12 +24,16 @@ Derive the feed from the packager output for the reviewed commit. Use one Pages 
 - [x] **4. Automate publication.** Promote only reviewed artifacts tied to the approved SHA and tag. Verify public asset access and hashes anonymously before deploying the feed. Use GitHub's Pages artifact and deployment actions with a complete site artifact. Serialize deployments, reject older versions or conflicting same-version hashes and permit identical retries. Ensure website-only runs include the current approved feed. Retain the prior good site artifact for recovery.
 - [x] **5a. Rehearse discovery and packaging.** Exercise 0.9.0 and simulated 0.9.1, verify the revised clean candidate and extracted source, and document publication, retry and recovery.
 - [x] **5b. Verify the final Windows candidate.** Record the original and replacement VM results through f8daa22.
-- [ ] **5c. Verify hosted deployment.** Verify deployment serialization and recovery during a controlled Pages rehearsal or the approved rollout. Local staging tests cannot prove hosted deployment behavior.
-- [ ] **6. Verify production at release.** Coordinate public visibility and approved release publication with the M3 owner. Verify the first live feed after Pages propagation from a signed-out environment. Confirm installed 0.9.0 reports current and an isolated older client discovers 0.9.0. Record the live URL, hashes and results. Verify historical assets again on the next real release.
+- **5c. Partial, carried forward.** Hosted bootstrap and website refresh succeeded. No concurrent deployment or rollback was induced against production. See Risks / Follow-ups.
+- [x] **6. Verify production at release.** Verify public downloads and the live feed, then confirm current and older version behavior through the installed checker. Historical asset retention can first be checked on the next release.
 
 ## Execution record
 
-- **2027 replacement at f8daa22.** [Run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) matched all 11 review files, including the 321-byte feed with SHA-256 `419A7E3CC6D190A1E1DA6E2AC752794E774554B3A3EEAE5112D8A08858C99C6C`. The installed package on Jeff's PC matches the approved candidate bytes. The [final VM](https://cursor.com/agents/bc-be7b8a02-1959-5812-8592-1044a32cf9a3) confirmed the feed URL and size, the 584 ? 166 About view with 2026?2027 attribution, checking, failure, current and available states, and both License and Website links. The rebuild hold is cleared. Hosted deployment and live feed checks remain open. Earlier evidence below refers to prior builds.
+- **Website refresh.** [Run 53243698810](https://github.com/Jed-Tech/anchor-up/actions/runs/53243698810) deployed the site without the candidate download step. A subsequent anonymous feed check returned HTTP 200 and the same 321 bytes and SHA-256 as bootstrap.
+
+- **Live 0.9.0 bootstrap.** [Run 53240473686](https://github.com/Jed-Tech/anchor-up/actions/runs/53240473686) deployed the [Windows feed](https://jed-tech.github.io/anchor-up/updates/releases.win.json) using candidate run 53230262938. Anonymous HTTP 200, 321 bytes, SHA-256 `419A7E3CC6D190A1E1DA6E2AC752794E774554B3A3EEAE5112D8A08858C99C6C`. An isolated harness called the installed f8daa22 assembly against the live feed. Version 0.9.0 reported current and a simulated 0.8.9 returned the correct public v0.9.0 release link. This first deployment did not exercise concurrent deployment or rollback.
+
+- **2027 replacement at f8daa22.** [Run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) matched all 11 review files, including the 321-byte feed with SHA-256 `419A7E3CC6D190A1E1DA6E2AC752794E774554B3A3EEAE5112D8A08858C99C6C`. The installed package on Jeff's PC matches the approved candidate bytes. The [final VM](https://cursor.com/agents/bc-be7b8a02-1959-5812-8592-1044a32cf9a3) confirmed the feed URL and size, the 584 × 166 About view with 2026–2027 attribution, checking, failure, current and available states, and both License and Website links. The rebuild hold was cleared before drafting. Hosted bootstrap and live checks passed as recorded above. Earlier evidence below refers to prior builds.
 
 - **2027-01-01 final VM at 888b6e2.** Server 2022 matched the 59,678,969-byte Setup, 321-byte feed and pinned SkiaSharp binary. Idle, checking (Checking for updates…), up-to-date, available and failure states fit at 584 × 166. Each check made one feed request. F/G, cancel and confirmed downgrade passed. The one-second retry after forced closure succeeded. Continue requiring tray Exit. See the [M3 VM record](../avalonia-m3-windows-release/plan.md#2027-01-01-final-windows-server-2022-vm-at-888b6e2). Hosted publication was outside this run.
 
@@ -39,15 +43,15 @@ Derive the feed from the packager output for the reviewed commit. Use one Pages 
 
 - **2026-12-31, 888b6e2.** The repository is public. GitHub confirmed HTTPS Pages at https://jed-tech.github.io/anchor-up/ using Actions. The Windows update Pages workflow owns deployment. No production website directory is required for bootstrap. The feed returns HTTP 404 before first publication. No tag, public release or deployment yet.
 - **Candidate evidence.** [Run 53015879386](https://github.com/Jed-Tech/anchor-up/actions/runs/53015879386) passed. All 11 review files matched the clean local build. The source rebuild matched Setup, package, ZIP and feed. The 321-byte feed SHA-256 is `FBC3BD4F00D5390E10B77B1050BCAF1C2520829B8D9B380787C822B653F8ED40`. See the [M3 validation record](../avalonia-m3-windows-release/plan.md#validation-strategy).
-- **Automation versus deployment.** Task 4 covers the implemented Pages workflow and five passing offline tests, including archived bootstrap without a website. Its input is a published release. M3 still owns draft creation and approvals. Hosted behavior and anonymous downloads remain unverified under 5b and 6.
-
 ## Validation Strategy
 
-- **Contracts and Headless** — use a recording transport with the actual generated feed. Cover newer, skipped, equal and older versions, malformed JSON, missing or duplicate entries, wrong product, unsafe URL, oversized response, HTTP failure, offline and timeout. Assert request counts, opt-in persistence, responsive navigation, disabled in-flight action, notification and exact release link. No automatic browser, package or installer access.
-- **Publication rehearsal** — compare feed size with short and long release histories for the same candidate. Simulate missing assets, checksum mismatch, concurrent website deployment, stale and repeated runs and failed deployment. Verify the last good feed remains available or can be restored and previous release files survive.
-- **Disposable Windows VM** — run the relevant Windows suites and exercise installed and unpacked builds. Use an isolated test endpoint for the future-version scenario without adding a production override. Verify the public package separately from the client with an anonymous download and digest comparison.
+- Headless and contract tests exercised one-request discovery, invalid responses, startup opt-in and existing UI behavior. A VM harness exercised 17 cases including the 15-second timeout. The final installed checker also reached the public endpoint with current and simulated older version inputs.
+- Five offline publication tests covered stale and conflicting runs, repeat publication, missing or corrupt assets, archived bootstrap and website preservation. The live workflow verified anonymous package access before deployment. See the [M3 release verification](../avalonia-m3-windows-release/plan.md#public-release-verification) for the eight downloads.
 
 ## Risks / Follow-ups
+
+- Keep the shared Pages concurrency group. Verify overlapping dispatches, failed deployment recovery and expired-artifact recovery in an isolated rehearsal when the deployment workflow changes. The first live run did not establish these behaviors.
+- At the next release verify the 0.9.0 assets remain accessible while the feed advertises only the new package.
 
 - **First publication (tasks 5–6).** The public package must exist before the first live feed can pass verification. Minimize the gap, retry deployment with the same reviewed artifact and treat a missing feed as a temporary failure. Never advertise a fictitious release.
 - **Pages caching and site replacement (tasks 4–6).** Check the canonical URL after propagation. Restore the previous complete deployment if required. Do not delete historical packages.

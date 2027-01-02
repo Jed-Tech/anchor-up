@@ -3,7 +3,7 @@
 The no-argument Windows shell opens the private Clients screen with navigation
 for Clients, Windows, and Settings. The earlier Phase 1 foundation shell uses
 simulated presets and outcomes. See the [roadmap](../specs/AVALONIA-ROADMAP.md)
-for private build evidence and remaining release work.
+for the archived Windows release and update verification records.
 
 ## Build and run
 
@@ -83,8 +83,8 @@ $summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
 
 ### Installing and updating the Windows beta
 
-1. Once published, download `AnchorUp-EVE-win-Setup.exe` and its checksum
-   from the [official releases](https://github.com/Jed-Tech/anchor-up/releases).
+1. Download `AnchorUp-EVE-win-Setup.exe` and its checksum
+   from the [official 0.9.0 prerelease](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0).
    Compare `Get-FileHash -Algorithm SHA256 .\AnchorUp-EVE-win-Setup.exe`
    with the published SHA-256. Stop if they differ or the source is unclear.
    The beta is unsigned. Windows may warn about an unknown publisher or
@@ -162,7 +162,7 @@ See the [incident report](../specs/active/windows-toolchain-safety/report.md).
 
 Tests must leave no persistent Windows changes. Capture, restore and verify the
 original display configuration for display tests, including on failure. Follow
-[host safety rules](../AGENTS.md#host-safety) for all system changes.
+[host safety rules](../AGENTS.md#safety-guardrails) for all system changes.
 
 ## Verification
 

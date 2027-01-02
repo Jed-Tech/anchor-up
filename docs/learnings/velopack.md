@@ -29,8 +29,8 @@ rate-limited check must leave the app usable. Distinguish a failed check
 from a successful check that found no update. Avoid blocking startup or
 interrupting an arrangement with a modal prompt.
 
-The [M3 plan](../../specs/active/avalonia-m3-windows-release/plan.md) records
-this preference pending Grok Build's prototype. Automatic updating remains deferred.
+The [M3 plan](../../specs/completed/avalonia-m3-windows-release/plan.md) records
+the shipped 0.9.0 installation and update behavior. Automatic updating remains deferred.
 
 ## Why investigate Velopack
 

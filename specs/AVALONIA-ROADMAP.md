@@ -9,7 +9,8 @@
   - Merged Clients shell (`PrivateWindow`, PR #2)
   - Milestone 1 — Layout & Placement ([execution record](completed/avalonia-m1-layout-and-placement/plan.md))
   - Milestone 2 — Workflows & Settings ([execution record](completed/avalonia-m2-workflows-and-settings/plan.md))
-- **Next up** — **Milestone 3 — Windows Release** ([plan](active/avalonia-m3-windows-release/plan.md)).
+  - Milestone 3 — Windows Release ([execution record](completed/avalonia-m3-windows-release/plan.md))
+  - Milestone 3.1 — Establish Update Infrastructure ([execution record](completed/avalonia-m3-1-update-infrastructure/plan.md))
 
 ## Milestones (Sequential)
 
@@ -17,13 +18,13 @@
 | --- | --- | --- | --- |
 | **M1 — Layout & Placement** (complete) | [avalonia-m1-layout-and-placement](completed/avalonia-m1-layout-and-placement/avalonia-m1-layout-and-placement_spec.md) | All 8 presets, natural sizing, anchors/fit rules, concurrent Win32 batch placement, stacking/focus/manual-release, and retiring legacy Rev1/move-only paths. | Expanding preset/edge-case test matrices and deleting retired Rev1/move-only files. |
 | **M2 — Workflows & Settings** (complete) | [avalonia-m2-workflows-and-settings](completed/avalonia-m2-workflows-and-settings/avalonia-m2-workflows-and-settings_spec.md) | Windows diagram & monitor editor, 3-second Identify overlays, schema-2 storage & recovery, Clients wiring, tray/hotkeys/startup/single-instance, notifications & logs. | Headless UI regression tests and storage fault injection. |
-| **M3 — Windows Release** | [avalonia-m3-windows-release](active/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | Distribution format & license decisions, reproducible x64 package, compiled smoke checks, docs, and final Windows verification. | Final-candidate VM install/About verification, Actions run from the pushed commit, release-workflow guide, and approved tag/publication. |
-| **M3.1 — Establish Update Infrastructure** | [avalonia-m3-1-update-infrastructure](active/avalonia-m3-1-update-infrastructure/avalonia-m3-1-update-infrastructure_spec.md) | Notification-only Velopack checks using a single feed listing only the latest full package. Keep all published releases and artifacts on GitHub Releases. | Verify public feed access and update discovery from older installations. |
+| **M3 — Windows Release** (complete) | [avalonia-m3-windows-release](completed/avalonia-m3-windows-release/avalonia-m3-windows-release_spec.md) | Distribution format & license decisions, reproducible x64 package, compiled smoke checks, docs, and final Windows verification. | Final-candidate VM install/About verification, Actions run from the pushed commit, release-workflow guide, and approved tag/publication. |
+| **M3.1 — Establish Update Infrastructure** (complete) | [avalonia-m3-1-update-infrastructure](completed/avalonia-m3-1-update-infrastructure/avalonia-m3-1-update-infrastructure_spec.md) | Notification-only Velopack checks using a single feed listing only the latest full package. Keep all published releases and artifacts on GitHub Releases. | Verify public feed access and update discovery from older installations. |
 | **M4 — macOS Support** *(deferred)* | [avalonia-m4-macos-support](active/avalonia-m4-macos-support/avalonia-m4-macos-support_spec.md) | Deferred until after M3 and real Mac/EVE hardware access. | Fixture tests and cross-platform regression checks. |
 
-**0.9.0 release prerequisite.** Complete M3.1 before publishing the first M3 Windows release. Version 0.9.0 ships with notification-only Velopack update checks.
+**Published** — [Windows 0.9.0 prerelease](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0) with notification-only Velopack update checks.
 
-**After 0.9.0 publication and M3 and M3.1 closeout**, revisit [Release Workflow Optimization](active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md). This standalone change targets faster Windows builds, selective VM testing and reuse of verified release artifacts.
+**Eligible for planning** — [Release Workflow Optimization](active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md). This standalone change targets faster Windows builds, selective VM testing and reuse of verified release artifacts.
 
 **Website direct-download link (post-0.9.0 follow-up).** Add a quick-download link on the landing page (`website/`) so **Download** starts `AnchorUp-EVE-win-Setup.exe` from GitHub Releases directly, without sending visitors through the release page and its artifact list. Settle the link mechanism first: `releases/latest/download/<asset>` returns 404 (verified during the 0.9.0 website publication), while the tag-pinned asset URL works but goes stale each release — evaluate stamping the current-version asset URL during the Pages `website` deployment/release checklist, or another verified latest-asset redirect. Done when clicking Download on the live page downloads the current release's Setup exe with no manual site edit after a new release (or the release checklist includes the verified re-stamp), with page/README copy otherwise unchanged.
 

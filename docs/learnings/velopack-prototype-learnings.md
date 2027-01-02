@@ -344,10 +344,9 @@ prereleases for beta, compare parsed tags, never download assets.
 
 ## Recommendations for the M3 spec and plan
 
-These recommendations are for the installer scope that
+These prototype recommendations informed the installer scope in
 [velopack.md](velopack.md) and
-[M3](../../specs/active/avalonia-m3-windows-release/plan.md) still need
-to absorb. They are not an implementation plan.
+[M3](../../specs/completed/avalonia-m3-windows-release/plan.md). They are not an implementation plan.
 
 1. Adopt Velopack 1.2.161 for the per-user Setup. Pin `vpk` via `--tool-path`
    (or a repo-local tool manifest) in CI. `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false`.

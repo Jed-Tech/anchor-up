@@ -18,7 +18,7 @@ the screens you picked and puts each client there when you tell it to.
 It moves EVE windows on the desktop. It does not log in, send keystrokes
 or mouse input, or change EVE settings.
 
-[Download for Windows](https://github.com/Jed-Tech/anchor-up/releases/latest)
+[Download for Windows](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0)
 · [Source on GitHub](https://github.com/Jed-Tech/anchor-up)
 
 ## Example: two monitors (each with its own layout) with 6 clients
@@ -91,7 +91,7 @@ It will not arrange anything until you click or use a hotkey.
 
 `AnchorUp-EVE-win-Setup.exe` is unsigned, so Windows may caution you
 before you run it. Use the
-[official latest release](https://github.com/Jed-Tech/anchor-up/releases/latest).
+[official 0.9.0 prerelease](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0).
 Do not use a file you found elsewhere.
 
 ### What about monitors at different resolutions or display scales?
@@ -108,13 +108,13 @@ Windows only, 64-bit. Free under the [Mozilla Public License 2.0](LICENSE)
 ## Download
 
 Download `AnchorUp-EVE-win-Setup.exe` from
-[GitHub Releases](https://github.com/Jed-Tech/anchor-up/releases/latest).
+[GitHub Releases](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0).
 Install it, pick your screens, then arrange.
 
 For installation, updates, and troubleshooting, see
 [installing and updating the Windows beta](avalonia/README.md#installing-and-updating-the-windows-beta).
 
-[Download](https://github.com/Jed-Tech/anchor-up/releases/latest)
+[Download](https://github.com/Jed-Tech/anchor-up/releases/tag/v0.9.0)
 · [Source on GitHub](https://github.com/Jed-Tech/anchor-up)
 
 ---

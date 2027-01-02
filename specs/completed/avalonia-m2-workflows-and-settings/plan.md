@@ -105,7 +105,7 @@ tests can deterministically exercise every fault and rollback path.
   recovery/resets, tray/hotkeys/startup/single-instance, and all 6 invocation paths
   on fixtures (and on live EVE only with Jeff's explicit authorization).
   Jeff reported completing his testing on 2026-12-18. The live saved-layout
-  restart check moves to the [M3 deployed application walkthrough](../../active/avalonia-m3-windows-release/plan.md).
+  restart check was completed in the [M3 deployed application walkthrough](../../completed/avalonia-m3-windows-release/plan.md).
   Keep automated save/reload coverage in M2. No live EVE results are claimed here.
 - [x] Update Clients tooltips and accessibility help after Jeff's walkthrough.
   Explain each action, show saved shortcuts and conflicts, and give the reason
@@ -125,7 +125,7 @@ tests can deterministically exercise every fault and rollback path.
 The final tooltip edits passed Headless. Contracts and Windows counts above
 are from their respective milestone runs. Jeff's walkthrough is recorded as
 reported, without inferring per-device results or live client placement.
-The [M3 plan](../../active/avalonia-m3-windows-release/plan.md) covers packaged
+The [M3 plan](../../completed/avalonia-m3-windows-release/plan.md) covers packaged
 restart persistence, the deployed Release memory and idle CPU baseline with
 and without an editor draft, and separately authorized live EVE verification.
 Close continues to hide the running window and preserve the current view.
