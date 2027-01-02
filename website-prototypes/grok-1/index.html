@@ -21,7 +21,7 @@
     </div>
     <div class="cta-row">
       <a class="btn" href="https://github.com/Jed-Tech/anchor-up/releases/latest">Download</a>
-      <a class="src" href="https://github.com/Jed-Tech/anchor-up">Source on GitHub</a>
+      <a class="src" href="https://github.com/Jed-Tech/anchor-up/blob/main/README.md">Source on GitHub</a>
     </div>
   </header>
 
@@ -39,7 +39,7 @@
 
     <section class="compare">
       <div class="desk">
-        <h2>Two screens, two layouts</h2>
+        <h2>Example Animation: Two Monitors (each with its own layout) with 6 clients</h2>
         <div class="mon-heads" aria-hidden="true">
           <p>Screen 1</p>
           <p>Screen 2</p>
@@ -74,20 +74,27 @@
             <div class="vp"></div>
           </div>
         </div>
-        <p class="stage-status">All six clients start on Screen 1. Arrange all puts two into Halves (left/right) on Screen 1 and four into Tiled diagonally on Screen 2. First launched client goes first.</p>
-        <p>Illustration, not a screenshot. It slides on this page; in the app the windows jump straight to their slots. Arranging sets size as well as position.</p>
+        <div class="mon-caps">
+          <p>Screen 1 uses the preset <strong>Halves (left/right)</strong>.</p>
+          <p>Screen 2 is using the preset <strong>Tiled Diagonally</strong>.</p>
+        </div>
       </div>
     </section>
 
     <figure class="shot shot-arranged">
-      <h2>After Arrange all</h2>
+      <h2>Actual Screenshot with the above presets:</h2>
       <img src="assets/screenshots/arranged-windows.png" width="3840" height="1080" alt="Two screens side by side after Arrange all, with EVE clients in their slots on the left and stacked clients on the right.">
-      <figcaption>Arrange all puts clients in their slots across two screens, extras stacked, sized to the layout you saved.</figcaption>
     </figure>
 
     <section class="hotkeys">
-      <h2>The two hotkeys</h2>
-      <p class="section-lede">Nothing moves until you use one of these, click the matching button, or left-click the tray icon. Then the windows jump to their slots.</p>
+      <h2>How to use</h2>
+      <p class="section-lede">Nothing moves until you tell it to. Then the windows jump to their slots.</p>
+      <p class="ways-intro">There are 3 ways to <strong>Anchor Up</strong>.</p>
+      <ul>
+        <li>Use the hotkeys.</li>
+        <li>Click the taskbar icon.</li>
+        <li>Click an Arrange button in the app.</li>
+      </ul>
       <div class="hotkey-grid">
         <article class="hotkey">
           <p class="combo" aria-label="Control Alt A">
@@ -108,36 +115,51 @@
 
     <section class="start">
       <h2>Get started</h2>
-      <p class="section-lede">Screens are picked once. First setup is about a couple of minutes.</p>
       <ol>
-        <li>Set each client you want anchored to windowed mode in EVE. Fullscreen clients are skipped.</li>
-        <li>Extract the ZIP and run the exe.</li>
-        <li>On the Windows page, click Monitors…, then Identify displays. Pick the screens to use and their order, then Save. You only do this when the layout should change.</li>
-        <li>Log in to your clients.</li>
-        <li>On the Clients page, click Arrange all clients, or press Ctrl+Alt+A.</li>
+        <li>Each monitor starts on <strong>Halves (Left/Right)</strong>.</li>
+        <li>To customize a layout, edit that monitor on the <strong>Windows</strong> tab.</li>
+        <li>Start your EVE Online clients.</li>
+        <li>Click <strong>Arrange all clients</strong> in the app, click the <strong>taskbar icon</strong>, or press <strong>Ctrl+Alt+A</strong>.</li>
       </ol>
-      <figure class="shot shot-app">
-        <img src="assets/screenshots/app-clients.png" width="586" height="198" alt="Anchor Up window on the Clients page, with the title bar, 6 EVE clients open, Arrange all clients, Arrange new clients, and Arrangement complete.">
-        <figcaption>The Clients page after a run: live count, both arrange buttons, and Arrangement complete on the status line.</figcaption>
-      </figure>
-      <div class="tray-row">
-        <p>Close the panel and Anchor Up waits in the tray, next to the clock. Left-click runs the action you picked under Settings (Arrange all clients by default). Right-click opens this menu: Arrange all, Arrange new, Cancel arrangement, Open Anchor Up App, and Exit.</p>
+      <div class="shots-pair">
+        <figure class="shot shot-app">
+          <img src="assets/screenshots/app-clients.png" width="586" height="198" alt="Anchor Up window on the Clients page, with the title bar, 6 EVE clients open, Arrange all clients, Arrange new clients, and Arrangement complete.">
+        </figure>
         <figure class="shot shot-tray">
           <img src="assets/screenshots/tray-icon.png" width="238" height="157" alt="Anchor Up tray right-click menu listing Arrange all, Arrange new, Cancel arrangement, Open Anchor Up App, and Exit.">
-          <figcaption>The tray right-click menu: Arrange all, Arrange new, Cancel arrangement, Open Anchor Up App, and Exit.</figcaption>
         </figure>
       </div>
+      <p>Close the panel and Anchor Up waits in the tray, next to the clock. Left-click runs the action you picked under Settings (Arrange all clients by default). Right-click opens the menu.</p>
     </section>
 
     <section class="limits">
-      <h2>What it does not do</h2>
-      <ul>
-        <li>Windowed mode only. Fullscreen clients are skipped.</li>
-        <li>It will not arrange anything until you click or use a hotkey.</li>
-        <li>The download is an unsigned ZIP. Windows SmartScreen may warn about the publisher. Use the GitHub releases page, not a random file.</li>
-        <li>Screens at different Windows display scales (100% on one monitor, 150% on another) have not been verified on mixed-scale hardware yet.</li>
-        <li>Windows only, 64-bit. Free under GPL-3.0.</li>
-      </ul>
+      <h2>Q&amp;A</h2>
+      <div class="faq">
+        <details name="limits-faq">
+          <summary>Is this compatible with the EVE Online EULA?</summary>
+          <p>Yes. It repositions your windows. It does not modify clients or interact with EVE Online clients.</p>
+        </details>
+        <details name="limits-faq">
+          <summary>Does it work with fullscreen clients?</summary>
+          <p>Windowed mode only. Fullscreen clients are skipped.</p>
+        </details>
+        <details name="limits-faq">
+          <summary>Will it rearrange my setup on its own?</summary>
+          <p>It will not arrange anything until you click or use a hotkey.</p>
+        </details>
+        <details name="limits-faq">
+          <summary>Why does Windows warn when I open it?</summary>
+          <p>This is an unsigned ZIP, so Windows may caution you before you run it. Use the <a href="https://github.com/Jed-Tech/anchor-up/releases/latest">official latest release</a> linked on this page. Do not use a file you found elsewhere.</p>
+        </details>
+        <details name="limits-faq">
+          <summary>What about monitors at different resolutions or display scales?</summary>
+          <p>Screens at different resolutions and display scales have been tested. Not every setup can be checked. If you hit a problem, <a href="https://github.com/Jed-Tech/anchor-up/issues">open a GitHub issue</a>.</p>
+        </details>
+        <details name="limits-faq">
+          <summary>What Windows does it run on, and what does it cost?</summary>
+          <p>Windows only, 64-bit. Free under GPL-3.0.</p>
+        </details>
+      </div>
     </section>
 
     <section class="bottom-cta">

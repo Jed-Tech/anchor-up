@@ -264,33 +264,31 @@ a:hover {
   padding: 0 1.25rem;
 }
 
-.tray-row {
+.shots-pair {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 1rem 1.25rem;
-  margin-top: 1rem;
+  gap: 2.75rem;
+  margin-top: 1.25rem;
 }
 
-.tray-row > p {
-  flex: 1 1 16rem;
-  margin-top: 0;
-  color: var(--muted);
+.shots-pair .shot {
+  margin: 0;
+}
+
+.shot-app {
+  max-width: 50rem;
+  width: 100%;
 }
 
 .shot-tray {
-  flex: 0 0 auto;
-  margin: 0;
   max-width: 15rem;
+  margin-top: 0.25rem;
 }
 
 .shot-tray img {
   width: 15rem;
   max-width: 100%;
-}
-
-.shot-app {
-  max-width: 50rem;
 }
 
 .mon-heads {
@@ -303,6 +301,19 @@ a:hover {
 }
 
 .mon-heads p {
+  margin: 0;
+}
+
+.mon-caps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.mon-caps p {
   margin: 0;
 }
 
@@ -342,12 +353,6 @@ a:hover {
     top 0.75s ease,
     width 0.75s ease,
     height 0.75s ease;
-}
-
-.stage-status {
-  color: var(--text);
-  font-size: 0.95rem;
-  margin-top: 0.7rem;
 }
 
 .tb {
@@ -453,19 +458,86 @@ kbd {
 }
 
 .start ol,
-.limits ul {
+.hotkeys ul {
   padding-left: 1.2rem;
   color: var(--muted);
 }
 
+.ways-intro {
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+
+.hotkeys ul {
+  margin: 0 0 1.25rem;
+}
+
 .start li + li,
-.limits li + li {
+.hotkeys li + li {
   margin-top: 0.55rem;
 }
 
 .start li::marker,
-.limits li::marker {
+.hotkeys li::marker {
   color: var(--bronze-bright);
+}
+
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 46rem;
+}
+
+.faq details {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.faq summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  font-weight: 600;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid var(--bronze-bright);
+  border-bottom: 2px solid var(--bronze-bright);
+  transform: rotate(45deg);
+}
+
+.faq details[open] summary::after {
+  margin-top: 0.2rem;
+  transform: rotate(-135deg);
+}
+
+.faq details[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq details p {
+  margin: 0.75rem 1rem 0.95rem 1.15rem;
+  padding: 0.55rem 0.85rem 0.6rem 0.9rem;
+  color: var(--muted);
+  background: var(--bg-2);
+  border-left: 2px solid var(--bronze);
+  border-radius: 0 4px 4px 0;
 }
 
 .start > p {
@@ -504,7 +576,8 @@ kbd {
 
 @media (max-width: 640px) {
   .mon-heads,
-  .monitors {
+  .monitors,
+  .mon-caps {
     grid-template-columns: 1fr;
   }
 }
