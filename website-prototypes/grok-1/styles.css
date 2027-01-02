@@ -527,10 +527,17 @@ kbd {
   transform: rotate(-135deg);
 }
 
+.faq details[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
 .faq details p {
-  margin: 0;
-  padding: 0 1rem 0.95rem;
+  margin: 0.75rem 1rem 0.95rem 1.15rem;
+  padding: 0.55rem 0.85rem 0.6rem 0.9rem;
   color: var(--muted);
+  background: var(--bg-2);
+  border-left: 2px solid var(--bronze);
+  border-radius: 0 4px 4px 0;
 }
 
 .start > p {
