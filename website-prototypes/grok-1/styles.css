@@ -390,7 +390,6 @@ a:hover {
 .c-mid { --pane: #4a3428; }
 .c-dusk { --pane: #3c2c24; }
 
-.how,
 .hotkeys,
 .start,
 .limits,
@@ -400,11 +399,6 @@ a:hover {
   padding: 0 1.25rem 2.75rem;
 }
 
-.how {
-  padding-bottom: 1.25rem;
-}
-
-.how h2,
 .hotkeys h2,
 .start h2,
 .limits h2,
@@ -413,8 +407,7 @@ a:hover {
   margin-bottom: 0.6rem;
 }
 
-.section-lede,
-.how p {
+.section-lede {
   color: var(--muted);
   max-width: 40rem;
   margin-bottom: 1.1rem;
@@ -547,10 +540,9 @@ kbd {
   border-radius: 0 4px 4px 0;
 }
 
-.follow-note {
-  margin-top: 1.25rem;
+.start > p {
+  margin-top: 1rem;
   color: var(--muted);
-  max-width: 46rem;
 }
 
 .bottom-cta {
