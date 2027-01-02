@@ -25,6 +25,8 @@
 
 **After 0.9.0 publication and M3 and M3.1 closeout**, revisit [Release Workflow Optimization](active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md). This standalone change targets faster Windows builds, selective VM testing and reuse of verified release artifacts.
 
+**Website direct-download link (post-0.9.0 follow-up).** Add a quick-download link on the landing page (`website/`) so **Download** starts `AnchorUp-EVE-win-Setup.exe` from GitHub Releases directly, without sending visitors through the release page and its artifact list. Settle the link mechanism first: `releases/latest/download/<asset>` returns 404 (verified during the 0.9.0 website publication), while the tag-pinned asset URL works but goes stale each release — evaluate stamping the current-version asset URL during the Pages `website` deployment/release checklist, or another verified latest-asset redirect. Done when clicking Download on the live page downloads the current release's Setup exe with no manual site edit after a new release (or the release checklist includes the verified re-stamp), with page/README copy otherwise unchanged.
+
 **When introducing automatic downloads**, revisit feed retention. Assess whether keeping recent delta packages in the feed would reduce download sizes enough to justify larger update checks.
 
 Each active milestone has just two files: `<change-name>_spec.md` (product scope &
