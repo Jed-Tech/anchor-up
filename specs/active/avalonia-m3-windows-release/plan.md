@@ -23,7 +23,7 @@ draft review, and publication.
 
 The clean 0.9.0 candidate at `888b6e2` passed packaging and reproducibility
 checks and the targeted Server 2022 VM run. See Validation Strategy.
-Keep this milestone active pending remaining smoke and user checks and an approved
+Jeff completed the installed restart and live EVE checks. Keep this milestone active pending remaining smoke checks and an approved
 draft. The 2027 replacement passed local rebuild and independent Actions checks. The replacement VM report remains pending. No draft, tag or publication has been authorized.
 
 ## Execution Constraints
@@ -371,8 +371,8 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   from the tray and confirm the process ends. Relaunch the deployed executable
   with the same settings and displays. Confirm the saved layout and order return
   without arranging clients. Closing to the tray does not exercise this check.
-- [ ] **Real-time Windows verification with Jeff:** Walk through the compiled package
-  on Windows and, with Jeff's explicit authorization, run the final live EVE check.
+- [x] **Real-time Windows verification with Jeff:** Jeff tested the installed
+  Windows candidate himself with live EVE clients. All five checks passed.
   Wait for Jeff's explicit go-ahead before publishing any release.
 
 ### 5. GitHub release
@@ -408,7 +408,12 @@ Jeff reported successful local testing and confirmed the updated copyright.
 Jeff exited the installed app from the tray. The process ended and a fresh
 launch preserved both monitor records in order (HalvesUpDown, Corners,
 each 1040 × 739 with count 4). Jeff confirmed both layouts and monitor
-order in the Windows tab. No clients were arranged. Live EVE remains open.
+order in the Windows tab. No clients were arranged during the restart check.
+
+Jeff then tested the installed candidate with live EVE clients. He confirmed
+that Arrange all placed and sized windows in the saved monitor order, Arrange
+new left existing clients undisturbed, both hotkeys worked, the configured
+tray left-click action worked and manual adjustments behaved as expected.
 
 Local branch `m3/rc-2027` keeps 0.9.0. The app credits 2026?2027 and Setup credits 2027. Contracts 213 and Headless 100 passed with no skips or failures. Source checks 13/13. The staged release ZIP (`8F12CD2E620F3D5450F6825C0F65FBEEE07ABA4B2BD729A7C7B47E06594C3161`) reproduced the payload ZIP, package, 321-byte feed and 59,678,983-byte Setup (`060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`). Earlier Actions and VM evidence applies to 888b6e2 only.
 
