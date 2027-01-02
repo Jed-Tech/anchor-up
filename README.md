@@ -89,15 +89,16 @@ It will not arrange anything until you click or use a hotkey.
 
 ### Why does Windows warn when I open it?
 
-The published Windows build is unsigned, so Windows may caution you
+`AnchorUp-EVE-win-Setup.exe` is unsigned, so Windows may caution you
 before you run it. Use the
 [official latest release](https://github.com/Jed-Tech/anchor-up/releases/latest).
 Do not use a file you found elsewhere.
 
 ### What about monitors at different resolutions or display scales?
 
-Not every resolution and display-scale combination can be checked. If
-you hit a problem, [open a GitHub issue](https://github.com/Jed-Tech/anchor-up/issues).
+Screens at different resolutions and display scales have been tested.
+Not every setup can be checked. If you hit a problem,
+[open a GitHub issue](https://github.com/Jed-Tech/anchor-up/issues).
 
 ### What Windows does it run on, and what does it cost?
 
@@ -106,9 +107,9 @@ Windows only, 64-bit. Free under the [Mozilla Public License 2.0](LICENSE)
 
 ## Download
 
-Latest build is on
+Download `AnchorUp-EVE-win-Setup.exe` from
 [GitHub Releases](https://github.com/Jed-Tech/anchor-up/releases/latest).
-Pick your screens, then arrange.
+Install it, pick your screens, then arrange.
 
 For installation, updates, and troubleshooting, see
 [installing and updating the Windows beta](avalonia/README.md#installing-and-updating-the-windows-beta).
