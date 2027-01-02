@@ -306,6 +306,19 @@ a:hover {
   margin: 0;
 }
 
+.mon-caps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.mon-caps p {
+  margin: 0;
+}
+
 .stage {
   position: relative;
 }
@@ -342,12 +355,6 @@ a:hover {
     top 0.75s ease,
     width 0.75s ease,
     height 0.75s ease;
-}
-
-.stage-status {
-  color: var(--text);
-  font-size: 0.95rem;
-  margin-top: 0.7rem;
 }
 
 .tb {
@@ -504,7 +511,8 @@ kbd {
 
 @media (max-width: 640px) {
   .mon-heads,
-  .monitors {
+  .monitors,
+  .mon-caps {
     grid-template-columns: 1fr;
   }
 }
