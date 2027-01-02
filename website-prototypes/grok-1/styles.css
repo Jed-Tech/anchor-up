@@ -264,33 +264,31 @@ a:hover {
   padding: 0 1.25rem;
 }
 
-.tray-row {
+.shots-pair {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 1rem 1.25rem;
-  margin-top: 1rem;
+  margin-top: 1.25rem;
 }
 
-.tray-row > p {
-  flex: 1 1 16rem;
-  margin-top: 0;
-  color: var(--muted);
+.shots-pair .shot {
+  margin: 0;
+}
+
+.shot-app {
+  flex: 1 1 22rem;
+  max-width: 50rem;
 }
 
 .shot-tray {
   flex: 0 0 auto;
-  margin: 0;
   max-width: 15rem;
 }
 
 .shot-tray img {
   width: 15rem;
   max-width: 100%;
-}
-
-.shot-app {
-  max-width: 50rem;
 }
 
 .mon-heads {
