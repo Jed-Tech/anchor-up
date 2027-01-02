@@ -46,7 +46,7 @@ per-run data root for the state evidence.
 
 ## License
 
-Copyright © 2026 Jed-Tech. The project-owned source code and original app
+Copyright © 2026–2027 Jed-Tech. The project-owned source code and original app
 artwork are available under the [Mozilla Public License 2.0](../LICENSE)
 (`MPL-2.0`), without warranty. Preserve the notices. Commercial redistribution
 is allowed. When distributing binaries, make the covered source files,
@@ -65,7 +65,7 @@ It builds Setup from the working tree and archives committed project sources.
 Dirty results cannot demonstrate a matching rebuild. The review folder is
 internal until licensing and final artifact checks pass.
 
-Once the workflow is on GitHub, `just release` dispatches a Windows candidate
+See the [maintainer release guide](release-workflow.md). `just release` dispatches a Windows candidate
 for a clean checkout matching pushed main. This requires an authenticated
 GitHub CLI with Actions dispatch permission. It does not create a draft,
 tag or public release.
@@ -94,12 +94,18 @@ $summary = Join-Path (Split-Path $build.Manifest) 'summary.json'
    the app and discard unsaved edits. Check the hidden icons menu if needed.
 3. Run Setup as your own user. Expect Anchor Up to open on Clients. Use
    the Start menu to launch it again. Sign-in launch is optional in Settings.
-4. In **About**, choose **Check for updates** beside the version. The app reads
-   public GitHub release information. In **Settings → Tray & startup**,
-   **Check for Updates on startup** is off by default.
-   A dot beside About indicates a newer version. Choose **View
-   release** to open GitHub and download Setup yourself. Beta users see beta
-   and stable releases. A failed check can be retried later.
+4. In **About**, choose **Check for updates** beside the version. Anchor Up
+   reads one small file from GitHub Pages. All Windows users share one
+   channel, including releases marked as prereleases. In **Settings → Tray
+   & startup**, **Check for Updates on startup** is off by default.
+   A dot beside About indicates a newer version. Choose **View release**
+   to open GitHub and download Setup yourself. The check never downloads
+   packages, installs updates or restarts the app.
+
+An up-to-date result means the feed lists no newer version. A failed check
+means the version could not be verified. Checks time out after 15 seconds.
+Retry later or visit the official releases page. The first feed may take
+time to appear after publication.
 
 **About → License** opens the installed MPL 2.0 text. Third-party notices are
 in `%LOCALAPPDATA%\AnchorUp-EVE\current\THIRD-PARTY-NOTICES.txt`.
@@ -114,6 +120,16 @@ If **Start Anchor Up with Windows** was enabled, the first launch after
 reinstall enables it again. Turn it off in Settings before uninstalling if
 you want it to stay off. For setup issues, check
 `%LOCALAPPDATA%\velopack\velopack.log` and `velopack_AnchorUp-EVE.log`.
+
+If Setup reports access denied, confirm that Anchor Up has exited from the
+tray, then retry the same verified installer. Preserve the data directory.
+When detailed logging is enabled, the app log is
+`%LOCALAPPDATA%\AnchorUp-EVE-Data\logs\anchor-up.log`. Review logs for
+private information before sharing them.
+
+The 0.9.0 installer was exercised on Windows Server 2022. Earlier Windows 11
+VM testing covered general behavior. Physical Windows 11, mixed-DPI, GPU
+and consumer browser warning behavior remain unverified for this build.
 
 ## Toolchain safety
 

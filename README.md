@@ -4,7 +4,7 @@
 
 # Anchor Up
 
-Copyright © 2026 Jed-Tech. Project-owned code, including the legacy AutoHotkey
+Copyright © 2026–2027 Jed-Tech. Project-owned code, including the legacy AutoHotkey
 prototype, and original app artwork are covered by the [Mozilla Public License
 2.0](LICENSE) (`MPL-2.0`). Third-party material retains its own terms.
 Earlier GPL grants remain valid. The prototype is excluded from Windows releases.
@@ -27,20 +27,22 @@ on a screen, the extras stack in the same spots.
 
 ## Get started
 
+For the Windows x64 beta, see [installation, updates and troubleshooting](avalonia/README.md#installing-and-updating-the-windows-beta). The installer and matching source will appear under [GitHub Releases](https://github.com/Jed-Tech/anchor-up/releases) when published.
+
 1. Set each client you want anchored to windowed mode in EVE (fullscreen
    clients are skipped).
-2. Double-click `EveWindowArranger.exe`.
-3. On the **Windows** page, click **Monitors…**, then **Identify
-   displays**. Pick the screens to use and their order, then click
+2. Open **Anchor Up** from the Start menu.
+3. On the **Windows** page, use **Identify monitors**.
+   Pick the screens to use and their order, then click
    **Save**.
 4. Log in to your clients.
 5. On the **Clients** page, click **Arrange all clients**.
 
 ## Day to day
 
-- **Arrange all clients** (Ctrl+Alt+F12) puts every client back where it
+- **Arrange all clients** (Ctrl+Alt+A by default) puts every client back where it
   belongs. Use it when you log in or when the desktop gets messy.
-- **Arrange new clients** (Ctrl+Alt+F11) anchors only the clients that
+- **Arrange new clients** (Ctrl+Alt+N by default) anchors only the clients that
   are not there yet, like an alt you just logged in or a replacement
   after a crash. Windows you moved, resized, or minimized yourself stay
   where you put them.

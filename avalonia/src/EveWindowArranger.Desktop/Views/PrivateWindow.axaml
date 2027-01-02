@@ -230,7 +230,7 @@
             ToolTip.Tip="Check the public GitHub Pages feed for a newer version."
             AutomationProperties.HelpText="Check the public GitHub Pages feed for a newer version."/>
     <TextBlock Grid.Row="2" Classes="aboutLabel" Text="Copyright"/>
-    <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Text="© 2026 Jed-Tech"/>
+    <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Text="© 2026–2027 Jed-Tech"/>
     <TextBlock Grid.Row="3" Classes="aboutLabel" Text="License"/>
     <Button Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="LicenseLink" Classes="aboutLink" AutomationProperties.AutomationId="LicenseLink">
      <TextBlock TextDecorations="Underline" Text="Mozilla Public License 2.0"/>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <ApplicationIcon>../../../assets/eve-window-arranger.ico</ApplicationIcon>
-    <Copyright>Copyright © 2026 Jed-Tech</Copyright>
+    <Copyright>Copyright © 2026–2027 Jed-Tech</Copyright>
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>

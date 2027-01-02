@@ -89,7 +89,7 @@ $notes = @"
 
 Internal rehearsal for $commit. Do not publish.
 
-Copyright (c) 2026 Jed-Tech. Anchor Up is available under MPL-2.0.
+Copyright (c) 2026-2027 Jed-Tech. Anchor Up is available under MPL-2.0.
 Download $($source.Archive) alongside Setup for the matching source and build
 instructions. The first build downloads pinned dependencies. Verify both
 downloads against the accompanying SHA-256 files. Third-party terms apply
