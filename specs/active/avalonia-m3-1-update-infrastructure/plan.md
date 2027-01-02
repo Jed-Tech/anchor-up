@@ -29,6 +29,8 @@ Derive the feed from the packager output for the reviewed commit. Use one Pages 
 
 ## Execution record
 
+- **2027 replacement at f8daa22.** [Run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) matched all 11 review files, including the 321-byte feed with SHA-256 `419A7E3CC6D190A1E1DA6E2AC752794E774554B3A3EEAE5112D8A08858C99C6C`. The installed package on Jeff's PC matches the approved candidate bytes. Await replacement VM results before clearing the draft hold. Earlier evidence below refers to prior builds.
+
 - **2027-01-01 final VM at 888b6e2.** Server 2022 matched the 59,678,969-byte Setup, 321-byte feed and pinned SkiaSharp binary. Idle, checking (Checking for updates…), up-to-date, available and failure states fit at 584 × 166. Each check made one feed request. F/G, cancel and confirmed downgrade passed. The one-second retry after forced closure succeeded. Continue requiring tray Exit. See the [M3 VM record](../avalonia-m3-windows-release/plan.md#2027-01-01-final-windows-server-2022-vm-at-888b6e2). Hosted publication was outside this run.
 
 - **VM evidence at 5ba02ad.** Server 2022 passed Contracts 213, Headless 99, Windows 141 (2 expected skips), both native suites 1 each and publication checks 4. Two clean builds including extracted source matched. Setup 59,678,984 bytes, full package 52,149,512 bytes, feed 321 bytes. All 17 discovery scenarios passed in the harness. Installed checks sent one GET without query, API or package traffic. No live Pages verification.
