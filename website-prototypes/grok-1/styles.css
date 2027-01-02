@@ -460,18 +460,25 @@ kbd {
 }
 
 .start ol,
-.limits ul {
+.limits ul,
+.hotkeys ul {
   padding-left: 1.2rem;
   color: var(--muted);
 }
 
+.hotkeys ul {
+  margin: 0 0 1.25rem;
+}
+
 .start li + li,
-.limits li + li {
+.limits li + li,
+.hotkeys li + li {
   margin-top: 0.55rem;
 }
 
 .start li::marker,
-.limits li::marker {
+.limits li::marker,
+.hotkeys li::marker {
   color: var(--bronze-bright);
 }
 
