@@ -23,6 +23,8 @@
 
 **0.9.0 release prerequisite.** Complete M3.1 before publishing the first M3 Windows release. Version 0.9.0 ships with notification-only Velopack update checks.
 
+**After 0.9.0 publication and M3 and M3.1 closeout**, revisit [Release Workflow Optimization](active/avalonia-release-workflow-optimization/avalonia-release-workflow-optimization_spec.md). This standalone change targets faster Windows builds, selective VM testing and reuse of verified release artifacts.
+
 **When introducing automatic downloads**, revisit feed retention. Assess whether keeping recent delta packages in the feed would reduce download sizes enough to justify larger update checks.
 
 Each active milestone has just two files: `<change-name>_spec.md` (product scope &
