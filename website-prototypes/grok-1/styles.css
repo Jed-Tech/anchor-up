@@ -466,6 +466,11 @@ kbd {
   color: var(--muted);
 }
 
+.ways-intro {
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+
 .hotkeys ul {
   margin: 0 0 1.25rem;
 }
