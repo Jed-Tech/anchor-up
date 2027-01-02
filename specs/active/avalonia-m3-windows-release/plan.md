@@ -366,7 +366,7 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
   In the **View release** tooltip and release notes warn users to save edits, finish arrangements
   and choose **Exit** from the tray before Setup. Closing the window hides it.
   Update or Downgrade can force-close the app without its unsaved-edits prompt.
-- [ ] **Verify saved layouts survive restarting the deployed application with Jeff.**
+- [x] **Verify saved layouts survive restarting the deployed application with Jeff.**
   Save a distinctive preset, size, client count and monitor order. Choose Exit
   from the tray and confirm the process ends. Relaunch the deployed executable
   with the same settings and displays. Confirm the saved layout and order return
@@ -405,7 +405,10 @@ rehearsal. Repeat affected checks on the verified Actions candidate.
 [Run 53230262938](https://github.com/Jed-Tech/anchor-up/actions/runs/53230262938) built the exact main commit. Artifact 18437738628 matched all 11 local review files. Verified the unsigned Setup hash before installing on Jeff's PC. Setup exited 0 and opened a responsive Anchor Up window. The installed executable reported the full candidate revision, the cached full package matched its SHA-256, and the Start menu shortcut and uninstall entry were present. Legacy settings and logs were preserved outside the install directory without import.
 
 Jeff reported successful local testing and confirmed the updated copyright.
-The installed layout restart and live EVE checks still need specific confirmation.
+Jeff exited the installed app from the tray. The process ended and a fresh
+launch preserved both monitor records in order (HalvesUpDown, Corners,
+each 1040 × 739 with count 4). Jeff confirmed both layouts and monitor
+order in the Windows tab. No clients were arranged. Live EVE remains open.
 
 Local branch `m3/rc-2027` keeps 0.9.0. The app credits 2026?2027 and Setup credits 2027. Contracts 213 and Headless 100 passed with no skips or failures. Source checks 13/13. The staged release ZIP (`8F12CD2E620F3D5450F6825C0F65FBEEE07ABA4B2BD729A7C7B47E06594C3161`) reproduced the payload ZIP, package, 321-byte feed and 59,678,983-byte Setup (`060DB6ABABD6D5FC93E0BE764FBC0845ADEF5247218740A8184628AB0F68D694`). Earlier Actions and VM evidence applies to 888b6e2 only.
 
@@ -443,7 +446,7 @@ No GitHub writes were exercised.
   focus-check retries and NativeAdaptiveFixtures passed. Combined with
   Contracts and Headless, the five suites passed 456 with two skips.
 - All six invocation paths completed with zero EVE clients. This proves
-  dispatch only. Live placement and Jeff's restart walkthrough remain open.
+  dispatch only. The later f8daa22 walkthrough covers restart persistence.
 - F/G and downgrade checks passed. Cancel preserved the installed version
   in both directions. Interactive and silent upgrades after tray Exit kept
   settings and only the 0.9.1 package. A forced upgrade discarded the
